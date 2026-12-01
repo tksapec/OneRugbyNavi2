@@ -8,6 +8,8 @@ public sealed class PlayerCatalogDocument
     public int DistributionFormatVersion { get; init; }
     public int? DistributionRevision { get; init; }
     public DateTimeOffset? DistributionUpdatedAtUtc { get; init; }
+    public Dictionary<string, List<string>> CategoryDefinitions { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<string>> LegacyCategoryCodes { get; init; } = new(StringComparer.Ordinal);
     public List<PlayerRecord> Players { get; init; } = [];
 }
 

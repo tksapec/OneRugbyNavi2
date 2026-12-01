@@ -25,13 +25,14 @@ namespace OneRugbyNavi2
 
         private bool _hasInitialized;
         private bool _isRefreshing;
+        private long _refreshGeneration;
+        private CancellationTokenSource? _refreshCts;
         private bool _groupRefreshQueued;
         private bool _suppressPickerEvents;
         private bool _isShowingCache;
         private bool _isFilterExpanded;
         private bool _teamFilterManuallySelected;
         private bool _isFavoriteFilterActive;
-        private bool _isDivisionSwipeAnimating;
         private string? _lastMessage;
         private System.Collections.Generic.IReadOnlyList<string> _favoriteTeams = Array.Empty<string>();
         private string _databaseBuildTimestampText = "-";
@@ -113,16 +114,38 @@ namespace OneRugbyNavi2
 
         private async Task InitAsync()
         {
+            try
+            {
+                var key = SeasonCatalog.CurrentSeasonKey;
+                var cache = await ScheduleCacheStore.LoadAsync(key, SeasonCatalog.ToSeasonLabel(key));
+                if (cache is not null)
+                {
+                    _selectedSeasonKey = cache.SeasonKey;
+                    _selectedSeasonLabel = cache.SeasonLabel;
+                    _vm.SetItems(cache.Div1, cache.Div2, cache.Div3, cache.Replacement, cache.Other);
+                    _vm.ApplyFilters();
+                    _isShowingCache = true;
+                    _databaseBuildTimestampText = cache.LastUpdated == DateTimeOffset.MinValue ? "-" : cache.LastUpdated.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+                    SetMessage(cache.SyncStatuses.Values.Any(status => status.ItemCount == 0 && status.LastSuccessAtUtc.HasValue)
+                        ? "前回取得した日程を表示中（試合がないカテゴリを含みます）"
+                        : "前回取得した試合日程を表示中", true, autoHide: false);
+                    RefreshCategoryTabs();
+                    RefreshPickers(preserveSelection: false);
+                    UpdateSeasonTitle();
+                    UpdateEmptyState();
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
             await RefreshDataAsync(showSuccessMessage: false, chooseFavoriteDivision: true);
         }
 
         private async Task RefreshDataAsync(bool showSuccessMessage, bool chooseFavoriteDivision = false)
         {
-            if (_isRefreshing)
-            {
-                return;
-            }
-
+            _refreshCts?.Cancel();
+            _refreshCts?.Dispose();
+            _refreshCts = new CancellationTokenSource();
+            var cancellationToken = _refreshCts.Token;
+            var generation = Interlocked.Increment(ref _refreshGeneration);
             _isRefreshing = true;
             SetLoading(true);
             SetMessage("", false);
@@ -134,12 +157,14 @@ namespace OneRugbyNavi2
                 ScheduleFetcher.FetchAllResult? fetchResult = null;
                 try
                 {
-                    fetchResult = await ScheduleFetcher.FetchSeasonAsync(string.IsNullOrWhiteSpace(_selectedSeasonKey) ? null : _selectedSeasonKey);
+                    fetchResult = await ScheduleFetcher.FetchSeasonAsync(string.IsNullOrWhiteSpace(_selectedSeasonKey) ? null : _selectedSeasonKey, cancellationToken);
                 }
                 catch
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     fetchResult = null;
                 }
+                if (generation != Volatile.Read(ref _refreshGeneration)) return;
 
                 IReadOnlyCollection<ScheduleFetcher.Item> div1 = fetchResult == null ? Array.Empty<ScheduleFetcher.Item>() : fetchResult.Div1;
                 IReadOnlyCollection<ScheduleFetcher.Item> div2 = fetchResult == null ? Array.Empty<ScheduleFetcher.Item>() : fetchResult.Div2;
@@ -152,6 +177,7 @@ namespace OneRugbyNavi2
                 if (fetchResult?.HasAnyData == true)
                 {
                     previousCache = await ScheduleCacheStore.LoadAsync(fetchResult.SeasonKey, fetchResult.SeasonLabel);
+                    if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     if (previousCache != null)
                     {
                         div1 = ScheduleFetcher.SelectDivisionWithCache(div1, previousCache.Div1, fetchResult.Div1Error);
@@ -167,7 +193,7 @@ namespace OneRugbyNavi2
                     UpdateSeasonOptions(fetchResult.Seasons, fetchResult.SeasonKey, fetchResult.SeasonLabel);
                 }
 
-                if (HasScheduleItems(div1, div2, div3, replacement, other))
+                if (fetchResult?.HasAnyData == true)
                 {
                     var fetchedAt = fetchResult?.FetchedAt ?? DateTimeOffset.Now;
                     _selectedSeasonKey = fetchResult?.SeasonKey ?? _selectedSeasonKey;
@@ -181,11 +207,17 @@ namespace OneRugbyNavi2
                     }
                     try
                     {
-                        var cacheTimestamp = errors.Length > 0 ? previousCache?.SavedAt ?? fetchedAt : fetchedAt;
+                        var cacheTimestamp = fetchedAt;
                         var isPartial = errors.Length > 0;
-                        await ScheduleCacheStore.SaveAsync(_selectedSeasonKey, _selectedSeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial);
+                        var categoryErrors = fetchResult is null ? null : new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal)
+                        {
+                            ["D1"] = fetchResult.Div1Error, ["D2"] = fetchResult.Div2Error, ["D3"] = fetchResult.Div3Error,
+                            ["Replacement"] = fetchResult.ReplacementError, ["Other"] = fetchResult.OtherError
+                        };
+                        await ScheduleCacheStore.SaveAsync(_selectedSeasonKey, _selectedSeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial, categoryErrors);
+                        if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     }
-                    catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+                    catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
                     {
                         warnings.Add("日程は取得できましたが、端末への保存に失敗しました。");
                     }
@@ -200,7 +232,28 @@ namespace OneRugbyNavi2
                 {
                     EnsureDefaultSeasonSelection();
                     var cache = await ScheduleCacheStore.LoadAsync(_selectedSeasonKey, _selectedSeasonLabel);
-                    if (cache == null || !HasScheduleItems(cache.Div1, cache.Div2, cache.Div3, cache.Replacement, cache.Other))
+                    if (generation != Volatile.Read(ref _refreshGeneration)) return;
+                    if (fetchResult is not null)
+                    {
+                        var failedCategories = new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal)
+                        {
+                            ["D1"] = fetchResult.Div1Error, ["D2"] = fetchResult.Div2Error, ["D3"] = fetchResult.Div3Error,
+                            ["Replacement"] = fetchResult.ReplacementError, ["Other"] = fetchResult.OtherError
+                        };
+                        await ScheduleCacheStore.SaveAsync(_selectedSeasonKey, _selectedSeasonLabel,
+                            (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div1 ?? Array.Empty<ScheduleFetcher.Item>(),
+                            (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div2 ?? Array.Empty<ScheduleFetcher.Item>(),
+                            (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div3 ?? Array.Empty<ScheduleFetcher.Item>(),
+                            (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Replacement ?? Array.Empty<ScheduleFetcher.Item>(),
+                            (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Other ?? Array.Empty<ScheduleFetcher.Item>(),
+                            DateTimeOffset.UtcNow, isPartial: true, categoryErrors: failedCategories);
+                        if (generation != Volatile.Read(ref _refreshGeneration)) return;
+                        cache = await ScheduleCacheStore.LoadAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                        if (generation != Volatile.Read(ref _refreshGeneration)) return;
+                    }
+                    var hasItemsInCache = cache is not null && HasScheduleItems(cache.Div1, cache.Div2, cache.Div3, cache.Replacement, cache.Other);
+                    var hasKnownEmptyCategory = cache?.SyncStatuses.Values.Any(status => status.LastSuccessAtUtc.HasValue && status.ItemCount == 0 && !status.IsPartial) == true;
+                    if (cache == null || (!hasItemsInCache && !hasKnownEmptyCategory))
                     {
                         _vm.SetItems(
                             Array.Empty<ScheduleFetcher.Item>(),
@@ -293,18 +346,13 @@ namespace OneRugbyNavi2
                 UpdateFavoriteUi();
                 UpdateFilterSummaryUi();
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
             catch
             {
-                ExitFavoriteFilterMode();
-                _vm.SetItems(
-                    Array.Empty<ScheduleFetcher.Item>(),
-                    Array.Empty<ScheduleFetcher.Item>(),
-                    Array.Empty<ScheduleFetcher.Item>(),
-                    Array.Empty<ScheduleFetcher.Item>(),
-                    Array.Empty<ScheduleFetcher.Item>());
-                _vm.SetSource(_vm.CurrentCategory);
-                RefreshPickers(preserveSelection: false);
-                _databaseBuildTimestampText = "-";
+                if (generation != Volatile.Read(ref _refreshGeneration)) return;
                 SetMessage(FetchFailedMessage, true, autoHide: false);
                 UpdateEmptyState();
                 UpdateFavoriteUi();
@@ -312,8 +360,11 @@ namespace OneRugbyNavi2
             }
             finally
             {
-                SetLoading(false);
-                _isRefreshing = false;
+                if (generation == Volatile.Read(ref _refreshGeneration))
+                {
+                    SetLoading(false);
+                    _isRefreshing = false;
+                }
             }
         }
 
@@ -380,17 +431,12 @@ namespace OneRugbyNavi2
             await TurnSchedulePageAsync(e.Direction);
         }
 
-        private async Task TurnSchedulePageAsync(SwipeDirection direction)
+        private Task TurnSchedulePageAsync(SwipeDirection direction)
         {
-            if (_isDivisionSwipeAnimating)
-            {
-                return;
-            }
-
             var currentDivision = _vm.CurrentDivision;
             if (currentDivision is < 1 or > 3)
             {
-                return;
+                return Task.CompletedTask;
             }
 
             var swipeDirection = direction switch
@@ -401,33 +447,16 @@ namespace OneRugbyNavi2
             };
             if (swipeDirection is null)
             {
-                return;
+                return Task.CompletedTask;
             }
 
             var targetDivision = DivisionSwipeNavigation.GetAdjacentDivision(currentDivision, swipeDirection.Value);
             if (targetDivision is null)
             {
-                return;
+                return Task.CompletedTask;
             }
-
-            _isDivisionSwipeAnimating = true;
-            var isForwardTurn = direction == SwipeDirection.Left;
-            var departingPage = CaptureSchedulePage();
-            var curl = new PageCurlDrawable(isForwardTurn, departingPage);
-            pageCurlOverlay.Drawable = curl;
-            try
-            {
-                pageCurlOverlay.IsVisible = true;
-                SelectCategory(DivisionToCategory(targetDivision.Value));
-                await AnimatePageCurlAsync(curl, 0, 1, 520, Easing.CubicInOut);
-            }
-            finally
-            {
-                curl.SetProgress(0);
-                pageCurlOverlay.Invalidate();
-                pageCurlOverlay.IsVisible = false;
-                _isDivisionSwipeAnimating = false;
-            }
+            SelectCategory(DivisionToCategory(targetDivision.Value));
+            return Task.CompletedTask;
         }
 
 #if ANDROID
@@ -558,47 +587,6 @@ namespace OneRugbyNavi2
             }
         }
 #endif
-
-#if ANDROID
-        private Microsoft.Maui.Graphics.IImage? CaptureSchedulePage()
-        {
-            if (schedulePageContent.Handler?.PlatformView is not Android.Views.View nativePage ||
-                nativePage.Width <= 0 || nativePage.Height <= 0)
-                return null;
-
-            using var bitmap = Android.Graphics.Bitmap.CreateBitmap(
-                nativePage.Width, nativePage.Height, Android.Graphics.Bitmap.Config.Argb8888!);
-            using (var nativeCanvas = new Android.Graphics.Canvas(bitmap))
-                nativePage.Draw(nativeCanvas);
-
-            using var stream = new System.IO.MemoryStream();
-            bitmap.Compress(Android.Graphics.Bitmap.CompressFormat.Png!, 100, stream);
-            stream.Position = 0;
-            var imageLoader = schedulePageContent.Handler.MauiContext?.Services
-                .GetService<Microsoft.Maui.Graphics.IImageLoadingService>();
-            return imageLoader?.FromStream(stream, Microsoft.Maui.Graphics.ImageFormat.Png);
-        }
-
-#endif
-
-        private async Task AnimatePageCurlAsync(PageCurlDrawable curl, double from, double to, uint duration, Easing easing)
-        {
-            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var animation = new Animation(value =>
-            {
-                curl.SetProgress(value);
-                pageCurlOverlay.Invalidate();
-            }, from, to, easing);
-            animation.Commit(this, "DivisionPageCurl", length: duration, finished: (_, wasCancelled) =>
-            {
-                if (wasCancelled)
-                    completion.TrySetCanceled();
-                else
-                    completion.TrySetResult();
-            });
-
-            await completion.Task;
-        }
 
         private void UpdateTabVisual(int active)
         {
@@ -1040,7 +1028,6 @@ namespace OneRugbyNavi2
         private void SetLoading(bool isLoading)
         {
             loadingPanel.IsVisible = isLoading;
-            seasonPicker.IsEnabled = !isLoading;
         }
 
         private void SetMessage(string message, bool visible, bool autoHide = true)

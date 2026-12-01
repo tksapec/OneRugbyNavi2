@@ -1,10 +1,58 @@
 using OneRugbyNavi2;
+using System.Diagnostics;
+using Xunit.Abstractions;
 using Xunit;
 
 namespace OneRugbyNavi2.Core.Tests;
 
 public sealed class PlayerCatalogTests
 {
+    private readonly ITestOutputHelper _output;
+    public PlayerCatalogTests(ITestOutputHelper output) => _output = output;
+
+    [Fact]
+    public void Reusable_search_index_matches_legacy_query_results_and_scopes()
+    {
+        var json = File.ReadAllText(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        Assert.True(PlayerCatalogParser.TryParse(json, out var catalog, out var errors), string.Join(Environment.NewLine, errors));
+        var index = PlayerSearch.CreateIndex(catalog.Players);
+        foreach (var (query, scope) in new[]
+        {
+            ("カウリ・ティペネグレース", PlayerSearchScope.All),
+            ("静岡ブルーレヴズ", PlayerSearchScope.CurrentTeam),
+            ("東海大学", PlayerSearchScope.School),
+            ("2024-25", PlayerSearchScope.All),
+        })
+        {
+            var expected = PlayerSearch.Search(catalog.Players, query, scope).Select(player => player.PlayerId).ToArray();
+            var actual = PlayerSearch.Search(index, query, scope).Select(player => player.PlayerId).ToArray();
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void Search_index_local_performance_measurement_for_catalog_and_synthetic_10x_catalog()
+    {
+        var json = File.ReadAllText(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        Assert.True(PlayerCatalogParser.TryParse(json, out var catalog, out var errors), string.Join(Environment.NewLine, errors));
+        Measure(catalog.Players, "catalog 1x");
+        Measure(Enumerable.Range(0, 10).SelectMany(_ => catalog.Players).ToArray(), "synthetic 10x");
+
+        void Measure(IReadOnlyList<PlayerRecord> players, string label)
+        {
+            var build = Stopwatch.StartNew();
+            var index = PlayerSearch.CreateIndex(players);
+            build.Stop();
+            var repeated = Stopwatch.StartNew();
+            for (var i = 0; i < 5; i++) PlayerSearch.Search(players, "静岡");
+            repeated.Stop();
+            var indexed = Stopwatch.StartNew();
+            for (var i = 0; i < 5; i++) PlayerSearch.Search(index, "静岡");
+            indexed.Stop();
+            _output.WriteLine($"{label}: players={players.Count}; index={build.Elapsed.TotalMilliseconds:F1}ms; 5 searches rebuilding={repeated.Elapsed.TotalMilliseconds:F1}ms; 5 searches reusing={indexed.Elapsed.TotalMilliseconds:F1}ms");
+        }
+    }
+
     [Fact]
     public void Bundled_catalog_has_sourced_players_for_catalogued_teams()
     {

@@ -12,6 +12,7 @@ from typing import Any
 
 FORMAT_VERSION = 2
 MAX_SHARD_BYTES = 512 * 1024
+MAX_RELEASE_BYTES = 16 * 1024 * 1024
 SEASON_RE = re.compile(r"^\d{4}-\d{2}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -52,8 +53,7 @@ def normalize_player(player: dict[str, Any]) -> dict[str, Any]:
     result.setdefault("teamHistory", [])
     result["registrationCategories"] = [
         {"season": row.get("season", ""), "category": row.get("category", ""),
-         "verificationStatus": ("conflict" if row.get("season", "") >= "2026-27" and row.get("category") == "A"
-                                else row.get("verificationStatus", "unverified")),
+         "verificationStatus": row.get("verificationStatus", "unverified"),
          "sources": row.get("sources", _source_is_category_evidence(player)),
          "validFrom": row.get("validFrom"), "validTo": row.get("validTo")}
         for row in player.get("registrationCategories", [])
@@ -65,27 +65,58 @@ def _validate_category(row: Any, player_id: str, errors: list[str]) -> None:
     if not isinstance(row, dict):
         errors.append(f"{player_id}: category record is not an object")
         return
-    if not SEASON_RE.fullmatch(str(row.get("season", ""))):
+    if not isinstance(row.get("season"), str) or not valid_season(row.get("season", "")):
         errors.append(f"{player_id}: invalid category season")
-    if not isinstance(row.get("category"), str) or len(row["category"]) > 24:
+    if not isinstance(row.get("category"), str) or not re.fullmatch(r"[A-Z0-9-]{1,24}", row["category"]):
         errors.append(f"{player_id}: invalid category code")
     if row.get("verificationStatus") not in {"official", "secondary", "unverified", "conflict"}:
         errors.append(f"{player_id}: invalid category verification status")
     if not isinstance(row.get("sources", []), list):
         errors.append(f"{player_id}: category sources must be an array")
-    for source in row.get("sources", []):
-        if not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://"):
+    elif row.get("verificationStatus") in {"official", "secondary"} and not row.get("sources"):
+        errors.append(f"{player_id}: confirmed category has no supporting source")
+    for source in row.get("sources", []) if isinstance(row.get("sources", []), list) else []:
+        if (not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://") or
+                not isinstance(source.get("publisher"), str) or not source["publisher"].strip() or
+                not isinstance(source.get("fields"), list) or not source["fields"] or
+                not all(isinstance(field, str) and field for field in source["fields"])):
             errors.append(f"{player_id}: invalid category source")
+        elif source.get("checkedOn") is not None and not valid_date(source["checkedOn"]):
+            errors.append(f"{player_id}: invalid category source checkedOn")
+        elif source.get("publishedAt") is not None and not valid_date(source["publishedAt"]):
+            errors.append(f"{player_id}: invalid category source publishedAt")
+        elif row.get("verificationStatus") in {"official", "secondary"} and "registrationCategories" not in source.get("fields", []):
+            errors.append(f"{player_id}: confirmed category source does not support the category field")
     for field in ("validFrom", "validTo"):
         value = row.get(field)
-        if value is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)):
+        if value is not None and not valid_date(value):
             errors.append(f"{player_id}: invalid {field}")
+    start, end = row.get("validFrom"), row.get("validTo")
+    if start is not None and end is not None and valid_date(start) and valid_date(end) and start > end:
+        errors.append(f"{player_id}: validFrom is after validTo")
+
+
+def valid_season(value: Any) -> bool:
+    if not isinstance(value, str) or not SEASON_RE.fullmatch(value):
+        return False
+    start, suffix = int(value[:4]), int(value[5:])
+    return suffix == (start + 1) % 100
+
+
+def valid_date(value: Any) -> bool:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
 
 
 def build_release(catalog: dict[str, Any], revision: int, updated_at: str | None = None) -> tuple[dict[str, Any], dict[str, bytes]]:
     season = catalog.get("season", "")
-    if not SEASON_RE.fullmatch(season):
-        raise ValueError("season must use YYYY-YY format")
+    if not valid_season(season):
+        raise ValueError("season must use continuous YYYY-YY format")
     if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
         raise ValueError("revision must be a positive integer")
     players = catalog.get("players")
@@ -180,20 +211,33 @@ def build_release(catalog: dict[str, Any], revision: int, updated_at: str | None
         descriptors.append({"path": path, "teamId": None, "sha256": digest,
                             "byteLength": len(raw_bytes), "playerCount": len(archive_chunk)})
 
-    category_definitions = {
-        category_season: (["A-1", "A-2", "B", "C"] if int(category_season[:4]) >= 2026 else ["A", "B", "C"])
-        for category_season in sorted(({row.get("season", "") for player in players if isinstance(player, dict)
-                                        for row in player.get("registrationCategories", []) if isinstance(row, dict)} | {season}))
-    }
-    for definition_season, codes in catalog.get("categoryDefinitions", {}).items():
-        if not SEASON_RE.fullmatch(definition_season) or not isinstance(codes, list):
+    supplied_definitions = catalog.get("categoryDefinitions", {})
+    legacy_definitions = catalog.get("legacyCategoryCodes", {})
+    if not isinstance(supplied_definitions, dict) or not isinstance(legacy_definitions, dict):
+        raise ValueError("categoryDefinitions and legacyCategoryCodes must be objects")
+    category_seasons = {season}
+    observed: dict[str, set[str]] = {}
+    for player in players:
+        for row in player.get("registrationCategories", []):
+            if isinstance(row, dict) and isinstance(row.get("season"), str) and isinstance(row.get("category"), str):
+                category_seasons.add(row["season"])
+                observed.setdefault(row["season"], set()).add(row["category"])
+    category_definitions = {key: sorted(codes) for key, codes in observed.items()}
+    for definition_season, codes in supplied_definitions.items():
+        if not valid_season(definition_season) or not isinstance(codes, list):
             raise ValueError(f"invalid category definition for {definition_season}")
         category_definitions[definition_season] = codes
-    legacy_definitions = {season: ["A"]} if int(season[:4]) >= 2026 and any(
-        row.get("season") == season and row.get("category") == "A"
-        for player in players if isinstance(player, dict) for row in player.get("registrationCategories", []) if isinstance(row, dict)
-    ) else {}
-    legacy_definitions.update(catalog.get("legacyCategoryCodes", {}))
+        category_seasons.add(definition_season)
+    for legacy_season, codes in legacy_definitions.items():
+        if not valid_season(legacy_season) or not isinstance(codes, list):
+            raise ValueError(f"invalid legacy category definition for {legacy_season}")
+        if any(not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9-]{1,24}", code) for code in codes):
+            raise ValueError(f"invalid legacy category codes for {legacy_season}")
+        if legacy_season in supplied_definitions:
+            if set(category_definitions.get(legacy_season, [])) & set(codes):
+                raise ValueError(f"legacy categories overlap allowed categories for {legacy_season}")
+        else:
+            category_definitions[legacy_season] = sorted(observed.get(legacy_season, set()) - set(codes))
     manifest = {
         "formatVersion": FORMAT_VERSION, "schemaVersion": 2, "season": season,
         "revision": revision,
@@ -213,9 +257,9 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
     if manifest.get("formatVersion") != FORMAT_VERSION or manifest.get("schemaVersion") != 2:
         errors.append("unsupported manifest/schema version")
     season = manifest.get("season", "")
-    if not SEASON_RE.fullmatch(str(season)):
+    if not valid_season(season):
         errors.append("invalid season")
-    if not isinstance(manifest.get("revision"), int) or manifest["revision"] < 1:
+    if not isinstance(manifest.get("revision"), int) or isinstance(manifest.get("revision"), bool) or manifest["revision"] < 1:
         errors.append("invalid revision")
     try:
         parsed_updated = datetime.fromisoformat(str(manifest.get("updatedAtUtc", "")).replace("Z", "+00:00"))
@@ -227,9 +271,18 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
     if not isinstance(all_definitions, dict) or season not in all_definitions:
         errors.append("missing season category definitions")
         all_definitions = {}
+    legacy_definitions = manifest.get("legacyCategoryCodes", {})
+    if not isinstance(legacy_definitions, dict):
+        errors.append("legacyCategoryCodes must be an object")
+        legacy_definitions = {}
     for defined_season, definitions in all_definitions.items():
-        if not SEASON_RE.fullmatch(defined_season) or not isinstance(definitions, list) or not definitions or any(not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9-]{1,24}", code) for code in definitions):
+        valid_codes = isinstance(definitions, list) and bool(definitions) and all(isinstance(code, str) and re.fullmatch(r"[A-Z0-9-]{1,24}", code) for code in definitions)
+        if not valid_season(defined_season) or not valid_codes or len(set(definitions)) != len(definitions):
             errors.append(f"invalid category definitions for {defined_season}")
+        legacy_codes = legacy_definitions.get(defined_season, [])
+        valid_legacy = isinstance(legacy_codes, list) and all(isinstance(code, str) and re.fullmatch(r"[A-Z0-9-]{1,24}", code) for code in legacy_codes)
+        if not valid_legacy or (valid_codes and set(definitions) & set(legacy_codes)):
+            errors.append(f"invalid or overlapping legacy category codes for {defined_season}")
     teams = manifest.get("teams")
     shards = manifest.get("shards")
     if not isinstance(teams, list) or not isinstance(shards, list):
@@ -237,7 +290,8 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
     if len(shards) > 256:
         raise ValueError("release may contain at most 256 shards")
     team_ids = [team.get("teamId") for team in teams if isinstance(team, dict)]
-    if len(team_ids) != len(teams) or len(set(team_ids)) != len(team_ids):
+    if (len(team_ids) != len(teams) or any(not isinstance(team_id, str) for team_id in team_ids) or
+            len(set(team_ids)) != len(team_ids)):
         errors.append("invalid or duplicate teams")
     for team in teams:
         if not isinstance(team, dict) or not SAFE_ID_RE.fullmatch(str(team.get("teamId", ""))) or not team.get("name") or team.get("division") not in {"DIV1", "DIV2", "DIV3"}:
@@ -248,11 +302,15 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
     active_counts = 0
     archive_counts = 0
     shard_teams: set[str] = set()
+    total_bytes = 0
     for descriptor in shards:
         if not isinstance(descriptor, dict):
             errors.append("shard descriptor must be an object")
             continue
         path, team_id = descriptor.get("path"), descriptor.get("teamId")
+        if not isinstance(path, str):
+            errors.append("shard path must be a string")
+            continue
         if path in seen_paths:
             errors.append(f"duplicate shard path: {path}")
             continue
@@ -264,11 +322,13 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
         if raw_bytes is None:
             errors.append(f"missing shard: {path}")
             continue
-        if len(raw_bytes) != descriptor.get("byteLength") or len(raw_bytes) > MAX_SHARD_BYTES:
+        if (not isinstance(descriptor.get("byteLength"), int) or isinstance(descriptor.get("byteLength"), bool) or
+                not isinstance(descriptor.get("playerCount"), int) or isinstance(descriptor.get("playerCount"), bool) or
+                descriptor.get("playerCount", -1) < 0 or len(raw_bytes) != descriptor.get("byteLength") or len(raw_bytes) > MAX_SHARD_BYTES):
             errors.append(f"shard size mismatch: {path}")
             continue
         digest = hashlib.sha256(raw_bytes).hexdigest()
-        if digest != descriptor.get("sha256") or PurePosixPath(path).stem != digest:
+        if not isinstance(descriptor.get("sha256"), str) or digest != descriptor.get("sha256") or PurePosixPath(path).stem != digest:
             errors.append(f"shard SHA-256 mismatch: {path}")
             continue
         try:
@@ -306,24 +366,40 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
             if not sources:
                 errors.append(f"{player_id}: missing source metadata")
             for source in sources:
-                if not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://") or not source.get("publisher") or not source.get("fields"):
+                if (not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://") or
+                        not isinstance(source.get("publisher"), str) or not source.get("publisher", "").strip() or
+                        not isinstance(source.get("fields"), list) or not source.get("fields") or
+                        not all(isinstance(field, str) and field for field in source["fields"])):
                     errors.append(f"{player_id}: invalid source metadata")
+                elif any(source.get(field) is not None and not valid_date(source[field]) for field in ("checkedOn", "publishedAt")):
+                    errors.append(f"{player_id}: invalid source date")
+            category_statuses: dict[tuple[str, str], str] = {}
             for row in player.get("registrationCategories", []) if isinstance(player, dict) else []:
                 _validate_category(row, str(player_id), errors)
+                if isinstance(row, dict):
+                    identity = (row.get("season", ""), row.get("category", ""))
+                    previous_status = category_statuses.get(identity)
+                    if previous_status is not None and previous_status != row.get("verificationStatus"):
+                        errors.append(f"{player_id}: conflicting duplicate category verification states")
+                    category_statuses[identity] = row.get("verificationStatus", "")
                 legacy_codes = manifest.get("legacyCategoryCodes", {}).get(row.get("season"), []) if isinstance(row, dict) else []
                 if isinstance(row, dict) and row.get("category") not in all_definitions.get(row.get("season"), []) and not (
                     row.get("category") in legacy_codes and row.get("verificationStatus") == "conflict"
                 ):
                     errors.append(f"category not defined for {row.get('season')}: {row.get('category')}")
         counts += len(rows)
+        total_bytes += len(raw_bytes)
         if team_id is not None:
             shard_teams.add(team_id)
     if shard_teams != set(team_ids):
         errors.append("team definitions do not match team shards")
     if counts != manifest.get("playerCount"):
         errors.append("manifest total player count mismatch")
+    if total_bytes > MAX_RELEASE_BYTES:
+        errors.append("release exceeds maximum aggregate shard size")
     summary = manifest.get("summary", {})
-    if summary.get("activePlayerCount") != active_counts or summary.get("archivePlayerCount") != archive_counts:
+    if (not isinstance(summary, dict) or
+            summary.get("activePlayerCount") != active_counts or summary.get("archivePlayerCount") != archive_counts):
         errors.append("manifest lifecycle summary does not match shard data")
     if seen_paths != set(files):
         errors.append("unreferenced shard files are present")

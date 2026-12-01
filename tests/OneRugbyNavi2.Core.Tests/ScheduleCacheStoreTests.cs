@@ -26,9 +26,27 @@ namespace OneRugbyNavi2.Core.Tests
     public sealed class ScheduleCacheStoreTests
     {
         [Fact]
+        public async Task Legacy_json_cache_is_imported_by_internal_season_key_and_file_is_retained()
+        {
+            var key = (1980 + Random.Shared.Next(20)).ToString();
+            var path = ScheduleCacheStore.GetCachePath(key, key + " legacy label");
+            Directory.CreateDirectory(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+            var payload = new ScheduleCachePayload
+            {
+                CacheVersion = 3, SavedAt = DateTimeOffset.UtcNow, SeasonKey = key, SeasonLabel = key + "-" + ((int.Parse(key) + 1) % 100).ToString("00") + "シーズン",
+                Div1 = [new ScheduleFetcher.Item { SeasonKey = key, SeasonLabel = "valid", Home = "A", Away = "B" }]
+            };
+            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(payload));
+            var loaded = await ScheduleCacheStore.LoadAsync(key, payload.SeasonLabel);
+            Assert.NotNull(loaded);
+            Assert.Single(loaded.Div1);
+            Assert.True(File.Exists(path));
+        }
+
+        [Fact]
         public async Task Partial_cache_round_trips_and_full_refresh_clears_partial_flag()
         {
-            var key = Guid.NewGuid().ToString("N");
+            var key = (1900 + Random.Shared.Next(100)).ToString();
             var date = DateTimeOffset.UtcNow;
             var matches = new[] { new ScheduleFetcher.Item { Home = "Team A", Away = "Team B" } };
             try
@@ -44,16 +62,13 @@ namespace OneRugbyNavi2.Core.Tests
                 Assert.NotNull(full);
                 Assert.False(full.IsPartial);
             }
-            finally
-            {
-                File.Delete(ScheduleCacheStore.GetCachePath(key, key));
-            }
+            finally { }
         }
 
         [Fact]
         public async Task Partial_refresh_keeps_fresh_rows_when_persisting_cache_merge()
         {
-            var key = Guid.NewGuid().ToString("N");
+            var key = (2000 + Random.Shared.Next(100)).ToString();
             var fresh = new ScheduleFetcher.Item { SeasonStartYear = 2026, Home = "Fresh A", Away = "Fresh B", Date = "12月2日" };
             var cached = new ScheduleFetcher.Item { SeasonStartYear = 2026, Home = "Cached A", Away = "Cached B", Date = "12月3日" };
             try
@@ -68,10 +83,7 @@ namespace OneRugbyNavi2.Core.Tests
                 Assert.Contains(loaded.Div1, item => item.Home == "Fresh A");
                 Assert.Contains(loaded.Div1, item => item.Home == "Cached A");
             }
-            finally
-            {
-                File.Delete(ScheduleCacheStore.GetCachePath(key, key));
-            }
+            finally { }
         }
     }
 

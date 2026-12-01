@@ -10,7 +10,7 @@ public sealed class MorePage : ContentPage
         stack.Add(new Label { Text = "公式情報、更新操作、アプリ情報", FontSize = 14, TextColor = PageStyles.Muted, Margin = new Thickness(16, 0, 16, 4) });
         stack.Add(NavigateButton("公式順位表", async () => await Browser.Default.OpenAsync("https://league-one.jp/standings/")));
         stack.Add(NavigateButton("ランキング", async () => await Shell.Current.GoToAsync(nameof(RankingPage))));
-        stack.Add(NavigateButton("選手データの更新", async () => await Shell.Current.GoToAsync("//PlayersPage")));
+        stack.Add(NavigateButton("選手データを確認・更新", async () => await Shell.Current.GoToAsync("//PlayersPage")));
         stack.Add(NavigateButton("アプリ情報", async () => await Shell.Current.GoToAsync(nameof(InfoPage))));
         Content = new ScrollView { Content = stack };
         PageStyles.ApplyTheme(this);

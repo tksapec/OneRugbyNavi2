@@ -19,9 +19,16 @@ public static class ScheduleTableParser
         string divisionCode,
         string sourceUrl)
     {
+        return ParseWithReadiness(html, seasonKey, divisionCode, sourceUrl).Items;
+    }
+
+    internal sealed record ParseResult(List<ScheduleFetcher.Item> Items, bool Recognized);
+
+    internal static ParseResult ParseWithReadiness(string html, string seasonKey, string divisionCode, string sourceUrl)
+    {
         if (string.IsNullOrWhiteSpace(html))
         {
-            return new List<ScheduleFetcher.Item>();
+            return new ParseResult(new List<ScheduleFetcher.Item>(), false);
         }
 
         var document = new HtmlDocument();
@@ -33,11 +40,17 @@ public static class ScheduleTableParser
         var rows = document.DocumentNode.SelectNodes("//table//tr");
         if (rows == null)
         {
-            return new List<ScheduleFetcher.Item>();
+            return new ParseResult(new List<ScheduleFetcher.Item>(), false);
         }
 
         var result = new List<ScheduleFetcher.Item>();
         var currentRound = "";
+        var recognized = rows.Any(row =>
+        {
+            var text = Clean(row.InnerText);
+            return text.Contains("ホストチーム", StringComparison.Ordinal) && text.Contains("ビジターチーム", StringComparison.Ordinal) ||
+                   text.Contains("キックオフ", StringComparison.Ordinal) && text.Contains("開催会場", StringComparison.Ordinal);
+        });
 
         foreach (var row in rows)
         {
@@ -105,7 +118,7 @@ public static class ScheduleTableParser
             });
         }
 
-        return result;
+        return new ParseResult(result, recognized);
     }
 
     private static bool IsHeaderRow(IReadOnlyCollection<string> cells)

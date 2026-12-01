@@ -36,7 +36,8 @@
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontAttributes" Value="Bold" />
             <Setter Property="BorderWidth" Value="0" />
-            <Setter Property="MinimumHeightRequest" Value="42" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="Padding" Value="6,6" />
         </Style>
 
         <Style x:Key="MenuItemButton" TargetType="Button">
@@ -51,8 +52,8 @@
     </ContentPage.Resources>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
-          Padding="14,10"
-          RowSpacing="10">
+          Padding="10,6"
+          RowSpacing="6">
 
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
             <Label x:Name="seasonTitleLabel" Text="日程・結果" FontSize="18"
@@ -86,7 +87,7 @@
             <Grid.GestureRecognizers><SwipeGestureRecognizer Direction="Left" Swiped="OnDivisionTabsSwiped" /><SwipeGestureRecognizer Direction="Right" Swiped="OnDivisionTabsSwiped" /></Grid.GestureRecognizers>
         </Grid>
 
-        <VerticalStackLayout Grid.Row="3" Spacing="8">
+        <VerticalStackLayout Grid.Row="3" Spacing="6">
             <HorizontalStackLayout x:Name="loadingPanel" Spacing="8" VerticalOptions="Center" IsVisible="False">
                 <ActivityIndicator IsRunning="True" Color="{StaticResource Primary}" />
                 <Label Text="読み込み中..." VerticalTextAlignment="Center" TextColor="{StaticResource AppMuted}" />
@@ -436,9 +437,5 @@
             </Grid>
         </Grid>
 
-        <GraphicsView x:Name="pageCurlOverlay" Grid.RowSpan="5"
-                          IsVisible="False"
-                          InputTransparent="True"
-                          ZIndex="10" />
     </Grid>
 </ContentPage>

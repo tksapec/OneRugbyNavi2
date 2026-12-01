@@ -318,70 +318,16 @@ namespace OneRugbyNavi2
         }
 
         public static bool TryGetMatchDate(MatchItem match, out DateTime date)
-        {
-            date = default;
-            if (string.IsNullOrWhiteSpace(match.MatchDate) || IsAmbiguousDateText(match.MatchDate))
-            {
-                return false;
-            }
-
-            var parsed = Regex.Match(match.MatchDate, @"(?<month>\d{1,2})月(?<day>\d{1,2})日");
-            if (!parsed.Success)
-            {
-                return false;
-            }
-
-            int month = int.Parse(parsed.Groups["month"].Value);
-            int day = int.Parse(parsed.Groups["day"].Value);
-            if (match.SeasonStartYear <= 0)
-            {
-                return false;
-            }
-
-            var seasonStartYear = match.SeasonStartYear;
-            int year = month >= 9 ? seasonStartYear : seasonStartYear + 1;
-            try
-            {
-                date = new DateTime(year, month, day);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
+            => ScheduleSemantics.TryGetMatchDate(match.SeasonStartYear, match.MatchDate, out date);
 
         public static bool TryGetMatchStart(MatchItem match, out DateTime start)
-        {
-            start = default;
-            if (!TryGetMatchDate(match, out var date))
-            {
-                return false;
-            }
-
-            var parsed = Regex.Match(match.KickoffTime ?? "", @"^\s*(?<hour>[0-9]{1,2}):(?<minute>[0-9]{2})\s*$");
-            if (!parsed.Success)
-            {
-                return false;
-            }
-
-            var hour = int.Parse(parsed.Groups["hour"].Value);
-            var minute = int.Parse(parsed.Groups["minute"].Value);
-            if (hour > 23 || minute > 59) return false;
-            start = date.AddHours(hour).AddMinutes(minute);
-            return true;
-        }
+            => ScheduleSemantics.TryGetMatchStart(match.SeasonStartYear, match.MatchDate, match.KickoffTime, out start);
 
         public static DateTime ToJapanWallTime(DateTimeOffset instant)
-            => DateTime.SpecifyKind(instant.ToOffset(TimeSpan.FromHours(9)).DateTime, DateTimeKind.Unspecified);
+            => ScheduleSemantics.ToJapanWallTime(instant);
 
         public static bool TryGetMatchStartJst(MatchItem match, out DateTimeOffset start)
-        {
-            start = default;
-            if (!TryGetMatchStart(match, out var wallTime)) return false;
-            start = new DateTimeOffset(DateTime.SpecifyKind(wallTime, DateTimeKind.Unspecified), TimeSpan.FromHours(9));
-            return true;
-        }
+            => ScheduleSemantics.TryGetMatchStartJst(match.SeasonStartYear, match.MatchDate, match.KickoffTime, out start);
 
         internal static bool TryMatchPeriod(MatchItem match, DateTime now, DateRangeFilter filter)
         {

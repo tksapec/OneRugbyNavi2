@@ -25,6 +25,19 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 この段階の検証は `python3 tools/validate_player_data_v2.py player-data/manifest.json` を使う。チーム別の現所属数・公式確認・二次資料・未確認・競合数を出力する。数の減少だけで違反と断定しない。大きな構成変更、同一季チーム消失、根拠が不明なカテゴリ変更、既知の未解決カタログエラーが残る場合は公開を保留してユーザーへ状況を示す。
 
+既存v2公開版を基にしたチーム単位のローカル更新案は `tools/update_player_data_v2.py` で作る。編集済みシャードは `season`、`teamId`（archiveなら省略）、`players` を含むJSON。移籍では旧所属と新所属の双方のシャードを渡す。元ディレクトリは変更せず、出力先は新しいパスにする。
+
+```sh
+python3 tools/update_player_data_v2.py \
+  --source player-data \
+  --output /tmp/player-data-draft \
+  --changed-shard /tmp/team-123.json \
+  --changed-shard /tmp/team-124.json # 移籍などで複数対象がある場合
+python3 tools/validate_player_data_v2.py /tmp/player-data-draft/manifest.json
+```
+
+このツールは新しい整数revisionと単調増加するUTC時刻で全世代を検証し、加入/削除・移籍・カテゴリ・確認状態の件数を出す。内容が同じシャードは同じSHAパス/バイト列を維持する。代表歴の根拠がない記録とlegacy区分の競合を公開ゲートの未解決数として報告し、該当が残る場合はドラフトを作成した上で終了コード2を返す。GitやGitHubへの書き込みは行わない。
+
 ## GitHubへの安全な公開
 
 正式公開先は `player-data` ブランチだけ。ユーザーの依頼または明示承認がない公開は行わない。GitHub連携では公開直前にブランチHEADを読む。変更した不変シャードとmanifestをGitHub APIの `create_blob` / `create_tree` / `create_commit` で一つのコミットにまとめる。treeは取得したHEADを親にして全変更を含め、`update_ref(expected_sha=<取得SHA>, force=false)` で比較更新する。競合したらrefを上書きせず、最新manifest/シャードを読み直してやり直す。古いシャードは履歴・復旧用に残す。

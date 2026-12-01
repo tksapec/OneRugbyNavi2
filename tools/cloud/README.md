@@ -21,7 +21,8 @@ source tools/cloud/env.sh
 dotnet restore OneRugbyNavi2.csproj
 dotnet test tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj
 python3 -m unittest discover -s tests -p 'test_*.py' -v
-python3 tools/validate_player_catalog.py # 既知の8件の出典エラーで非ゼロの場合あり
+python3 tools/validate_player_data_v2.py player-data/manifest.json
+python3 tools/validate_player_catalog.py # 既知の代表歴出典不足2件で非ゼロの場合あり
 dotnet build OneRugbyNavi2.csproj -c Debug -f net9.0-android
 dotnet build OneRugbyNavi2.csproj -c Release -f net9.0-android
 dotnet list OneRugbyNavi2.csproj package --vulnerable --include-transitive

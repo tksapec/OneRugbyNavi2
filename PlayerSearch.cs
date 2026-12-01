@@ -12,6 +12,47 @@ public enum PlayerSearchScope
 
 public static class PlayerSearch
 {
+    public sealed class SearchIndex
+    {
+        internal readonly SearchEntry[] Entries;
+        internal SearchIndex(IEnumerable<PlayerRecord> players)
+        {
+            Entries = players.Where(player => player is not null).Select(player => new SearchEntry(player,
+                Enum.GetValues<PlayerSearchScope>().ToDictionary(scope => scope,
+                    scope => GetSearchFields(player, scope).Select(Normalize).Where(value => value.Length > 0)
+                        .Select(value => new SearchField(value, NormalizeKana(value), NormalizeKanaWithVowelExpansion(value))).ToArray()))).ToArray();
+        }
+    }
+
+    internal sealed record SearchField(string Text, string Kana, string ExpandedKana);
+    internal sealed record SearchEntry(PlayerRecord Player, IReadOnlyDictionary<PlayerSearchScope, SearchField[]> Fields);
+
+    public static SearchIndex CreateIndex(IEnumerable<PlayerRecord> players)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        return new SearchIndex(players);
+    }
+
+    public static IReadOnlyList<PlayerRecord> Search(SearchIndex index, string? query, PlayerSearchScope scope = PlayerSearchScope.All)
+    {
+        ArgumentNullException.ThrowIfNull(index);
+        var tokens = SplitTokens(query);
+        if (tokens.Count == 0) return index.Entries.Select(entry => entry.Player).ToArray();
+        var romanizedTokens = scope == PlayerSearchScope.All && tokens.Count <= 2 && tokens.All(token => token.Length >= 2 && token.All(IsKana))
+            ? tokens.Select(ToHepburn).ToArray() : [];
+        var normalizedKanaTokens = tokens.Select(NormalizeKana).ToArray();
+        var expandedKanaTokens = tokens.Select(NormalizeKanaWithVowelExpansion).ToArray();
+        return index.Entries.Where(entry => tokens.Select((token, tokenIndex) => (token, tokenIndex)).All(item =>
+        {
+            var fields = entry.Fields[scope];
+            return fields.Any(field => field.Text.Contains(item.token, StringComparison.Ordinal) ||
+                field.Kana.Contains(normalizedKanaTokens[item.tokenIndex], StringComparison.Ordinal) ||
+                ((field.Text.Contains('ー') || item.token.Contains('ー')) && field.ExpandedKana.Contains(expandedKanaTokens[item.tokenIndex], StringComparison.Ordinal))) ||
+                (scope == PlayerSearchScope.All && MatchesSeason(entry.Player, item.token)) ||
+                (scope == PlayerSearchScope.All && MatchesJapaneseReading(entry.Player, romanizedTokens));
+        })).Select(entry => entry.Player).ToArray();
+    }
+
     private static readonly Dictionary<string, string> KanaDigraphs = new(StringComparer.Ordinal)
     {
         ["きゃ"] = "kya", ["きゅ"] = "kyu", ["きょ"] = "kyo",
@@ -37,35 +78,7 @@ public static class PlayerSearch
         string? query,
         PlayerSearchScope scope = PlayerSearchScope.All)
     {
-        ArgumentNullException.ThrowIfNull(players);
-        var allPlayers = players.Where(player => player is not null).ToArray();
-        var tokens = SplitTokens(query);
-        if (tokens.Count == 0)
-        {
-            return allPlayers.ToArray();
-        }
-
-        var romanizedTokens = scope == PlayerSearchScope.All && tokens.Count <= 2 &&
-                              tokens.All(token => token.Length >= 2 && token.All(IsKana))
-            ? tokens.Select(ToHepburn).ToArray()
-            : [];
-        var normalizedKanaTokens = tokens.Select(NormalizeKana).ToArray();
-        var expandedKanaTokens = tokens.Select(NormalizeKanaWithVowelExpansion).ToArray();
-
-        return allPlayers
-            .Where(player =>
-            {
-                var searchableFields = GetSearchFields(player, scope).Select(Normalize).Where(value => value.Length > 0).ToArray();
-                return tokens.Select((token, index) => (token, index)).All(item =>
-                    searchableFields.Any(field =>
-                        field.Contains(item.token, StringComparison.Ordinal) ||
-                        NormalizeKana(field).Contains(normalizedKanaTokens[item.index], StringComparison.Ordinal) ||
-                        ((field.Contains('ー') || item.token.Contains('ー')) &&
-                         NormalizeKanaWithVowelExpansion(field).Contains(expandedKanaTokens[item.index], StringComparison.Ordinal))) ||
-                    (scope == PlayerSearchScope.All && MatchesSeason(player, item.token))) ||
-                    (scope == PlayerSearchScope.All && MatchesJapaneseReading(player, romanizedTokens));
-            })
-            .ToArray();
+        return Search(CreateIndex(players), query, scope);
     }
 
     private static bool MatchesJapaneseReading(PlayerRecord player, IReadOnlyList<string> romanizedTokens)

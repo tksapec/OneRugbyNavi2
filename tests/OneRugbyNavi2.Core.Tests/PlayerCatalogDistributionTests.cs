@@ -66,6 +66,70 @@ public sealed class PlayerCatalogDistributionTests
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
 
+    [Fact]
+    public async Task Concurrent_updates_for_one_cache_directory_share_the_same_request()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            var results = await Task.WhenAll(service.UpdateAsync(), service.UpdateAsync());
+            Assert.All(results, result => Assert.Equal(7, result.Catalog.DistributionRevision));
+            Assert.Equal(1, handler.ManifestRequests);
+            Assert.Equal(1, handler.ShardRequests);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Corrupt_current_envelope_falls_back_to_previous_verified_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            var (nextManifest, nextPath, nextShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(nextManifest, nextPath, nextShard);
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            await File.WriteAllTextAsync(Path.Combine(directory, "player-data-v2-current.json"), "{}");
+
+            var recovered = await service.LoadCachedAsync();
+            Assert.Equal(7, recovered!.DistributionRevision);
+            Assert.True(PlayerCatalogDistributionService.WasV2Installed(directory));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Regressed_remote_revision_is_rejected_after_current_generation_is_active()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            var (nextManifest, nextPath, nextShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(nextManifest, nextPath, nextShard);
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            handler.Revision = 7;
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.UpdateAsync());
+            Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
     private static (string Manifest, string Path, byte[] Shard) Fixture(bool changed = false, string category = "A-2")
     {
         const string season = "2026-27";
@@ -110,7 +174,7 @@ public sealed class PlayerCatalogDistributionTests
             {
                 ManifestRequests++;
                 var json = Revision == 7 ? _manifest : _manifest.Replace("\"revision\":7", "\"revision\":8", StringComparison.Ordinal);
-                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json"), RequestMessage = request });
+                return RespondAsync(json, request, cancellationToken);
             }
             if (request.RequestUri!.AbsolutePath.EndsWith(_path, StringComparison.Ordinal))
             {
@@ -119,6 +183,13 @@ public sealed class PlayerCatalogDistributionTests
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(bytes), RequestMessage = request });
             }
             return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound) { RequestMessage = request });
+        }
+
+        private static async Task<HttpResponseMessage> RespondAsync(string json, HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(50, cancellationToken);
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                { Content = new StringContent(json, Encoding.UTF8, "application/json"), RequestMessage = request };
         }
     }
 }

@@ -5,7 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Threading;
 using Microsoft.Maui.Storage;
+using OneRugbyNavi2.Infrastructure;
 
 namespace OneRugbyNavi2
 {
@@ -16,6 +18,9 @@ namespace OneRugbyNavi2
         public bool IsPartial { get; init; }
         public string SeasonLabel { get; init; } = "";
         public string SeasonKey { get; init; } = "";
+        public DateTimeOffset? LastAttemptAt { get; init; }
+        public DateTimeOffset? LastSuccessAt { get; init; }
+        public IReadOnlyDictionary<string, ScheduleCategorySnapshot> SyncStatuses { get; init; } = new Dictionary<string, ScheduleCategorySnapshot>();
         public List<ScheduleFetcher.Item> Div1 { get; init; } = new();
         public List<ScheduleFetcher.Item> Div2 { get; init; } = new();
         public List<ScheduleFetcher.Item> Div3 { get; init; } = new();
@@ -42,10 +47,22 @@ namespace OneRugbyNavi2
     public static class ScheduleCacheStore
     {
         private const int CurrentCacheVersion = 3;
+        private const long MaximumLegacyCacheBytes = 24L * 1024 * 1024;
+        private static readonly string[] CategoryCodes = { "D1", "D2", "D3", "Replacement", "Other" };
+        private static readonly SemaphoreSlim MigrationGate = new(1, 1);
+        private static ScheduleSqliteRepository? _repository;
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             WriteIndented = false
         };
+
+        private static ScheduleSqliteRepository Repository => _repository ??= new ScheduleSqliteRepository(
+            Path.Combine(FileSystem.AppDataDirectory, "schedule-user-v1.db"));
+
+        public static Task InitializeAsync(CancellationToken cancellationToken = default) => Repository.InitializeAsync(cancellationToken);
+
+        public static void Configure(ScheduleSqliteRepository repository)
+            => Interlocked.CompareExchange(ref _repository, repository ?? throw new ArgumentNullException(nameof(repository)), null);
 
         public static Task SaveAsync(
             IReadOnlyCollection<ScheduleFetcher.Item> div1,
@@ -67,53 +84,51 @@ namespace OneRugbyNavi2
             IReadOnlyCollection<ScheduleFetcher.Item> replacement,
             IReadOnlyCollection<ScheduleFetcher.Item> other,
             DateTimeOffset savedAt,
-            bool isPartial = false)
+            bool isPartial = false,
+            IReadOnlyDictionary<string, string?>? categoryErrors = null)
         {
-            var payload = new ScheduleCachePayload
+            ValidateSeasonIdentity(seasonKey, seasonLabel);
+            var categories = new[]
             {
-                CacheVersion = CurrentCacheVersion,
-                SavedAt = savedAt,
-                IsPartial = isPartial,
-                SeasonKey = seasonKey,
-                SeasonLabel = seasonLabel,
-                Div1 = new List<ScheduleFetcher.Item>(div1),
-                Div2 = new List<ScheduleFetcher.Item>(div2),
-                Div3 = new List<ScheduleFetcher.Item>(div3),
-                Replacement = new List<ScheduleFetcher.Item>(replacement),
-                Other = new List<ScheduleFetcher.Item>(other)
+                MakeWrite("D1", div1), MakeWrite("D2", div2), MakeWrite("D3", div3),
+                MakeWrite("Replacement", replacement), MakeWrite("Other", other)
             };
+            await Repository.CommitFetchAsync(seasonKey, seasonLabel, categories, DateTimeOffset.UtcNow, savedAt);
 
-            Directory.CreateDirectory(FileSystem.AppDataDirectory);
-            var json = JsonSerializer.Serialize(payload, JsonOptions);
-            await PlayerCatalogCache.SaveAtomicallyAsync(GetCachePath(seasonKey, seasonLabel), json);
+            ScheduleCategoryWrite MakeWrite(string code, IReadOnlyCollection<ScheduleFetcher.Item> items)
+            {
+                var error = categoryErrors is not null && categoryErrors.TryGetValue(code, out var value) ? value : null;
+                var payload = JsonSerializer.Serialize(items, JsonOptions);
+                return new ScheduleCategoryWrite(code, payload, items.Count, error is null, error, error is not null || (isPartial && categoryErrors is null));
+            }
         }
 
-        public static Task<ScheduleCacheData?> LoadAsync() => LoadAsync("", "");
+        public static Task<ScheduleCacheData?> LoadAsync() => LoadLatestAsync();
 
         public static async Task<ScheduleCacheData?> LoadAsync(string seasonKey, string seasonLabel)
         {
-            return await LoadPathAsync(GetCachePath(seasonKey, seasonLabel));
+            ValidateSeasonIdentity(seasonKey, seasonLabel, requireLabel: false);
+            await ImportLegacySeasonAsync(seasonKey);
+            try
+            {
+                var snapshot = await Repository.LoadSeasonAsync(seasonKey);
+                if (snapshot is not null && TryMapSnapshot(snapshot, out var current)) return current;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or Microsoft.Data.Sqlite.SqliteException) { }
+
+            var legacy = await FindLegacySeasonAsync(seasonKey);
+            return legacy is not null && TryMapLegacy(legacy, out var result) ? result : null;
         }
 
         public static async Task<ScheduleCacheData?> LoadLatestAsync()
         {
-            try
-            {
-                foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json")
-                             .OrderByDescending(File.GetLastWriteTimeUtc))
-                {
-                    var cache = await LoadPathAsync(path);
-                    if (cache is not null) return cache;
-                }
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            return null;
+            var seasonKey = SeasonCatalog.CurrentSeasonKey;
+            return await LoadAsync(seasonKey, SeasonCatalog.ToSeasonLabel(seasonKey));
         }
 
         private static async Task<ScheduleCacheData?> LoadPathAsync(string path)
         {
-            if (!File.Exists(path))
+            if (!File.Exists(path) || new FileInfo(path).Length > MaximumLegacyCacheBytes)
             {
                 return null;
             }
@@ -122,7 +137,8 @@ namespace OneRugbyNavi2
             {
                 var json = await File.ReadAllTextAsync(path);
                 var payload = JsonSerializer.Deserialize<ScheduleCachePayload>(json, JsonOptions);
-                if (payload == null || payload.CacheVersion != CurrentCacheVersion)
+                if (payload == null || payload.CacheVersion != CurrentCacheVersion ||
+                    string.IsNullOrWhiteSpace(payload.SeasonKey) || string.IsNullOrWhiteSpace(payload.SeasonLabel))
                 {
                     return null;
                 }
@@ -162,21 +178,112 @@ namespace OneRugbyNavi2
             }
         }
 
-        public static Task<bool> DeleteAsync()
+        public static async Task<bool> DeleteAsync()
         {
             try
             {
+                await Repository.DeleteAllAsync();
                 foreach (var file in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
                 {
                     File.Delete(file);
                 }
 
-                return Task.FromResult(true);
+                return true;
             }
             catch
             {
-                return Task.FromResult(false);
+                return false;
             }
+        }
+
+        private static void ValidateSeasonIdentity(string seasonKey, string seasonLabel, bool requireLabel = true)
+        {
+            if (seasonKey is null || !Regex.IsMatch(seasonKey, @"^\d{4}$", RegexOptions.CultureInvariant))
+                throw new ArgumentException("Season key must be a four-digit start year.", nameof(seasonKey));
+            if (requireLabel && string.IsNullOrWhiteSpace(seasonLabel))
+                throw new ArgumentException("Season label is required.", nameof(seasonLabel));
+        }
+
+        private static async Task ImportLegacySeasonAsync(string seasonKey)
+        {
+            await MigrationGate.WaitAsync();
+            try
+            {
+                if (!Directory.Exists(FileSystem.AppDataDirectory)) return;
+                foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
+                {
+                    var data = await LoadPathAsync(path);
+                    if (data is null || !string.Equals(data.SeasonKey, seasonKey, StringComparison.Ordinal)) continue;
+                    var rows = new[]
+                    {
+                        LegacyWrite("D1", data.Div1), LegacyWrite("D2", data.Div2), LegacyWrite("D3", data.Div3),
+                        LegacyWrite("Replacement", data.Replacement), LegacyWrite("Other", data.Other)
+                    };
+                    await Repository.ImportLegacyAsync(data.SeasonKey, data.SeasonLabel, rows, data.SavedAt, data.IsPartial);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or Microsoft.Data.Sqlite.SqliteException) { }
+            finally { MigrationGate.Release(); }
+        }
+
+        private static async Task<ScheduleCacheData?> FindLegacySeasonAsync(string seasonKey)
+        {
+            if (!Directory.Exists(FileSystem.AppDataDirectory)) return null;
+            foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
+            {
+                var data = await LoadPathAsync(path);
+                if (data is not null && string.Equals(data.SeasonKey, seasonKey, StringComparison.Ordinal)) return data;
+            }
+            return null;
+        }
+
+        private static ScheduleCategoryWrite LegacyWrite(string category, IReadOnlyCollection<ScheduleFetcher.Item> items)
+            => new(category, JsonSerializer.Serialize(items, JsonOptions), items.Count, true);
+
+        private static bool TryMapSnapshot(ScheduleSeasonSnapshot snapshot, out ScheduleCacheData data)
+        {
+            var lists = new Dictionary<string, List<ScheduleFetcher.Item>>(StringComparer.Ordinal);
+            try
+            {
+                foreach (var category in CategoryCodes)
+                {
+                    if (!snapshot.Categories.TryGetValue(category, out var row))
+                        lists[category] = new List<ScheduleFetcher.Item>();
+                    else
+                    {
+                        var items = JsonSerializer.Deserialize<List<ScheduleFetcher.Item>>(row.PayloadJson, JsonOptions) ?? new();
+                        if (items.Count != row.ItemCount || HasInvalidTeamCache(items)) throw new InvalidDataException("Invalid schedule snapshot category.");
+                        lists[category] = ScheduleFetcher.NormalizeCachedMatches(items);
+                    }
+                }
+                data = new ScheduleCacheData
+                {
+                    CacheVersion = CurrentCacheVersion, SavedAt = snapshot.LastSuccessAtUtc ?? DateTimeOffset.MinValue,
+                    IsPartial = snapshot.IsPartial, SeasonKey = snapshot.SeasonKey, SeasonLabel = snapshot.SeasonLabel,
+                    SyncStatuses = snapshot.Categories,
+                    LastAttemptAt = snapshot.Categories.Values.Where(row => row.LastAttemptAtUtc.HasValue).Select(row => row.LastAttemptAtUtc).Max(),
+                    LastSuccessAt = snapshot.LastSuccessAtUtc,
+                    Div1 = lists["D1"], Div2 = lists["D2"], Div3 = lists["D3"],
+                    Replacement = lists["Replacement"], Other = lists["Other"]
+                };
+                return true;
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException)
+            {
+                data = null!;
+                return false;
+            }
+        }
+
+        private static bool TryMapLegacy(ScheduleCacheData legacy, out ScheduleCacheData data)
+        {
+            if (legacy.CacheVersion == CurrentCacheVersion && !HasInvalidTeamCache(legacy.Div1.Concat(legacy.Div2).Concat(legacy.Div3).Concat(legacy.Replacement).Concat(legacy.Other)))
+            {
+                data = legacy;
+                return true;
+            }
+            data = null!;
+            return false;
         }
 
         public static string GetCachePath(string seasonKey, string seasonLabel)

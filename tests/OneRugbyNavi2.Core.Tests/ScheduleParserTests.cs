@@ -6,6 +6,19 @@ namespace OneRugbyNavi2.Core.Tests;
 public sealed class ScheduleParserTests
 {
     [Fact]
+    public void Annual_schedule_parser_distinguishes_recognized_empty_table_from_unknown_response()
+    {
+        var validEmpty = ScheduleTableParser.ParseWithReadiness(
+            "<table><tr><th>ホストチーム</th><th>ビジターチーム</th><th>キックオフ</th><th>開催会場</th></tr></table>",
+            "2026", "D1", "https://league-one.jp/schedule/2026/division1");
+        var unknown = ScheduleTableParser.ParseWithReadiness("<html><body><table><tr><td>Maintenance</td></tr></table></body></html>",
+            "2026", "D1", "https://league-one.jp/schedule/2026/division1");
+        Assert.True(validEmpty.Recognized);
+        Assert.Empty(validEmpty.Items);
+        Assert.False(unknown.Recognized);
+    }
+
+    [Fact]
     public void Detail_page_schema_check_accepts_empty_recognized_sections_only()
     {
         Assert.False(ScheduleFetcher.HasRecognizedDetailSchema("<html><body><h2>2026-27シーズン</h2></body></html>"));

@@ -246,3 +246,18 @@
 | `docs/player-data-maintenance.md`, `docs/phase0/batch-03.md`, `docs/player-catalog.md` | 差分確認 |
 | `tests/OneRugbyNavi2.Core.Tests/{PlayerCatalogDistributionTests,PlayerRegistrationCategoryLogicTests,SqliteProviderCompatibilityTests}.cs` | テストコード確認・実行成功 |
 | `tests/test_player_data_v2.py` | テストコード確認・実行成功 |
+
+## Batch 04 additions and review status
+
+| File / scope | Status |
+|---|---|
+| `HomePage.cs`, `MainPage.xaml`, `MainPage.xaml.cs`, `MatchItem.cs`, `ScheduleFetcher.cs`, `ScheduleCacheStore.cs`, `ScheduleViewModel.cs` | Changed paths reviewed; offline/cache/schedule tests and Android compile stage checked |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/**` | New repository/project reviewed; transactional SQLite and migration tests executed |
+| `Core/OneRugbyNavi2.Core/{ScheduleSemantics,RegistrationCategoryRules}.cs` | New pure rules reviewed and unit tested |
+| `PlayerCatalogDistributionService.cs`, `PlayerCatalogModels.cs`, `PlayerRegistrationCategoryLogic.cs`, `PlayerFiltersPage.cs`, `PlayersPage.cs`, `TeamListPage.cs`, `RankingPage.cs`, `MorePage.cs`, `MainPage.xaml` | Changed paths reviewed; related C# tests and app compile stage checked |
+| `PlayerSearch.cs` | Reusable precomputed index and query parity/performance test reviewed and executed |
+| `tools/player_data_v2.py`, `tools/update_player_data_v2.py`, `tools/validate_player_data_v2.py`, `tests/test_player_data_v2.py` | Python contract/updater reviewed; Python suite and local v2 release validation executed |
+| `tests/OneRugbyNavi2.Core.Tests/{ScheduleSemanticsTests,ScheduleCacheStoreTests,ScheduleSqliteRepositoryTests,PlayerCatalogDistributionTests,PlayerRegistrationCategoryLogicTests,PlayerCatalogTests}.cs` | Changed/new test paths reviewed and run |
+| `PageCurlDrawable.cs` | Removed after removal of the page-curl interaction and its overlay |
+| `docs/phase0/batch-04.md`, `docs/player-data-maintenance.md`, `docs/file-inventory.md`, `tools/cloud/README.md` | Updated as part of this batch |
+| `player-data/manifest.json`, `player-data/snapshots/**`, bundled player JSON | Read-only validation; no factual edits or publication |

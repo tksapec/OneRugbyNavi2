@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj" />
+    <ProjectReference Include="../../Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

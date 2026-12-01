@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="Core\OneRugbyNavi2.Core\OneRugbyNavi2.Core.csproj" />
+    <ProjectReference Include="Infrastructure\OneRugbyNavi2.Infrastructure\OneRugbyNavi2.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +38,7 @@
   <ItemGroup>
     <Compile Remove="artifacts\**\*.cs" />
     <Compile Remove="Core\**\*.cs" />
+    <Compile Remove="Infrastructure\**\*.cs" />
     <Compile Remove="tests\**\*.cs" />
     <MauiXaml Remove="tests\**\*.xaml" />
   </ItemGroup>

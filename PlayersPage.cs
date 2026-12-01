@@ -71,6 +71,9 @@ public sealed class PlayersPage : ContentPage
     };
     private readonly Button _clearFiltersButton = PageStyles.SecondaryButton("検索条件をすべて解除");
     private IReadOnlyList<PlayerRecord> _players = [];
+    private PlayerSearch.SearchIndex? _searchIndex;
+    private CancellationTokenSource? _searchCts;
+    private int _searchGeneration;
     private string _selectedDivision = "";
     private string _selectedAffiliationType = "";
     private string _selectedRegistrationSeason = "";
@@ -78,9 +81,9 @@ public sealed class PlayersPage : ContentPage
     private string _catalogSeason = "";
     private bool _includeFormerPlayers;
     private bool _loaded;
-    private bool _automaticCheckStarted;
     private bool _loading;
     private bool _updatingFilters;
+    private PlayerCatalogDocument? _catalog;
 
     public PlayersPage()
     {
@@ -183,9 +186,8 @@ public sealed class PlayersPage : ContentPage
     {
         base.OnAppearing();
         if (!_loaded && !_loading) await LoadAsync();
-        if (!_automaticCheckStarted && _loaded && ShouldCheckCatalogAutomatically())
+        if (_loaded && _updateButton.IsEnabled && ShouldCheckCatalogAutomatically())
         {
-            _automaticCheckStarted = true;
             Preferences.Set(LastCatalogAutoAttemptPreferenceKey, DateTimeOffset.UtcNow.ToString("O"));
             _ = UpdateCatalogAsync(automatic: true);
         }
@@ -198,6 +200,7 @@ public sealed class PlayersPage : ContentPage
             _loaded ? _teamPicker.SelectedItem as string ?? "" : _savedSearch.Team,
             _loaded ? _positionPicker.SelectedItem as string ?? "" : _savedSearch.Position,
             _selectedAffiliationType, _selectedRegistrationSeason, _selectedRegistrationCategory, _includeFormerPlayers);
+        _searchCts?.Cancel();
         base.OnDisappearing();
     }
 
@@ -211,7 +214,9 @@ public sealed class PlayersPage : ContentPage
         try
         {
             var catalog = await _loader.LoadAsync();
+            _catalog = catalog;
             _players = catalog.Players;
+            _searchIndex = PlayerSearch.CreateIndex(_players);
             _catalogSeason = catalog.Season;
             if (_selectedRegistrationSeason.Length > 0 && !_players.SelectMany(player => player.RegistrationCategories ?? [])
                     .Any(category => category.Season == _selectedRegistrationSeason))
@@ -265,14 +270,18 @@ public sealed class PlayersPage : ContentPage
             }
             catch (PlayerCatalogDistributionUnavailableException)
             {
-                if ((await PlayerCatalogDistributionService.LoadCachedCatalogAsync(Path.Combine(FileSystem.AppDataDirectory, "player-data-v2"))) is not null)
+                var v2CachePath = Path.Combine(FileSystem.AppDataDirectory, "player-data-v2");
+                if (PlayerCatalogDistributionService.WasV2Installed(v2CachePath) ||
+                    (await PlayerCatalogDistributionService.LoadCachedCatalogAsync(v2CachePath)) is not null)
                     throw;
                 var bundledManifestJson = await PlayerCatalogLoader.LoadBundledManifestJsonAsync();
                 var bundledCatalogJson = await PlayerCatalogLoader.LoadBundledCatalogJsonAsync();
                 result = await _updateService.UpdateAsync(bundledManifestJson, bundledCatalogJson);
             }
             Preferences.Set(LastCatalogCheckPreferenceKey, result.CheckedAtUtc.ToString("O"));
+            _catalog = result.Catalog;
             _players = result.Catalog.Players;
+            _searchIndex = PlayerSearch.CreateIndex(_players);
             _catalogSeason = result.Catalog.Season;
             _loaded = true;
             _filterButton.IsEnabled = true;
@@ -356,7 +365,20 @@ public sealed class PlayersPage : ContentPage
         _updatingFilters = false;
     }
 
-    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e) => RefreshResults();
+    private async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        var generation = Interlocked.Increment(ref _searchGeneration);
+        try
+        {
+            await Task.Delay(200, token);
+            await RefreshResultsAsync(token, generation);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
 
     private void OnFilterChanged(object? sender, EventArgs e)
     {
@@ -364,6 +386,15 @@ public sealed class PlayersPage : ContentPage
     }
 
     private void RefreshResults()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        var generation = Interlocked.Increment(ref _searchGeneration);
+        _ = RefreshResultsAsync(_searchCts.Token, generation);
+    }
+
+    private async Task RefreshResultsAsync(CancellationToken cancellationToken, int generation)
     {
         _results.Clear();
         if (_players.Count == 0)
@@ -381,17 +412,27 @@ public sealed class PlayersPage : ContentPage
         var team = _teamPicker.SelectedItem as string;
         var position = _positionPicker.SelectedItem as string;
         var registrationSeason = string.IsNullOrWhiteSpace(_selectedRegistrationSeason) ? _catalogSeason : _selectedRegistrationSeason;
-        var matches = PlayerSearch.Search(_players, _searchBar.Text)
-            .Where(player => _includeFormerPlayers || player.LifecycleStatus == "active")
-            .Where(player => _selectedDivision.Length == 0 || player.Division == _selectedDivision)
+        var index = _searchIndex ?? PlayerSearch.CreateIndex(_players);
+        var query = _searchBar.Text;
+        var division = _selectedDivision;
+        var affiliation = _selectedAffiliationType;
+        var category = _selectedRegistrationCategory;
+        var includeFormer = _includeFormerPlayers;
+        var catalog = _catalog;
+        var matches = await Task.Run(() => PlayerSearch.Search(index, query)
+            .Where(player => includeFormer || player.LifecycleStatus == "active")
+            .Where(player => division.Length == 0 || player.Division == division)
             .Where(player => string.IsNullOrWhiteSpace(team) || team == AllTeams || player.CurrentTeamDisplayName == team)
             .Where(player => string.IsNullOrWhiteSpace(position) || position == AllPositions || HasPosition(player, position))
-            .Where(player => string.IsNullOrEmpty(_selectedAffiliationType) ||
-                (player.TeamHistory ?? []).Any(history => history is not null && history.Type == _selectedAffiliationType))
-            .Where(player => _selectedRegistrationCategory.Length == 0 ||
-                PlayerRegistrationCategoryLogic.Matches(player, registrationSeason, _selectedRegistrationCategory))
+            .Where(player => string.IsNullOrEmpty(affiliation) ||
+                (player.TeamHistory ?? []).Any(history => history is not null && history.Type == affiliation))
+            .Where(player => category.Length == 0 ||
+                (catalog is null
+                    ? PlayerRegistrationCategoryLogic.Matches(player, registrationSeason, category)
+                    : PlayerRegistrationCategoryLogic.Matches(player, catalog, registrationSeason, category)))
             .OrderBy(player => string.IsNullOrWhiteSpace(player.NameJa) ? player.NameEn : player.NameJa, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
+            .ToArray(), cancellationToken);
+        if (cancellationToken.IsCancellationRequested || generation != Volatile.Read(ref _searchGeneration)) return;
 
         foreach (var player in matches) _results.Add(player);
         _resultCount.Text = $"{matches.Length:N0}人を表示";
@@ -455,7 +496,7 @@ public sealed class PlayersPage : ContentPage
             _teamPicker.SelectedItem as string is { } team && team != AllTeams ? team : "",
             _positionPicker.SelectedItem as string is { } position && position != AllPositions ? position : "",
             _selectedAffiliationType, _selectedRegistrationSeason, _selectedRegistrationCategory, _includeFormerPlayers);
-        await Navigation.PushModalAsync(new NavigationPage(new PlayerFiltersPage(_players, selection, selected =>
+        await Navigation.PushModalAsync(new NavigationPage(new PlayerFiltersPage(_catalog ?? new PlayerCatalogDocument { Season = _catalogSeason, Players = _players.ToList() }, selection, selected =>
         {
             _selectedDivision = selected.Division;
             _selectedAffiliationType = selected.AffiliationType;
@@ -515,7 +556,7 @@ public sealed class PlayersPage : ContentPage
         var meta = new Label { FontSize = 12, TextColor = PageStyles.Text, LineBreakMode = LineBreakMode.WordWrap };
         meta.SetBinding(Label.TextProperty, new Binding(".", converter: new PlayerMetadataConverter()));
         var registration = new Label { FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Blue, LineBreakMode = LineBreakMode.WordWrap };
-        registration.SetBinding(Label.TextProperty, new Binding(".", converter: new PlayerRegistrationCategoryConverter(() => _catalogSeason)));
+        registration.SetBinding(Label.TextProperty, new Binding(".", converter: new PlayerRegistrationCategoryConverter(() => _catalogSeason, () => _catalog)));
         var previous = new Label { FontSize = 11, TextColor = PageStyles.Muted, LineBreakMode = LineBreakMode.TailTruncation };
         previous.SetBinding(Label.TextProperty, new Binding(".", converter: new PlayerPastTeamsConverter()));
         previous.SetBinding(IsVisibleProperty, new Binding(".", converter: new PlayerHasPastTeamsConverter()));
@@ -558,11 +599,13 @@ internal sealed class PlayerDisplayNameConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
 }
 
-internal sealed class PlayerRegistrationCategoryConverter(Func<string> seasonProvider) : IValueConverter
+internal sealed class PlayerRegistrationCategoryConverter(Func<string> seasonProvider, Func<PlayerCatalogDocument?> catalogProvider) : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
         => value is PlayerRecord player
-            ? PlayerRegistrationCategoryLogic.Resolve(player, seasonProvider()).DisplayLabel
+            ? catalogProvider() is { } catalog
+                ? PlayerRegistrationCategoryLogic.Resolve(player, catalog, seasonProvider()).DisplayLabel
+                : PlayerRegistrationCategoryLogic.Resolve(player, seasonProvider()).DisplayLabel
             : "カテゴリ未確認";
     public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
         => throw new NotSupportedException();

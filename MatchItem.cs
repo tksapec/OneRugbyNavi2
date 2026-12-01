@@ -55,7 +55,7 @@ namespace OneRugbyNavi2
         public string HomeBadgeText { get; set; } = "";
         public string AwayBadgeText { get; set; } = "";
 
-        public bool HasResult => !IsCancelledOrPostponed && HomeScore.HasValue && AwayScore.HasValue;
+        public bool HasResult => !ScheduleSemantics.IsCancelledOrPostponed(MatchStatus) && HomeScore.HasValue && AwayScore.HasValue;
         public string HomeScoreText => AreScoresHidden ? "••" : HasResult ? HomeScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
         public string AwayScoreText => AreScoresHidden ? "••" : HasResult ? AwayScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
         public string ResultVisibilityActionText => AreScoresHidden ? "結果を表示" : "結果を隠す";
@@ -91,16 +91,9 @@ namespace OneRugbyNavi2
         public string RoundTimeCompact => string.IsNullOrWhiteSpace(KickoffTime) ? Section : $"{Section} · {KickoffTime}";
         public string VenueCompact => string.IsNullOrWhiteSpace(Prefecture) ? VenueDisplayName : $"{Prefecture}\u30FB{VenueDisplayName}";
         public string StatusText => string.IsNullOrWhiteSpace(MatchStatus) ? (HasResult ? "\u8A66\u5408\u7D42\u4E86" : "\u8A66\u5408\u524D") : MatchStatus;
-        public bool IsInProgress =>
-            (MatchStatus.Contains("\u8A66\u5408\u4E2D", System.StringComparison.Ordinal) ||
-             MatchStatus.Contains("\u958B\u50AC\u4E2D", System.StringComparison.Ordinal) ||
-             MatchStatus.Contains("LIVE", System.StringComparison.OrdinalIgnoreCase) ||
-             MatchStatus.Contains("IN PROGRESS", System.StringComparison.OrdinalIgnoreCase));
-        private bool IsCancelledOrPostponed =>
-            new[] { "中止", "延期", "順延", "取消" }.Any(status => MatchStatus.Contains(status, System.StringComparison.Ordinal));
-        public bool IsCompleted => !IsInProgress && !IsCancelledOrPostponed && (HasResult ||
-            StatusText.Contains("\u8A66\u5408\u7D42\u4E86", System.StringComparison.Ordinal) ||
-            StatusText.Contains("Full-Time", System.StringComparison.OrdinalIgnoreCase));
+        public bool IsInProgress => ScheduleSemantics.IsInProgress(MatchStatus);
+        private bool IsCancelledOrPostponed => ScheduleSemantics.IsCancelledOrPostponed(MatchStatus);
+        public bool IsCompleted => ScheduleSemantics.IsCompleted(MatchStatus, HomeScore, AwayScore);
         public bool HasStatusBadge => IsCompleted || HasSpecialStatus;
         public bool HasSpecialStatus => !IsCompleted && (IsInProgress || StatusesShownWithoutScore.Any(status => MatchStatus.Contains(status, System.StringComparison.Ordinal)));
         public string StatusBadgeText => IsCompleted ? "\u8A66\u5408\u7D42\u4E86" : MatchStatus;

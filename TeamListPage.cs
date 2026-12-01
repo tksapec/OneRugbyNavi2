@@ -213,11 +213,13 @@ public sealed class TeamListPage : ContentPage
     {
         if (catalog is null) return "登録区分: 選手データ未確認";
         var players = catalog.Players.Where(player => player.LifecycleStatus == "active" && player.CurrentTeamId == teamId).ToArray();
-        var counts = PlayerRegistrationCategoryLogic.Count(players, catalog.Season);
+        var counts = PlayerRegistrationCategoryLogic.Count(players, catalog, catalog.Season);
         var categories = counts.ByCategory.OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => $"{pair.Key} {pair.Value}人").ToList();
         if (counts.Unverified > 0) categories.Add($"未確認 {counts.Unverified}人");
         if (counts.Conflicts > 0) categories.Add($"競合 {counts.Conflicts}人");
+        if (counts.Legacy > 0) categories.Add($"旧区分 {counts.Legacy}人");
+        if (counts.Unknown > 0) categories.Add($"未知 {counts.Unknown}人");
         return $"{catalog.Season} · 現所属{counts.ActivePlayers}人 · " + (categories.Count == 0 ? "区分未確認" : string.Join(" / ", categories));
     }
 

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Collections.Concurrent;
 
 namespace OneRugbyNavi2;
 
@@ -11,7 +12,12 @@ public sealed class PlayerCatalogDistributionService
     private const int MaximumShardBytes = 512 * 1024;
     private const int MaximumTotalBytes = 16 * 1024 * 1024;
     private const int MaximumPlayers = 20_000;
+    private const int MaximumEnvelopeBytes = 32 * 1024 * 1024;
+    private const long MaximumCachedShardBytes = 32L * 1024 * 1024;
     private const string CacheEnvelopeName = "player-data-v2-current.json";
+    private const string PreviousEnvelopeName = "player-data-v2-previous.json";
+    private const string V2InstalledMarkerName = "player-data-v2-installed";
+    private static readonly ConcurrentDictionary<string, Lazy<Task<PlayerCatalogUpdateResult>>> InFlight = new(StringComparer.Ordinal);
     private static readonly Uri RawBase = new("https://raw.githubusercontent.com/tksapec/OneRugbyNavi2/player-data/player-data/");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -23,6 +29,7 @@ public sealed class PlayerCatalogDistributionService
 
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
+    private readonly SemaphoreSlim _shardCacheGate = new(1, 1);
 
     public PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory)
     {
@@ -32,6 +39,27 @@ public sealed class PlayerCatalogDistributionService
     }
 
     public async Task<PlayerCatalogUpdateResult> UpdateAsync(CancellationToken cancellationToken = default)
+    {
+        var gateKey = _cacheDirectory;
+        // The shared update belongs to the cache directory, not to the lifetime of the page
+        // that happened to start it. Individual callers can cancel only their wait below.
+        var candidate = new Lazy<Task<PlayerCatalogUpdateResult>>(() => UpdateCoreAsync(CancellationToken.None), LazyThreadSafetyMode.ExecutionAndPublication);
+        var active = InFlight.GetOrAdd(gateKey, candidate);
+        var update = active.Value;
+        _ = update.ContinueWith(_ => InFlight.TryRemove(new KeyValuePair<string, Lazy<Task<PlayerCatalogUpdateResult>>>(gateKey, active)),
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return await update.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public static bool WasV2Installed(string cacheDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cacheDirectory);
+        var root = Path.GetFullPath(cacheDirectory);
+        return File.Exists(Path.Combine(root, V2InstalledMarkerName)) || File.Exists(Path.Combine(root, CacheEnvelopeName)) ||
+               File.Exists(Path.Combine(root, PreviousEnvelopeName));
+    }
+
+    private async Task<PlayerCatalogUpdateResult> UpdateCoreAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(45));
@@ -51,9 +79,17 @@ public sealed class PlayerCatalogDistributionService
             {
                 if (!string.Equals(manifestJson, cached.ManifestJson, StringComparison.Ordinal))
                     throw new InvalidDataException("The same player data revision points to different shard contents.");
+                if (string.IsNullOrEmpty(cached.ManifestSha256) || string.IsNullOrEmpty(cached.CatalogSha256))
+                    await ActivateEnvelopeAsync(JsonSerializer.Serialize(CreateEnvelope(cached.ManifestJson, cached.CatalogJson), JsonOptions), timeout.Token).ConfigureAwait(false);
                 return new PlayerCatalogUpdateResult(cached.Catalog, DateTimeOffset.UtcNow, false);
             }
         }
+
+        var shardBytesByIndex = new byte[manifest.Shards.Count][];
+        await Parallel.ForEachAsync(Enumerable.Range(0, manifest.Shards.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = timeout.Token },
+            async (index, token) => shardBytesByIndex[index] = await LoadOrFetchShardAsync(manifest.Shards[index], token).ConfigureAwait(false))
+            .ConfigureAwait(false);
 
         var allPlayers = new List<PlayerRecord>();
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
@@ -62,10 +98,11 @@ public sealed class PlayerCatalogDistributionService
         var activeShardCount = 0;
         var archivedShardCount = 0;
         var allBytes = 0;
-        foreach (var shard in manifest.Shards)
+        for (var shardIndex = 0; shardIndex < manifest.Shards.Count; shardIndex++)
         {
             timeout.Token.ThrowIfCancellationRequested();
-            var bytes = await LoadOrFetchShardAsync(shard, timeout.Token).ConfigureAwait(false);
+            var shard = manifest.Shards[shardIndex];
+            var bytes = shardBytesByIndex[shardIndex];
             allBytes = checked(allBytes + bytes.Length);
             if (allBytes > MaximumTotalBytes)
                 throw new InvalidDataException("The player data generation exceeds the allowed total size.");
@@ -121,16 +158,21 @@ public sealed class PlayerCatalogDistributionService
             DistributionFormatVersion = 2,
             DistributionRevision = manifest.Revision,
             DistributionUpdatedAtUtc = updatedAt,
+            CategoryDefinitions = manifest.CategoryDefinitions.ToDictionary(pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal),
+            LegacyCategoryCodes = manifest.LegacyCategoryCodes.ToDictionary(pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal),
             Players = allPlayers
         };
         var catalogJson = JsonSerializer.Serialize(catalog, JsonOptions);
         if (!PlayerCatalogParser.TryParse(catalogJson, out var parsedCatalog, out var errors, allowSafeUnknownCategories: true))
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
 
-        var envelope = JsonSerializer.Serialize(new CacheEnvelope(manifestJson, catalogJson), JsonOptions);
+        var envelope = JsonSerializer.Serialize(CreateEnvelope(manifestJson, catalogJson), JsonOptions);
         Directory.CreateDirectory(_cacheDirectory);
-        await PlayerCatalogCache.SaveAtomicallyAsync(Path.Combine(_cacheDirectory, CacheEnvelopeName), envelope, timeout.Token)
-            .ConfigureAwait(false);
+        await ActivateEnvelopeAsync(envelope, timeout.Token).ConfigureAwait(false);
+        try { await WriteMarkerAsync(timeout.Token).ConfigureAwait(false); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        await CleanupShardCacheAsync(timeout.Token).ConfigureAwait(false);
         return new PlayerCatalogUpdateResult(parsedCatalog, DateTimeOffset.UtcNow, true);
     }
 
@@ -140,24 +182,9 @@ public sealed class PlayerCatalogDistributionService
     public static async Task<PlayerCatalogDocument?> LoadCachedCatalogAsync(string cacheDirectory, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheDirectory);
-        var path = Path.Combine(Path.GetFullPath(cacheDirectory), CacheEnvelopeName);
-        try
-        {
-            if (!File.Exists(path)) return null;
-            var json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-            var envelope = JsonSerializer.Deserialize<CacheEnvelope>(json, JsonOptions);
-            if (envelope is null) return null;
-            var manifest = ParseManifest(envelope.ManifestJson);
-            if (!PlayerCatalogParser.TryParse(envelope.CatalogJson, out var catalog, out _, allowSafeUnknownCategories: true) ||
-                catalog.DistributionFormatVersion != 2 || catalog.DistributionRevision != manifest.Revision ||
-                catalog.Season != manifest.Season || catalog.Players.Count != manifest.PlayerCount) return null;
-            return catalog;
-        }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
-        catch (JsonException) { return null; }
-        catch (InvalidDataException) { return null; }
-        catch (FormatException) { return null; }
+        var root = Path.GetFullPath(cacheDirectory);
+        return (await ReadEnvelopePathAsync(Path.Combine(root, CacheEnvelopeName), cancellationToken).ConfigureAwait(false)
+             ?? await ReadEnvelopePathAsync(Path.Combine(root, PreviousEnvelopeName), cancellationToken).ConfigureAwait(false))?.Catalog;
     }
 
     private async Task<byte[]> LoadOrFetchShardAsync(ShardDescriptor shard, CancellationToken cancellationToken)
@@ -168,6 +195,7 @@ public sealed class PlayerCatalogDistributionService
         {
             if (File.Exists(cachedPath))
             {
+                if (new FileInfo(cachedPath).Length > MaximumShardBytes) throw new InvalidDataException("Cached shard exceeds the allowed size.");
                 var cachedBytes = await File.ReadAllBytesAsync(cachedPath, cancellationToken).ConfigureAwait(false);
                 if (cachedBytes.Length == shard.ByteLength && Sha256(cachedBytes) == shard.Sha256)
                     return cachedBytes;
@@ -180,24 +208,42 @@ public sealed class PlayerCatalogDistributionService
         var bytes = await FetchAsync(new Uri(RawBase, relative), MaximumShardBytes, cancellationToken).ConfigureAwait(false);
         if (bytes.Length != shard.ByteLength || Sha256(bytes) != shard.Sha256)
             throw new InvalidDataException($"Player data shard integrity check failed: {shard.Path}");
-        Directory.CreateDirectory(shardDirectory);
-        await PlayerCatalogCache.SaveAtomicallyAsync(cachedPath, DecodeUtf8(bytes), cancellationToken).ConfigureAwait(false);
+        await _shardCacheGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnforceShardCacheBudgetAsync(bytes.Length, cancellationToken).ConfigureAwait(false);
+            Directory.CreateDirectory(shardDirectory);
+            await PlayerCatalogCache.SaveAtomicallyAsync(cachedPath, DecodeUtf8(bytes), cancellationToken).ConfigureAwait(false);
+        }
+        finally { _shardCacheGate.Release(); }
         return bytes;
     }
 
     private async Task<CacheEnvelope?> LoadEnvelopeAsync(CancellationToken cancellationToken)
     {
-        var path = Path.Combine(_cacheDirectory, CacheEnvelopeName);
+        return await ReadEnvelopePathAsync(Path.Combine(_cacheDirectory, CacheEnvelopeName), cancellationToken).ConfigureAwait(false)
+            ?? await ReadEnvelopePathAsync(Path.Combine(_cacheDirectory, PreviousEnvelopeName), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<CacheEnvelope?> ReadEnvelopePathAsync(string path, CancellationToken cancellationToken)
+    {
         try
         {
-            if (!File.Exists(path)) return null;
+            if (!File.Exists(path) || new FileInfo(path).Length > MaximumEnvelopeBytes) return null;
             var json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
             var envelope = JsonSerializer.Deserialize<CacheEnvelope>(json, JsonOptions);
-            if (envelope is null) return null;
+            if (envelope is null || string.IsNullOrWhiteSpace(envelope.ManifestJson) || string.IsNullOrWhiteSpace(envelope.CatalogJson)) return null;
+            var hasManifestHash = !string.IsNullOrEmpty(envelope.ManifestSha256);
+            var hasCatalogHash = !string.IsNullOrEmpty(envelope.CatalogSha256);
+            if (hasManifestHash != hasCatalogHash) return null;
+            if (hasManifestHash && (Sha256(Encoding.UTF8.GetBytes(envelope.ManifestJson)) != envelope.ManifestSha256 ||
+                                    Sha256(Encoding.UTF8.GetBytes(envelope.CatalogJson)) != envelope.CatalogSha256)) return null;
+
             var manifest = ParseManifest(envelope.ManifestJson);
-            if (!PlayerCatalogParser.TryParse(envelope.CatalogJson, out var catalog, out _, allowSafeUnknownCategories: true)) return null;
-            if (catalog.DistributionFormatVersion != 2 || catalog.DistributionRevision != manifest.Revision ||
-                catalog.Season != manifest.Season || catalog.Players.Count != manifest.PlayerCount) return null;
+            if (!PlayerCatalogParser.TryParse(envelope.CatalogJson, out var catalog, out _, allowSafeUnknownCategories: true) ||
+                catalog.DistributionFormatVersion != 2 || catalog.DistributionRevision != manifest.Revision ||
+                catalog.Season != manifest.Season || catalog.Players.Count != manifest.PlayerCount ||
+                !CacheCatalogMatchesManifest(catalog, manifest)) return null;
             return envelope with { Catalog = catalog };
         }
         catch (IOException) { return null; }
@@ -205,6 +251,118 @@ public sealed class PlayerCatalogDistributionService
         catch (JsonException) { return null; }
         catch (InvalidDataException) { return null; }
         catch (FormatException) { return null; }
+    }
+
+    private static bool CacheCatalogMatchesManifest(PlayerCatalogDocument catalog, CatalogManifest manifest)
+    {
+        var teams = manifest.Teams.ToDictionary(team => team.TeamId, StringComparer.Ordinal);
+        var active = 0;
+        var archived = 0;
+        var leagueIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var player in catalog.Players)
+        {
+            if (player.LifecycleStatus == "active")
+            {
+                active++;
+                if (!teams.TryGetValue(player.CurrentTeamId, out var team) || player.Division != team.Division) return false;
+            }
+            else archived++;
+            if (!string.IsNullOrWhiteSpace(player.LeagueOnePlayerId) && !leagueIds.Add(player.LeagueOnePlayerId)) return false;
+            try
+            {
+                ValidateSources(player);
+                ValidateCategories(player, manifest.CategoryDefinitions, manifest.LegacyCategoryCodes);
+            }
+            catch (InvalidDataException) { return false; }
+        }
+        return active == manifest.ActivePlayerCount && archived == manifest.ArchivePlayerCount &&
+               DefinitionsEqual(catalog.CategoryDefinitions, manifest.CategoryDefinitions) &&
+               DefinitionsEqual(catalog.LegacyCategoryCodes, manifest.LegacyCategoryCodes);
+    }
+
+    private static bool DefinitionsEqual(IReadOnlyDictionary<string, List<string>> actual, IReadOnlyDictionary<string, string[]> expected)
+        => actual.Count == expected.Count && expected.All(pair => actual.TryGetValue(pair.Key, out var codes) &&
+            codes.SequenceEqual(pair.Value, StringComparer.Ordinal));
+
+    private static CacheEnvelope CreateEnvelope(string manifestJson, string catalogJson)
+        => new(manifestJson, catalogJson, Sha256(Encoding.UTF8.GetBytes(manifestJson)), Sha256(Encoding.UTF8.GetBytes(catalogJson)));
+
+    private async Task ActivateEnvelopeAsync(string envelopeJson, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(_cacheDirectory);
+        var current = Path.Combine(_cacheDirectory, CacheEnvelopeName);
+        var next = current + ".next";
+        var previous = Path.Combine(_cacheDirectory, PreviousEnvelopeName);
+        await PlayerCatalogCache.SaveAtomicallyAsync(next, envelopeJson, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (await ReadEnvelopePathAsync(current, cancellationToken).ConfigureAwait(false) is not null)
+            {
+                var previousTemp = previous + ".next";
+                File.Copy(current, previousTemp, overwrite: true);
+                File.Move(previousTemp, previous, overwrite: true);
+            }
+            File.Move(next, current, overwrite: true);
+        }
+        finally { try { if (File.Exists(next)) File.Delete(next); } catch (IOException) { } }
+    }
+
+    private async Task WriteMarkerAsync(CancellationToken cancellationToken)
+        => await PlayerCatalogCache.SaveAtomicallyAsync(Path.Combine(_cacheDirectory, V2InstalledMarkerName), "formatVersion=2", cancellationToken).ConfigureAwait(false);
+
+    private async Task EnforceShardCacheBudgetAsync(int incomingBytes, CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(_cacheDirectory, "shards");
+        if (!Directory.Exists(directory)) return;
+        var protectedHashes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var envelopeName in new[] { CacheEnvelopeName, PreviousEnvelopeName })
+        {
+            var envelopePath = Path.Combine(_cacheDirectory, envelopeName);
+            try
+            {
+                if (!File.Exists(envelopePath) || new FileInfo(envelopePath).Length > MaximumEnvelopeBytes) continue;
+                var raw = await File.ReadAllTextAsync(envelopePath, cancellationToken).ConfigureAwait(false);
+                var envelope = JsonSerializer.Deserialize<CacheEnvelope>(raw, JsonOptions);
+                if (envelope is null) continue;
+                var manifest = ParseManifest(envelope.ManifestJson);
+                foreach (var shard in manifest.Shards) protectedHashes.Add(shard.Sha256);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException) { }
+        }
+        var files = new DirectoryInfo(directory).GetFiles("*.json");
+        long total = files.Sum(file => file.Length);
+        foreach (var file in files.OrderBy(file => file.LastWriteTimeUtc))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var hash = Path.GetFileNameWithoutExtension(file.Name);
+            if (protectedHashes.Contains(hash) || total + incomingBytes <= MaximumCachedShardBytes) continue;
+            try { total -= file.Length; file.Delete(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        if (total + incomingBytes > MaximumCachedShardBytes)
+            throw new IOException("The player-data shard cache budget is full; active generations were preserved.");
+    }
+
+    private async Task CleanupShardCacheAsync(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(_cacheDirectory, "shards");
+        if (!Directory.Exists(directory)) return;
+        var referenced = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var envelopeName in new[] { CacheEnvelopeName, PreviousEnvelopeName })
+        {
+            var valid = await ReadEnvelopePathAsync(Path.Combine(_cacheDirectory, envelopeName), cancellationToken).ConfigureAwait(false);
+            if (valid is null) continue;
+            foreach (var shard in ParseManifest(valid.ManifestJson).Shards) referenced.Add(shard.Sha256);
+        }
+        foreach (var file in new DirectoryInfo(directory).GetFiles("*.json"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (referenced.Contains(Path.GetFileNameWithoutExtension(file.Name))) continue;
+            try { file.Delete(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     private async Task<byte[]> FetchAsync(Uri uri, int maximumBytes, CancellationToken cancellationToken)
@@ -289,7 +447,8 @@ public sealed class PlayerCatalogDistributionService
                     throw new InvalidDataException("Invalid legacy category definitions.");
                 var codes = definition.Value.EnumerateArray().Select(value => value.GetString() ?? "").ToArray();
                 if (codes.Any(code => !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9-]{1,24}$")) ||
-                    codes.Distinct(StringComparer.Ordinal).Count() != codes.Length)
+                    codes.Distinct(StringComparer.Ordinal).Count() != codes.Length ||
+                    (definitions.TryGetValue(definition.Name, out var allowed) && codes.Intersect(allowed, StringComparer.Ordinal).Any()))
                     throw new InvalidDataException("Invalid legacy category definitions.");
                 legacyDefinitions.Add(definition.Name, codes);
             }
@@ -299,6 +458,7 @@ public sealed class PlayerCatalogDistributionService
         var paths = new HashSet<string>(StringComparer.Ordinal);
         var teamShardIds = new HashSet<string>(StringComparer.Ordinal);
         var totalCount = 0;
+        var totalBytes = 0;
         if (!root.TryGetProperty("shards", out var shardArray) || shardArray.ValueKind != JsonValueKind.Array || shardArray.GetArrayLength() is < 1 or > 256)
             throw new InvalidDataException("The player data manifest has an invalid shard list.");
         foreach (var element in shardArray.EnumerateArray())
@@ -316,6 +476,8 @@ public sealed class PlayerCatalogDistributionService
             if (teamId is not null && (!teamIds.Contains(teamId) || !teamShardIds.Add(teamId)))
                 throw new InvalidDataException("The player data manifest contains an unknown or repeated team shard.");
             totalCount = checked(totalCount + count);
+            totalBytes = checked(totalBytes + bytes);
+            if (totalBytes > MaximumTotalBytes) throw new InvalidDataException("The player data generation exceeds the allowed total size.");
             shards.Add(new ShardDescriptor(path, teamId, hash, bytes, count));
         }
         if (totalCount != playerCount || !teamIds.SetEquals(teamShardIds))
@@ -338,6 +500,7 @@ public sealed class PlayerCatalogDistributionService
     private static void ValidateCategories(PlayerRecord player, IReadOnlyDictionary<string, string[]> allowedBySeason,
         IReadOnlyDictionary<string, string[]> legacyBySeason)
     {
+        var seen = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var category in player.RegistrationCategories ?? [])
         {
             var isAllowed = allowedBySeason.TryGetValue(category.Season, out var allowed) && allowed.Contains(category.Category, StringComparer.Ordinal);
@@ -346,12 +509,21 @@ public sealed class PlayerCatalogDistributionService
             if (!IsSeason(category.Season) || (!isAllowed && !isLegacyConflict) ||
                 category.VerificationStatus is not ("official" or "secondary" or "unverified" or "conflict"))
                 throw new InvalidDataException($"Player {player.PlayerId} has an invalid registration category.");
+            var identity = category.Season + "\0" + category.Category;
+            if (seen.TryGetValue(identity, out var priorStatus) && priorStatus != category.VerificationStatus)
+                throw new InvalidDataException($"Player {player.PlayerId} has conflicting duplicate category verification states.");
+            seen[identity] = category.VerificationStatus;
             if ((category.VerificationStatus is "official" or "secondary") && (category.Sources?.Count ?? 0) == 0)
                 throw new InvalidDataException($"Player {player.PlayerId} has a confirmed category without a supporting source.");
             foreach (var source in category.Sources ?? [])
                 if (!Uri.TryCreate(source.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
-                    string.IsNullOrWhiteSpace(source.Publisher) || source.Fields is null || source.Fields.Count == 0)
+                    string.IsNullOrWhiteSpace(source.Publisher) || source.Fields is null || source.Fields.Count == 0 ||
+                    source.Fields.Any(string.IsNullOrWhiteSpace) ||
+                    (source.CheckedOn is { } checkedOn && checkedOn > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))) ||
+                    (category.VerificationStatus is "official" or "secondary" && !source.Fields.Contains("registrationCategories", StringComparer.Ordinal)))
                     throw new InvalidDataException($"Player {player.PlayerId} has an invalid registration category source.");
+            if (category.ValidFrom is { } from && category.ValidTo is { } to && to < from)
+                throw new InvalidDataException($"Player {player.PlayerId} has a reversed category validity period.");
         }
     }
 
@@ -383,7 +555,11 @@ public sealed class PlayerCatalogDistributionService
     }
 
     private static bool IsSafeId(string value) => System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z0-9_-]{1,64}$");
-    private static bool IsSeason(string value) => System.Text.RegularExpressions.Regex.IsMatch(value, "^\\d{4}-(?:\\d{2})$");
+    private static bool IsSeason(string value)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(value, "^\\d{4}-(?:\\d{2})$")) return false;
+        return int.TryParse(value.AsSpan(0, 4), out var start) && int.TryParse(value.AsSpan(5, 2), out var end) && end == (start + 1) % 100;
+    }
     private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     private static string DecodeUtf8(byte[] bytes)
     {
@@ -397,7 +573,7 @@ public sealed class PlayerCatalogDistributionService
     private static int GetInt(JsonElement element, string name)
         => element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
 
-    private sealed record CacheEnvelope(string ManifestJson, string CatalogJson)
+    private sealed record CacheEnvelope(string ManifestJson, string CatalogJson, string ManifestSha256 = "", string CatalogSha256 = "")
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public PlayerCatalogDocument Catalog { get; init; } = null!;

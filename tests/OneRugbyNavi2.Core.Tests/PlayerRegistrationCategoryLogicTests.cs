@@ -24,10 +24,32 @@ public sealed class PlayerRegistrationCategoryLogicTests
     }
 
     [Fact]
-    public void DoesNotTreatLegacyCategoryAAsAConfirmedCurrentSeasonCategory()
+    public void TreatsOnlyManifestDeclaredLegacyCategoryCodesAsLegacy()
     {
         var player = Player(new PlayerRegistrationCategory { Season = "2026-27", Category = "A", VerificationStatus = "unverified" });
-        Assert.Equal("conflict", PlayerRegistrationCategoryLogic.Resolve(player, "2026-27").VerificationStatus);
+        var catalog = new PlayerCatalogDocument
+        {
+            CategoryDefinitions = new() { ["2026-27"] = ["A-1", "A-2", "B", "C"] },
+            LegacyCategoryCodes = new() { ["2026-27"] = ["A"] }
+        };
+        var result = PlayerRegistrationCategoryLogic.Resolve(player, catalog, "2026-27");
+        Assert.Equal("conflict", result.VerificationStatus);
+        Assert.True(result.IsLegacy);
+    }
+
+    [Fact]
+    public void FutureManifestCategoryIsConfirmedOnlyWhenItsEvidenceIsVerified()
+    {
+        var catalog = new PlayerCatalogDocument
+        {
+            Season = "2030-31",
+            CategoryDefinitions = new() { ["2030-31"] = ["D-1"] }
+        };
+        var official = Player(new PlayerRegistrationCategory { Season = "2030-31", Category = "D-1", VerificationStatus = "official" });
+        var unverified = Player(new PlayerRegistrationCategory { Season = "2030-31", Category = "D-1", VerificationStatus = "unverified" });
+        Assert.True(PlayerRegistrationCategoryLogic.Matches(official, catalog, "2030-31", "D-1"));
+        Assert.False(PlayerRegistrationCategoryLogic.Matches(unverified, catalog, "2030-31", "D-1"));
+        Assert.True(PlayerRegistrationCategoryLogic.Matches(unverified, catalog, "2030-31", "unverified"));
     }
 
     [Fact]
