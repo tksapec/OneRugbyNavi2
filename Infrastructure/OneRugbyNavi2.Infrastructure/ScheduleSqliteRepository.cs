@@ -20,7 +20,8 @@ public sealed record ScheduleSeasonSnapshot(string SeasonKey, string SeasonLabel
 /// <summary>Versioned, per-season/category schedule snapshots. The repository owns only its explicit user-data database.</summary>
 public sealed class ScheduleSqliteRepository
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
+    private const int CurrentScheduleDataVersion = 2;
     private const int MaximumPayloadBytes = 8 * 1024 * 1024;
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Categories = new(StringComparer.Ordinal) { "D1", "D2", "D3", "Replacement", "Other" };
@@ -36,6 +37,111 @@ public sealed class ScheduleSqliteRepository
     }
 
     public string DatabasePath => _databasePath;
+
+    /// <summary>Adds or refreshes the schedule snapshot while preserving user-entered attendance details.</summary>
+    public Task<AttendancePlan> SaveAttendancePlanAsync(AttendancePlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ValidateAttendancePlan(plan);
+        return WithGateAsync(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var transaction = connection.BeginTransaction();
+            var existing = LoadAttendancePlan(connection, transaction, plan.PlanKey);
+            if (existing is not null && !string.IsNullOrWhiteSpace(existing.OfficialMatchId) &&
+                !string.IsNullOrWhiteSpace(plan.OfficialMatchId) &&
+                !string.Equals(existing.OfficialMatchId, plan.OfficialMatchId, StringComparison.Ordinal))
+                throw new InvalidOperationException("An attendance key cannot be reused for a different official match ID.");
+
+            var changed = existing is not null &&
+                (!string.Equals(existing.MatchDate, plan.MatchDate, StringComparison.Ordinal) ||
+                 !string.Equals(existing.Kickoff, plan.Kickoff, StringComparison.Ordinal) ||
+                 !string.Equals(existing.HomeTeam, plan.HomeTeam, StringComparison.Ordinal) ||
+                 !string.Equals(existing.AwayTeam, plan.AwayTeam, StringComparison.Ordinal) ||
+                 !string.Equals(existing.Venue, plan.Venue, StringComparison.Ordinal));
+            var saved = existing is null ? plan with
+            {
+                AddedAtUtc = plan.AddedAtUtc.ToUniversalTime(),
+                UpdatedAtUtc = plan.UpdatedAtUtc.ToUniversalTime()
+            } : plan with
+            {
+                Seat = existing.Seat,
+                Note = existing.Note,
+                Attended = existing.Attended,
+                SeasonTicketUsed = existing.SeasonTicketUsed,
+                AddedAtUtc = existing.AddedAtUtc,
+                UpdatedAtUtc = plan.UpdatedAtUtc.ToUniversalTime(),
+                PreviousMatchDate = changed ? existing.MatchDate : existing.PreviousMatchDate,
+                PreviousKickoff = changed ? existing.Kickoff : existing.PreviousKickoff,
+                PreviousHomeTeam = changed ? existing.HomeTeam : existing.PreviousHomeTeam,
+                PreviousAwayTeam = changed ? existing.AwayTeam : existing.PreviousAwayTeam,
+                PreviousVenue = changed ? existing.Venue : existing.PreviousVenue,
+                ScheduleChangedAtUtc = changed ? plan.UpdatedAtUtc.ToUniversalTime() : existing.ScheduleChangedAtUtc
+            };
+
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO attendance_plans(plan_key,season_key,season_label,category,official_match_id,match_code,home_team,away_team,match_date,kickoff,venue,match_status,previous_match_date,previous_kickoff,previous_home_team,previous_away_team,previous_venue,seat,note,attended,season_ticket_used,added_at_utc,updated_at_utc,schedule_changed_at_utc)
+                VALUES($key,$season,$label,$category,$id,$code,$home,$away,$date,$kickoff,$venue,$status,$prev_date,$prev_kickoff,$prev_home,$prev_away,$prev_venue,$seat,$note,$attended,$ticket,$added,$updated,$changed_at)
+                ON CONFLICT(plan_key) DO UPDATE SET season_key=excluded.season_key,season_label=excluded.season_label,category=excluded.category,official_match_id=excluded.official_match_id,match_code=excluded.match_code,home_team=excluded.home_team,away_team=excluded.away_team,match_date=excluded.match_date,kickoff=excluded.kickoff,venue=excluded.venue,match_status=excluded.match_status,previous_match_date=excluded.previous_match_date,previous_kickoff=excluded.previous_kickoff,previous_home_team=excluded.previous_home_team,previous_away_team=excluded.previous_away_team,previous_venue=excluded.previous_venue,seat=excluded.seat,note=excluded.note,attended=excluded.attended,season_ticket_used=excluded.season_ticket_used,added_at_utc=excluded.added_at_utc,updated_at_utc=excluded.updated_at_utc,schedule_changed_at_utc=excluded.schedule_changed_at_utc;
+                """;
+            BindPlan(command, saved);
+            command.ExecuteNonQuery();
+            transaction.Commit();
+            return saved;
+        }, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<AttendancePlan>> LoadAttendancePlansAsync(CancellationToken cancellationToken = default)
+        => WithGateAsync<IReadOnlyList<AttendancePlan>>(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT plan_key,season_key,season_label,category,official_match_id,match_code,home_team,away_team,match_date,kickoff,venue,match_status,previous_match_date,previous_kickoff,previous_home_team,previous_away_team,previous_venue,seat,note,attended,season_ticket_used,added_at_utc,updated_at_utc,schedule_changed_at_utc FROM attendance_plans ORDER BY added_at_utc;";
+            using var reader = command.ExecuteReader();
+            var plans = new List<AttendancePlan>();
+            while (reader.Read()) plans.Add(ReadAttendancePlan(reader));
+            return plans;
+        }, cancellationToken);
+
+    public Task UpdateAttendancePlanDetailsAsync(string planKey, string? seat, string? note, bool attended,
+        bool seasonTicketUsed, DateTimeOffset updatedAtUtc, CancellationToken cancellationToken = default)
+    {
+        ValidatePlanKey(planKey);
+        if (seat?.Length > 200) throw new ArgumentException("Seat must be 200 characters or fewer.", nameof(seat));
+        if (note?.Length > 2000) throw new ArgumentException("Note must be 2000 characters or fewer.", nameof(note));
+        return WithGateAsync(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE attendance_plans SET seat=$seat,note=$note,attended=$attended,season_ticket_used=$ticket,updated_at_utc=$updated WHERE plan_key=$key;";
+            command.Parameters.AddWithValue("$seat", (object?)seat ?? DBNull.Value);
+            command.Parameters.AddWithValue("$note", (object?)note ?? DBNull.Value);
+            command.Parameters.AddWithValue("$attended", attended ? 1 : 0);
+            command.Parameters.AddWithValue("$ticket", seasonTicketUsed ? 1 : 0);
+            command.Parameters.AddWithValue("$updated", updatedAtUtc.ToUniversalTime().ToString("O"));
+            command.Parameters.AddWithValue("$key", planKey);
+            if (command.ExecuteNonQuery() == 0) throw new KeyNotFoundException("Attendance plan was not found.");
+        }, cancellationToken);
+    }
+
+    public Task DeleteAttendancePlanAsync(string planKey, CancellationToken cancellationToken = default)
+    {
+        ValidatePlanKey(planKey);
+        return WithGateAsync(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM attendance_plans WHERE plan_key=$key;";
+            command.Parameters.AddWithValue("$key", planKey);
+            command.ExecuteNonQuery();
+        }, cancellationToken);
+    }
 
     public Task InitializeAsync(CancellationToken cancellationToken = default)
         => WithGateAsync(() => { using var connection = Open(); EnsureSchema(connection); }, cancellationToken);
@@ -58,7 +164,7 @@ public sealed class ScheduleSqliteRepository
                 label = reader.GetString(0);
                 var category = reader.GetString(1);
                 var payload = reader.GetString(2);
-                if (reader.GetInt32(5) != CurrentSchemaVersion || !IsValidPayload(payload, out var count) || count != reader.GetInt32(3)) continue;
+                if (reader.GetInt32(5) != CurrentScheduleDataVersion || !IsValidPayload(payload, out var count) || count != reader.GetInt32(3)) continue;
                 categories[category] = new ScheduleCategorySnapshot(category, payload, count, reader.GetInt32(4) != 0,
                     ParseDate(reader.IsDBNull(6) ? null : reader.GetString(6)),
                     ParseDate(reader.IsDBNull(7) ? null : reader.GetString(7)),
@@ -117,7 +223,7 @@ public sealed class ScheduleSqliteRepository
                         VALUES($season,$label,$category,$payload,$count,$partial,$schema,$attempt,$success,NULL)
                         ON CONFLICT(season_key,category) DO UPDATE SET season_label=excluded.season_label,payload_json=excluded.payload_json,item_count=excluded.item_count,is_partial=0,schema_version=excluded.schema_version,last_attempt_utc=excluded.last_attempt_utc,last_success_utc=excluded.last_success_utc,last_failure=NULL;
                         """;
-                    command.Parameters.AddWithValue("$schema", CurrentSchemaVersion);
+                    command.Parameters.AddWithValue("$schema", CurrentScheduleDataVersion);
                 }
                 else
                 {
@@ -126,7 +232,7 @@ public sealed class ScheduleSqliteRepository
                         VALUES($season,$label,$category,'[]',0,1,$schema,$attempt,NULL,$failure)
                         ON CONFLICT(season_key,category) DO UPDATE SET season_label=excluded.season_label,is_partial=1,last_attempt_utc=excluded.last_attempt_utc,last_failure=excluded.last_failure;
                         """;
-                    command.Parameters.AddWithValue("$schema", CurrentSchemaVersion);
+                    command.Parameters.AddWithValue("$schema", CurrentScheduleDataVersion);
                 }
                 command.ExecuteNonQuery();
                 if (row.Succeeded) InsertFixtureRows(connection, transaction, seasonKey, row.Category, row.PayloadJson);
@@ -164,7 +270,7 @@ public sealed class ScheduleSqliteRepository
                 command.Parameters.AddWithValue("$payload", row.PayloadJson);
                 command.Parameters.AddWithValue("$count", row.ItemCount);
                 command.Parameters.AddWithValue("$partial", isPartial ? 1 : 0);
-                command.Parameters.AddWithValue("$schema", CurrentSchemaVersion);
+                command.Parameters.AddWithValue("$schema", CurrentScheduleDataVersion);
                 command.Parameters.AddWithValue("$saved", savedAtUtc.ToUniversalTime().ToString("O"));
                 var inserted = command.ExecuteNonQuery();
                 if (inserted > 0) InsertFixtureRows(connection, transaction, seasonKey, row.Category, row.PayloadJson);
@@ -277,7 +383,107 @@ public sealed class ScheduleSqliteRepository
                 update.ExecuteNonQuery();
             }
         }
+        if (version < 3)
+        {
+            command.CommandText = """
+                CREATE TABLE IF NOT EXISTS attendance_plans (
+                    plan_key TEXT NOT NULL PRIMARY KEY,
+                    season_key TEXT NOT NULL,
+                    season_label TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    official_match_id TEXT NOT NULL DEFAULT '',
+                    match_code TEXT NOT NULL DEFAULT '',
+                    home_team TEXT NOT NULL,
+                    away_team TEXT NOT NULL,
+                    match_date TEXT NOT NULL DEFAULT '',
+                    kickoff TEXT NOT NULL DEFAULT '',
+                    venue TEXT NOT NULL DEFAULT '',
+                    match_status TEXT NOT NULL DEFAULT '',
+                    previous_match_date TEXT,
+                    previous_kickoff TEXT,
+                    previous_home_team TEXT,
+                    previous_away_team TEXT,
+                    previous_venue TEXT,
+                    seat TEXT,
+                    note TEXT,
+                    attended INTEGER NOT NULL DEFAULT 0 CHECK(attended IN (0,1)),
+                    season_ticket_used INTEGER NOT NULL DEFAULT 0 CHECK(season_ticket_used IN (0,1)),
+                    added_at_utc TEXT NOT NULL,
+                    updated_at_utc TEXT NOT NULL,
+                    schedule_changed_at_utc TEXT
+                );
+                CREATE INDEX IF NOT EXISTS ix_attendance_plans_start ON attendance_plans(season_key, match_date, kickoff);
+                PRAGMA user_version=3;
+                """;
+            command.ExecuteNonQuery();
+        }
         transaction.Commit();
+    }
+
+    private static AttendancePlan? LoadAttendancePlan(SqliteConnection connection, SqliteTransaction transaction, string key)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT plan_key,season_key,season_label,category,official_match_id,match_code,home_team,away_team,match_date,kickoff,venue,match_status,previous_match_date,previous_kickoff,previous_home_team,previous_away_team,previous_venue,seat,note,attended,season_ticket_used,added_at_utc,updated_at_utc,schedule_changed_at_utc FROM attendance_plans WHERE plan_key=$key;";
+        command.Parameters.AddWithValue("$key", key);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadAttendancePlan(reader) : null;
+    }
+
+    private static AttendancePlan ReadAttendancePlan(SqliteDataReader reader)
+        => new(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5),
+            reader.GetString(6), reader.GetString(7), reader.GetString(8), reader.GetString(9), reader.GetString(10), reader.GetString(11),
+            ReadNullable(reader, 12), ReadNullable(reader, 13), ReadNullable(reader, 14), ReadNullable(reader, 15), ReadNullable(reader, 16),
+            ReadNullable(reader, 17), ReadNullable(reader, 18), reader.GetInt32(19) != 0, reader.GetInt32(20) != 0,
+            ParseDate(reader.GetString(21)) ?? DateTimeOffset.MinValue, ParseDate(reader.GetString(22)) ?? DateTimeOffset.MinValue,
+            ParseDate(ReadNullable(reader, 23)));
+
+    private static string? ReadNullable(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+
+    private static void BindPlan(SqliteCommand command, AttendancePlan plan)
+    {
+        command.Parameters.AddWithValue("$key", plan.PlanKey);
+        command.Parameters.AddWithValue("$season", plan.SeasonKey);
+        command.Parameters.AddWithValue("$label", plan.SeasonLabel);
+        command.Parameters.AddWithValue("$category", plan.CategoryCode);
+        command.Parameters.AddWithValue("$id", plan.OfficialMatchId);
+        command.Parameters.AddWithValue("$code", plan.MatchCode);
+        command.Parameters.AddWithValue("$home", plan.HomeTeam);
+        command.Parameters.AddWithValue("$away", plan.AwayTeam);
+        command.Parameters.AddWithValue("$date", plan.MatchDate);
+        command.Parameters.AddWithValue("$kickoff", plan.Kickoff);
+        command.Parameters.AddWithValue("$venue", plan.Venue);
+        command.Parameters.AddWithValue("$status", plan.MatchStatus);
+        command.Parameters.AddWithValue("$prev_date", (object?)plan.PreviousMatchDate ?? DBNull.Value);
+        command.Parameters.AddWithValue("$prev_kickoff", (object?)plan.PreviousKickoff ?? DBNull.Value);
+        command.Parameters.AddWithValue("$prev_home", (object?)plan.PreviousHomeTeam ?? DBNull.Value);
+        command.Parameters.AddWithValue("$prev_away", (object?)plan.PreviousAwayTeam ?? DBNull.Value);
+        command.Parameters.AddWithValue("$prev_venue", (object?)plan.PreviousVenue ?? DBNull.Value);
+        command.Parameters.AddWithValue("$seat", (object?)plan.Seat ?? DBNull.Value);
+        command.Parameters.AddWithValue("$note", (object?)plan.Note ?? DBNull.Value);
+        command.Parameters.AddWithValue("$attended", plan.Attended ? 1 : 0);
+        command.Parameters.AddWithValue("$ticket", plan.SeasonTicketUsed ? 1 : 0);
+        command.Parameters.AddWithValue("$added", plan.AddedAtUtc.ToUniversalTime().ToString("O"));
+        command.Parameters.AddWithValue("$updated", plan.UpdatedAtUtc.ToUniversalTime().ToString("O"));
+        command.Parameters.AddWithValue("$changed_at", plan.ScheduleChangedAtUtc?.ToUniversalTime().ToString("O") is { } changed ? changed : DBNull.Value);
+    }
+
+    private static void ValidateAttendancePlan(AttendancePlan plan)
+    {
+        ValidatePlanKey(plan.PlanKey);
+        ValidateSeasonKey(plan.SeasonKey);
+        if (string.IsNullOrWhiteSpace(plan.SeasonLabel) || string.IsNullOrWhiteSpace(plan.CategoryCode) ||
+            string.IsNullOrWhiteSpace(plan.HomeTeam) || string.IsNullOrWhiteSpace(plan.AwayTeam))
+            throw new ArgumentException("Season label, category and both teams are required.", nameof(plan));
+        if (plan.SeasonLabel.Length > 100 || plan.CategoryCode.Length > 64 || plan.OfficialMatchId.Length > 512 || plan.MatchCode.Length > 128 ||
+            plan.HomeTeam.Length > 200 || plan.AwayTeam.Length > 200 || plan.MatchDate.Length > 100 || plan.Kickoff.Length > 32 ||
+            plan.Venue.Length > 500 || plan.MatchStatus.Length > 200 || plan.Seat?.Length > 200 || plan.Note?.Length > 2000)
+            throw new ArgumentException("Attendance plan fields exceed their size limits.", nameof(plan));
+    }
+
+    private static void ValidatePlanKey(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 512) throw new ArgumentException("Attendance plan key is invalid.", nameof(key));
     }
 
     private static void InsertFixtureRows(SqliteConnection connection, SqliteTransaction transaction, string seasonKey,

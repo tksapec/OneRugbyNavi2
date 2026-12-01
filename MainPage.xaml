@@ -263,7 +263,7 @@
             <CollectionView x:Name="list" IsGrouped="True" VerticalOptions="FillAndExpand"
                             SelectionMode="None" ItemSizingStrategy="MeasureAllItems">
                 <CollectionView.GroupHeaderTemplate>
-                    <DataTemplate>
+                    <DataTemplate x:DataType="local:ScheduleDateGroup">
                         <Border BackgroundColor="{StaticResource AppChipBackground}" Stroke="{StaticResource AppStroke}" Padding="12,7" Margin="0,0,0,6">
                             <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
                             <Label Text="{Binding DateLabel}" FontSize="15" FontAttributes="Bold"
@@ -395,11 +395,11 @@
                                            VerticalTextAlignment="Center" />
                                 </Grid>
 
-                                <Button Text="{Binding ResultVisibilityActionText}" IsVisible="{Binding HasResult}"
+                                <Button Text="{Binding ResultVisibilityActionText}"
                                         SemanticProperties.Description="{Binding ScoreVisibilityDescription}"
                                         HorizontalOptions="End" MinimumHeightRequest="40" Padding="12,4"
                                         CornerRadius="12" BackgroundColor="{StaticResource AppChipBackground}"
-                                        TextColor="{StaticResource Primary}" Clicked="OnResultVisibilityClicked" />
+                                        TextColor="{StaticResource Primary}" IsVisible="{Binding CanToggleScoreVisibility}" Clicked="OnResultVisibilityClicked" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <Label Text="{Binding VenueCompact}"
                                            FontSize="12"

@@ -7,6 +7,7 @@ namespace OneRugbyNavi2
     public class MatchItem : INotifyPropertyChanged
     {
         private bool _areScoresHidden;
+        private bool _scoreVisibilityOverrideEnabled = true;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -56,6 +57,13 @@ namespace OneRugbyNavi2
         public string AwayBadgeText { get; set; } = "";
 
         public bool HasResult => !ScheduleSemantics.IsCancelledOrPostponed(MatchStatus) && HomeScore.HasValue && AwayScore.HasValue;
+        public bool CanToggleScoreVisibility => HasResult && _scoreVisibilityOverrideEnabled;
+        public void SetScoreVisibilityPreference(bool hidden)
+        {
+            _scoreVisibilityOverrideEnabled = !hidden;
+            AreScoresHidden = hidden;
+            OnPropertyChanged(nameof(CanToggleScoreVisibility));
+        }
         public string HomeScoreText => AreScoresHidden ? "••" : HasResult ? HomeScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
         public string AwayScoreText => AreScoresHidden ? "••" : HasResult ? AwayScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
         public string ResultVisibilityActionText => AreScoresHidden ? "結果を表示" : "結果を隠す";

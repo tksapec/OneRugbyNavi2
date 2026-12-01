@@ -65,4 +65,19 @@ public class MatchScoreDisplayTests
         Assert.Equal("-", match.HomeScoreText);
         Assert.Equal("-", match.AwayScoreText);
     }
+
+    [Fact]
+    public void Global_score_privacy_preference_hides_scores_and_disables_per_match_reveal()
+    {
+        var match = new MatchItem { HomeScore = 24, AwayScore = 17 };
+        match.SetScoreVisibilityPreference(true);
+        Assert.True(match.AreScoresHidden);
+        Assert.False(match.CanToggleScoreVisibility);
+        Assert.Equal("•• - ••", match.ScoreText);
+
+        match.SetScoreVisibilityPreference(false);
+        Assert.False(match.AreScoresHidden);
+        Assert.True(match.CanToggleScoreVisibility);
+        Assert.Equal("24 - 17", match.ScoreText);
+    }
 }

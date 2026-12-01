@@ -6,6 +6,9 @@ namespace OneRugbyNavi2;
 public sealed class LeagueOneDatabase
 {
     private static readonly SemaphoreSlim InitializationGate = new(1, 1);
+    private bool _initialized;
+    private long _initializedDatabaseLength;
+    private DateTime _initializedDatabaseWriteTimeUtc;
     public const string DatabaseFileName = "leagueone.db";
     public const string SeedDatabaseFileName = "leagueone_seed.db";
     private const string CacheManifestFileName = "cache_manifest.txt";
@@ -21,6 +24,11 @@ public sealed class LeagueOneDatabase
         await InitializationGate.WaitAsync();
         try
         {
+            if (_initialized && File.Exists(DatabasePath))
+            {
+                var current = new FileInfo(DatabasePath);
+                if (current.Length == _initializedDatabaseLength && current.LastWriteTimeUtc == _initializedDatabaseWriteTimeUtc) return;
+            }
             Directory.CreateDirectory(AppDataRoot);
             var seedTempPath = Path.Combine(AppDataRoot, "leagueone_seed_compare.tmp.db");
             await CopyPackageFileAsync(SeedDatabaseFileName, seedTempPath);
@@ -36,6 +44,10 @@ public sealed class LeagueOneDatabase
             }
 
             await EnsureCacheAsync(force: shouldReplace);
+            _initialized = true;
+            var database = new FileInfo(DatabasePath);
+            _initializedDatabaseLength = database.Length;
+            _initializedDatabaseWriteTimeUtc = database.LastWriteTimeUtc;
         }
         finally
         {

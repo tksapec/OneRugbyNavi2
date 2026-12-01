@@ -102,6 +102,44 @@ public sealed class ScheduleSqliteRepositoryTests
     }
 
     [Fact]
+    public async Task Schema_v2_migration_preserves_schedule_rows_and_adds_attendance_storage()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "OneRugbyNavi2-schedule-tests", Guid.NewGuid().ToString("N"), "schedule.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE schedule_snapshots(season_key TEXT NOT NULL, season_label TEXT NOT NULL, category TEXT NOT NULL,
+                    payload_json TEXT NOT NULL, item_count INTEGER NOT NULL, is_partial INTEGER NOT NULL, schema_version INTEGER NOT NULL,
+                    last_attempt_utc TEXT, last_success_utc TEXT, last_failure TEXT, PRIMARY KEY(season_key,category));
+                CREATE TABLE schedule_fixtures(season_key TEXT NOT NULL, category TEXT NOT NULL, match_key TEXT NOT NULL, match_id TEXT,
+                    match_date TEXT, kickoff TEXT, status TEXT, home_score INTEGER, away_score INTEGER, source_url TEXT, payload_json TEXT NOT NULL,
+                    PRIMARY KEY(season_key,category,match_key));
+                INSERT INTO schedule_snapshots VALUES('2026','2026-27','D1','[{"matchId":"kept","home":"A","away":"B"}]',1,0,2,NULL,'2026-12-01T00:00:00.0000000+00:00',NULL);
+                INSERT INTO schedule_fixtures VALUES('2026','D1','id:kept','kept','12月2日','14:00','',NULL,NULL,NULL,'{"matchId":"kept","home":"A","away":"B"}');
+                PRAGMA user_version=2;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var repository = new ScheduleSqliteRepository(path);
+        var snapshot = await repository.LoadSeasonAsync("2026");
+        Assert.Equal("kept", ReadMatch(snapshot!.Categories["D1"].PayloadJson));
+        var plan = Plan("id:kept", officialId: "kept");
+        await repository.SaveAttendancePlanAsync(plan);
+        Assert.Single(await repository.LoadAttendancePlansAsync());
+        using var verify = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path }.ToString());
+        verify.Open();
+        using var query = verify.CreateCommand();
+        query.CommandText = "SELECT match_id FROM schedule_fixtures WHERE season_key='2026';";
+        Assert.Equal("kept", query.ExecuteScalar());
+        query.CommandText = "PRAGMA user_version;";
+        Assert.Equal(3L, query.ExecuteScalar());
+    }
+
+    [Fact]
     public async Task Legacy_import_is_idempotent_and_never_overwrites_sqlite_rows()
     {
         var repository = CreateRepository();
@@ -119,9 +157,50 @@ public sealed class ScheduleSqliteRepositoryTests
     {
         var repository = CreateRepository();
         await repository.CommitFetchAsync("2026", "Season", [Write("D1", [Match("x")])], DateTimeOffset.UtcNow);
+        var plan = Plan("official:official-1", officialId: "official-1");
+        await repository.SaveAttendancePlanAsync(plan);
         await repository.DeleteAllAsync();
         Assert.Null(await repository.LoadSeasonAsync("2026"));
+        Assert.Single(await repository.LoadAttendancePlansAsync());
         Assert.True(File.Exists(repository.DatabasePath));
+    }
+
+    [Fact]
+    public async Task Attendance_plan_preserves_private_details_when_schedule_changes_and_can_be_removed()
+    {
+        var repository = CreateRepository();
+        var created = Plan("official:official-1", officialId: "official-1");
+        await repository.SaveAttendancePlanAsync(created);
+        await repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "バックスタンド", "家族と観戦", true, true, created.UpdatedAtUtc.AddMinutes(1));
+        await repository.SaveAttendancePlanAsync(created with { MatchDate = "12月10日", Kickoff = "15:00" });
+
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("12月10日", saved.MatchDate);
+        Assert.Equal("12月2日", saved.PreviousMatchDate);
+        Assert.Equal("14:00", saved.PreviousKickoff);
+        Assert.Equal("バックスタンド", saved.Seat);
+        Assert.Equal("家族と観戦", saved.Note);
+        Assert.True(saved.Attended);
+        Assert.True(saved.SeasonTicketUsed);
+
+        await repository.DeleteAttendancePlanAsync(created.PlanKey);
+        Assert.Empty(await repository.LoadAttendancePlansAsync());
+    }
+
+    [Fact]
+    public async Task Different_official_match_ids_never_merge_and_missing_ids_use_existing_schedule_key()
+    {
+        var repository = CreateRepository();
+        await repository.SaveAttendancePlanAsync(Plan(AttendancePlanIdentity.Create("2026", "D1", "id-a", "M-1", "12月2日", "14:00", "A", "B"), officialId: "id-a"));
+        await repository.SaveAttendancePlanAsync(Plan(AttendancePlanIdentity.Create("2026", "D1", "id-b", "M-1", "12月2日", "14:00", "A", "B"), officialId: "id-b"));
+        var provisionalKey = AttendancePlanIdentity.Create("2026", "D1", "", "M-2", "12月3日", "15:00", "C", "D");
+        await repository.SaveAttendancePlanAsync(Plan(provisionalKey, matchCode: "M-2"));
+
+        var plans = await repository.LoadAttendancePlansAsync();
+        Assert.Equal(3, plans.Count);
+        Assert.Contains(plans, row => row.PlanKey == "id:id-a");
+        Assert.Contains(plans, row => row.PlanKey == "id:id-b");
+        Assert.Equal("code:M-2", provisionalKey);
     }
 
     [Theory]
@@ -135,6 +214,10 @@ public sealed class ScheduleSqliteRepositoryTests
 
     private static ScheduleSqliteRepository CreateRepository()
         => new(Path.Combine(Path.GetTempPath(), "OneRugbyNavi2-schedule-tests", Guid.NewGuid().ToString("N"), "schedule.db"));
+
+    private static AttendancePlan Plan(string key, string officialId = "", string matchCode = "")
+        => new(key, "2026", "2026-27", "D1", officialId, matchCode, "A", "B", "12月2日", "14:00", "会場", "",
+            null, null, null, null, null, null, null, false, false, DateTimeOffset.Parse("2026-12-01T00:00:00Z"), DateTimeOffset.Parse("2026-12-01T00:00:00Z"));
 
     private static ScheduleCategoryWrite Write(string category, object[] matches)
     {

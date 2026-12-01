@@ -31,6 +31,12 @@ public sealed class RankingPage : ContentPage
                 : "公式ランキングを読み込めませんでした。通信状態を確認してください。";
             _retryButton.IsVisible = !succeeded;
         };
+        _rankingView.Navigating += (_, e) =>
+        {
+            if (OfficialRankingUrl.IsAllowedNavigation(e.Url)) return;
+            e.Cancel = true;
+            _status.Text = "安全な公式HTTPSページ以外への移動を停止しました。";
+        };
 
         Content = PageStyles.WithBottomNavigation(this, new Grid
         {

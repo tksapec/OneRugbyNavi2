@@ -261,3 +261,16 @@
 | `PageCurlDrawable.cs` | Removed after removal of the page-curl interaction and its overlay |
 | `docs/phase0/batch-04.md`, `docs/player-data-maintenance.md`, `docs/file-inventory.md`, `tools/cloud/README.md` | Updated as part of this batch |
 | `player-data/manifest.json`, `player-data/snapshots/**`, bundled player JSON | Read-only validation; no factual edits or publication |
+
+## Batch 05 additions and review status
+
+| File / scope | Status |
+|---|---|
+| `Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs`, `ScheduleSqliteRepository.cs` | New local attendance record and schema v3 migration; transaction, user fields, refresh snapshots, ID isolation, and schedule-cache deletion separation tested |
+| `AttendancePlanStore.cs`, `AttendancePlanPage.cs`, `MatchDetailPage.cs`, `HomePage.cs`, `MorePage.cs`, `AppShell.xaml.cs` | Observation plan registration/list/edit/status and home link implemented; UI compile checked, device interaction not tested |
+| `MauiProgram.cs`, `MainPage.xaml.cs`, `MainPage.xaml` | Shared SQLite repository DI, current-season route, score privacy, compiled binding metadata reviewed and built |
+| `Core/OneRugbyNavi2.Core/ImageBoundsValidator.cs`, `ImageAssetCache.cs` | Image dimension/decoded-pixel bounds and team cache capacity implemented; parser tests pass; native decoder/memory behavior not device-tested |
+| `OfficialRankingUrl.cs`, `RankingPage.cs` | HTTPS League One host navigation filter; allowed/blocked URLs tested |
+| `LeagueOneDatabase.cs` | Repeated seed init avoided when DB file stamp unchanged; mutation/retry test passes |
+| `tests/OneRugbyNavi2.Core.Tests/{ScheduleSqliteRepositoryTests,ImageBoundsValidatorTests,MatchScoreDisplayTests,OfficialRankingUrlTests}.cs` | Added migration/preservation/ID/privacy/dimension/URL tests; complete C# suite passed |
+| `docs/phase0/batch-05.md`, `docs/phase0/progress.md`, `OneRugbyNavi2_SPECIFICATION_UPDATED.md` | Phase result and R01-R26 status recorded; specification history distinguished from current implementation |

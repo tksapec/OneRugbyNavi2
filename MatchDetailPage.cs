@@ -18,6 +18,8 @@ namespace OneRugbyNavi2
         private readonly IReadOnlyList<MatchItem> _div1;
         private readonly IReadOnlyList<MatchItem> _div2;
         private readonly IReadOnlyList<MatchItem> _div3;
+        private Button? _attendanceButton;
+        private bool _isInAttendancePlan;
 
         public MatchDetailPage(
             MatchItem match,
@@ -29,6 +31,7 @@ namespace OneRugbyNavi2
             _div1 = div1;
             _div2 = div2;
             _div3 = div3;
+            _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(AttendancePlanStore.ScoresHiddenPreferenceKey, false));
             BackgroundColor = PageStyles.Background;
             Shell.SetNavBarIsVisible(this, false);
 
@@ -59,6 +62,21 @@ namespace OneRugbyNavi2
 
             Content = PageStyles.WithBottomNavigation(this, root, BottomNavigationSection.Schedule);
         }
+
+        protected override async void OnAppearing()
+        {
+            base.OnAppearing();
+            try
+            {
+                var key = AttendancePlanStore.ToPlan(_match).PlanKey;
+                _isInAttendancePlan = (await AttendancePlanStore.Repository.LoadAttendancePlansAsync())
+                    .Any(plan => string.Equals(plan.PlanKey, key, StringComparison.Ordinal));
+                if (_attendanceButton is not null) _attendanceButton.Text = AttendancePlanActionText;
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private string AttendancePlanActionText => _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加";
 
         private View BuildHeader()
         {
@@ -157,7 +175,9 @@ namespace OneRugbyNavi2
                                     TextColor = PageStyles.Blue,
                                     HorizontalTextAlignment = TextAlignment.Center,
                                     VerticalTextAlignment = TextAlignment.Center
-                                }.Column(1),
+                }.Apply(label => SemanticProperties.SetDescription(label, _match.AreScoresHidden
+                    ? "試合結果は非表示です。その他タブの設定から表示できます。"
+                    : _match.HasResult ? $"試合結果 {_match.HomeScore} 対 {_match.AwayScore}" : _match.StatusText)).Column(1),
                                 BuildTeamBlock(_match.AwayTeam, _match.AwayLogoPath, _match.HasAwayLogo, _match.AwayBadgeText, TextAlignment.End).Column(2)
                             }
                         }.Row(1),
@@ -263,6 +283,7 @@ namespace OneRugbyNavi2
                 }
 
                 var button = ActionButton(text, action);
+                if (text == "観戦予定に追加") _attendanceButton = button;
                 button.MinimumHeightRequest = 52;
                 button.FontSize = 12;
                 Grid.SetColumn(button, index % 2);
@@ -274,6 +295,8 @@ namespace OneRugbyNavi2
             {
                 AddQuickAction("地図", OpenMapAsync);
             }
+
+            AddQuickAction(AttendancePlanActionText, ToggleAttendancePlanAsync);
 
             if (ScheduleViewModel.TryGetMatchStart(_match, out _))
             {
@@ -491,6 +514,7 @@ namespace OneRugbyNavi2
                     await DisplayAlert("\u78BA\u8A8D", "\u65E5\u4ED8\u307E\u305F\u306F\u6642\u523B\u304C\u672A\u5B9A\u306E\u305F\u3081\u3001\u30AB\u30EC\u30F3\u30C0\u30FC\u306B\u8FFD\u52A0\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
                     return;
                 }
+                if (!await DisplayAlert("カレンダー登録", "既に登録済みの場合は重複して表示されることがあります。試合時刻は日本時間です。カレンダー追加画面を開きますか？", "追加", "キャンセル")) return;
 
 #if ANDROID
                 var end = begin.AddHours(2);
@@ -519,6 +543,38 @@ namespace OneRugbyNavi2
             catch (Exception ex)
             {
                 await DisplayAlert("\u78BA\u8A8D", $"\u30AB\u30EC\u30F3\u30C0\u30FC\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+            }
+        }
+
+        private async System.Threading.Tasks.Task ToggleAttendancePlanAsync()
+        {
+            if (_attendanceButton is not null) _attendanceButton.IsEnabled = false;
+            try
+            {
+                var plan = AttendancePlanStore.ToPlan(_match);
+                if (_isInAttendancePlan)
+                {
+                    if (!await DisplayAlert("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;
+                    await AttendancePlanStore.Repository.DeleteAttendancePlanAsync(plan.PlanKey);
+                    _isInAttendancePlan = false;
+                    await DisplayAlert("完了", "観戦予定を解除しました。", "OK");
+                }
+                else
+                {
+                    await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
+                    _isInAttendancePlan = true;
+                    await DisplayAlert("完了", "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
+                }
+                if (_attendanceButton is not null) _attendanceButton.Text = AttendancePlanActionText;
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("更新できません", "観戦予定を更新できませんでした。", "OK");
+                System.Diagnostics.Debug.WriteLine(ex);
+            }
+            finally
+            {
+                if (_attendanceButton is not null) _attendanceButton.IsEnabled = true;
             }
         }
 

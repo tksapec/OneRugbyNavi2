@@ -84,6 +84,7 @@ namespace OneRugbyNavi2
 
             if (_hasInitialized)
             {
+                ApplyScoreVisibilityPreference();
                 var previousFavorites = _favoriteTeams.ToArray();
                 LoadFavoriteTeams();
                 UpdateFavoriteUi();
@@ -123,6 +124,7 @@ namespace OneRugbyNavi2
                     _selectedSeasonKey = cache.SeasonKey;
                     _selectedSeasonLabel = cache.SeasonLabel;
                     _vm.SetItems(cache.Div1, cache.Div2, cache.Div3, cache.Replacement, cache.Other);
+                    ApplyScoreVisibilityPreference();
                     _vm.ApplyFilters();
                     _isShowingCache = true;
                     _databaseBuildTimestampText = cache.LastUpdated == DateTimeOffset.MinValue ? "-" : cache.LastUpdated.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
@@ -261,6 +263,7 @@ namespace OneRugbyNavi2
                             Array.Empty<ScheduleFetcher.Item>(),
                             Array.Empty<ScheduleFetcher.Item>(),
                             Array.Empty<ScheduleFetcher.Item>());
+                        ApplyScoreVisibilityPreference();
                         _vm.SetSource(_vm.CurrentCategory);
                         _vm.TeamFilter = null;
                         ExitFavoriteFilterMode();
@@ -296,6 +299,7 @@ namespace OneRugbyNavi2
                 var selectedVenue = _vm.VenueFilter;
                 var selectedPeriod = _vm.PeriodFilter;
                 _vm.SetItems(div1, div2, div3, replacement, other);
+                ApplyScoreVisibilityPreference();
                 _vm.SetSource(currentCategory);
                 if (_vm.GetCurrentDivisionItemCount() == 0)
                 {
@@ -897,6 +901,16 @@ namespace OneRugbyNavi2
             }
         }
 
+        private void ApplyScoreVisibilityPreference()
+        {
+            var hidden = Preferences.Get(AttendancePlanStore.ScoresHiddenPreferenceKey, false);
+            foreach (var match in _vm.ItemsDiv1.Concat(_vm.ItemsDiv2).Concat(_vm.ItemsDiv3)
+                         .Concat(_vm.ItemsReplacement).Concat(_vm.ItemsOther))
+            {
+                match.SetScoreVisibilityPreference(hidden);
+            }
+        }
+
         private async Task OnInfoMenuAsync()
         {
             var additionalActions = new Dictionary<string, Func<Task>>
@@ -964,6 +978,28 @@ namespace OneRugbyNavi2
         private async void OnRefreshClicked(object sender, EventArgs e)
         {
             await RefreshDataAsync(showSuccessMessage: true);
+        }
+
+        public async Task SelectCurrentSeasonAndRefreshAsync()
+        {
+            var currentKey = SeasonCatalog.CurrentSeasonKey;
+            if (string.Equals(_selectedSeasonKey, currentKey, StringComparison.Ordinal))
+            {
+                if (_hasInitialized) await RefreshDataAsync(showSuccessMessage: true);
+                return;
+            }
+
+            _selectedSeasonKey = currentKey;
+            _selectedSeasonLabel = SeasonCatalog.ToSeasonLabel(currentKey);
+            _teamFilterManuallySelected = false;
+            _vm.TeamFilter = null;
+            _vm.VenueFilter = null;
+            ExitFavoriteFilterMode();
+            UpdateSeasonTitle();
+            _suppressPickerEvents = true;
+            seasonPicker.SelectedIndex = _seasonOptions.FindIndex(option => option.SeasonKey == currentKey);
+            _suppressPickerEvents = false;
+            if (_hasInitialized) await RefreshDataAsync(showSuccessMessage: true, chooseFavoriteDivision: true);
         }
 
         private void OnFavoriteClicked(object sender, EventArgs e)

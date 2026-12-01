@@ -18,4 +18,13 @@ public sealed class OfficialRankingUrlTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficialRankingUrl.ForSeason(0));
     }
+
+    [Theory]
+    [InlineData("https://league-one.jp/ranking/?year=2026", true)]
+    [InlineData("https://www.league-one.jp/team/1", true)]
+    [InlineData("http://league-one.jp/ranking/", false)]
+    [InlineData("https://league-one.jp.example.org/", false)]
+    [InlineData("javascript:alert(1)", false)]
+    public void Allows_only_https_league_one_navigation(string url, bool expected)
+        => Assert.Equal(expected, OfficialRankingUrl.IsAllowedNavigation(url));
 }

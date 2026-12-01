@@ -2,6 +2,13 @@ namespace OneRugbyNavi2;
 
 public static class OfficialRankingUrl
 {
+    public static bool IsAllowedNavigation(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return false;
+        return uri.Host.Equals("league-one.jp", StringComparison.OrdinalIgnoreCase) ||
+               uri.Host.EndsWith(".league-one.jp", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string ForSeason(int seasonStartYear)
     {
         if (seasonStartYear < 2000 || seasonStartYear > 2098)
