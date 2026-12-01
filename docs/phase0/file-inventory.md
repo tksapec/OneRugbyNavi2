@@ -221,3 +221,11 @@
 | `tools/normalize_player_history.py` | 未確認 |
 | `tools/normalize_player_portraits.py` | 未確認 |
 | `tools/validate_player_catalog.py` | 未確認 |
+
+## バッチ02での追加・確認範囲
+
+- `tests/OneRugbyNavi2.Core.Tests/MatchDataIntegrityTests.cs`: 新規。得点の片側欠損、状態、ID・カテゴリ・シーズンの合成例を追加。
+- `tests/OneRugbyNavi2.Core.Tests/MatchJstTests.cs`: 新規。JST変換と不正日時を確認。
+- `ScheduleFetcher.cs`, `MatchItem.cs`, `ScheduleViewModel.cs`, `MatchDetailPage.cs`, `MainPage.xaml.cs`, `SeasonCatalog.cs`: 修正に関係する箇所を部分確認。全体のレビュー完了ではない。
+- `Resources/Raw/league-one-players-2026-27.json`: 対象6人の出典とrevisionのみ確認。全選手の精査はしていない。
+- `docs/player-catalog.md`, `tests/OneRugbyNavi2.Core.Tests/PlayerCatalogUpdateTests.cs`: 出典・版比較に関連する箇所を部分確認。
