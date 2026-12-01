@@ -414,6 +414,8 @@ namespace OneRugbyNavi2
                 return sortable
                     .OrderBy(item => item.HasDate ? 0 : 1)
                     .ThenBy(item => item.Date)
+                    .ThenBy(item => TryGetMatchStart(item.Match, out _) ? 0 : 1)
+                    .ThenBy(item => TryGetMatchStart(item.Match, out var start) ? start : DateTime.MaxValue)
                     .Select(item => item.Match);
             }
 
@@ -422,6 +424,8 @@ namespace OneRugbyNavi2
                 return sortable
                     .OrderBy(item => item.HasDate ? 0 : 1)
                     .ThenByDescending(item => item.Date)
+                    .ThenBy(item => TryGetMatchStart(item.Match, out _) ? 0 : 1)
+                    .ThenByDescending(item => TryGetMatchStart(item.Match, out var start) ? start : DateTime.MinValue)
                     .Select(item => item.Match);
             }
 
