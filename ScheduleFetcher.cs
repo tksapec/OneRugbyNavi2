@@ -316,10 +316,13 @@ namespace OneRugbyNavi2
         internal static List<Item> MergeRegularSeason(IEnumerable<Item> annualItems, IEnumerable<Item> detailItems)
         {
             var result = annualItems.ToList();
-            foreach (var detail in detailItems)
+            var details = detailItems.ToList();
+            var ambiguous = FindAmbiguousItems(result.Concat(details));
+            foreach (var detail in details)
             {
                 NormalizeTeamNames(detail);
-                var existing = result.FirstOrDefault(item => IsSameFixture(item, detail));
+                var candidates = result.Where(item => !ambiguous.Contains(item) && !ambiguous.Contains(detail) && IsSameFixture(item, detail)).Take(2).ToArray();
+                var existing = candidates.Length == 1 ? candidates[0] : null;
                 if (existing == null)
                 {
                     result.Add(detail);
@@ -335,11 +338,14 @@ namespace OneRugbyNavi2
         internal static List<Item> NormalizeCachedMatches(IEnumerable<Item> items)
         {
             var result = new List<Item>();
-            foreach (var candidate in items)
+            var all = items.ToList();
+            var ambiguous = FindAmbiguousItems(all);
+            foreach (var candidate in all)
             {
                 NormalizeTeamNames(candidate);
-                var existing = result.FirstOrDefault(item =>
-                    IsSameFixture(item, candidate) && HasSameFixtureDateOrId(item, candidate));
+                var candidates = result.Where(item =>
+                    !ambiguous.Contains(item) && !ambiguous.Contains(candidate) && IsSameFixture(item, candidate) && HasSameFixtureDateOrId(item, candidate)).Take(2).ToArray();
+                var existing = candidates.Length == 1 ? candidates[0] : null;
                 if (existing == null)
                 {
                     result.Add(candidate);
@@ -368,9 +374,13 @@ namespace OneRugbyNavi2
             if (string.IsNullOrWhiteSpace(target.Venue)) target.Venue = incoming.Venue;
             if (restoreResult)
             {
-                target.HomeScore ??= incoming.HomeScore;
-                target.AwayScore ??= incoming.AwayScore;
-                if (string.IsNullOrWhiteSpace(target.Status) || target.Status == "未定")
+                var targetHasNoScores = !target.HomeScore.HasValue && !target.AwayScore.HasValue;
+                if (targetHasNoScores && incoming.HomeScore.HasValue && incoming.AwayScore.HasValue)
+                {
+                    target.HomeScore = incoming.HomeScore;
+                    target.AwayScore = incoming.AwayScore;
+                }
+                if (targetHasNoScores && (string.IsNullOrWhiteSpace(target.Status) || target.Status == "未定"))
                     target.Status = incoming.Status;
             }
             if (string.IsNullOrWhiteSpace(target.MatchId)) target.MatchId = incoming.MatchId;
@@ -390,17 +400,20 @@ namespace OneRugbyNavi2
             string? error)
         {
             var current = currentSchedule.ToList();
+            var cachedList = cachedItems.ToList();
             if (string.IsNullOrWhiteSpace(error))
             {
-                return EnrichWithCachedResults(current, cachedItems);
+                return EnrichWithCachedResults(current, cachedList);
             }
 
             // A failed annual source can still contain parsed rows. Keep those
             // fresh rows and use the cache only to fill holes in the response.
-            foreach (var cached in cachedItems)
+            var ambiguous = FindAmbiguousItems(current.Concat(cachedList));
+            foreach (var cached in cachedList)
             {
-                var existing = current.FirstOrDefault(item =>
-                    IsSameFixture(item, cached) && HasSameFixtureDateOrId(item, cached));
+                var candidates = current.Where(item =>
+                    !ambiguous.Contains(item) && !ambiguous.Contains(cached) && IsSameFixture(item, cached) && HasSameFixtureDateOrId(item, cached)).Take(2).ToArray();
+                var existing = candidates.Length == 1 ? candidates[0] : null;
                 if (existing is null)
                 {
                     current.Add(cached);
@@ -419,16 +432,18 @@ namespace OneRugbyNavi2
         {
             var previous = cachedItems.ToArray();
             var result = currentSchedule.ToList();
+            var ambiguous = FindAmbiguousItems(result.Concat(previous));
             foreach (var match in result)
             {
-                if ((match.HomeScore.HasValue && match.AwayScore.HasValue) || !CanRestoreCachedResult(match.Status))
+                if (match.HomeScore.HasValue || match.AwayScore.HasValue || !CanRestoreCachedResult(match.Status))
                 {
                     continue;
                 }
 
-                var cachedResult = previous.FirstOrDefault(cached =>
-                    cached.HomeScore.HasValue && cached.AwayScore.HasValue &&
-                    IsSameFixture(match, cached) && HasSameFixtureDateOrId(match, cached));
+                var candidates = previous.Where(cached =>
+                    !ambiguous.Contains(match) && !ambiguous.Contains(cached) && cached.HomeScore.HasValue && cached.AwayScore.HasValue &&
+                    IsSameFixture(match, cached) && HasSameFixtureDateOrId(match, cached)).Take(2).ToArray();
+                var cachedResult = candidates.Length == 1 ? candidates[0] : null;
                 if (cachedResult == null)
                 {
                     continue;
@@ -455,8 +470,7 @@ namespace OneRugbyNavi2
 
         private static bool HasSameFixtureDateOrId(Item left, Item right)
         {
-            if (!string.IsNullOrWhiteSpace(left.MatchId) &&
-                !string.IsNullOrWhiteSpace(right.MatchId) &&
+            if (HasOfficialId(left) && HasOfficialId(right) &&
                 string.Equals(left.MatchId, right.MatchId, StringComparison.Ordinal))
             {
                 return true;
@@ -475,8 +489,22 @@ namespace OneRugbyNavi2
 
         private static bool IsSameFixture(Item left, Item right)
         {
-            if (!string.IsNullOrWhiteSpace(left.MatchId) &&
-                !string.IsNullOrWhiteSpace(right.MatchId) &&
+            if (!string.IsNullOrWhiteSpace(left.SeasonKey) && !string.IsNullOrWhiteSpace(right.SeasonKey) &&
+                !string.Equals(left.SeasonKey, right.SeasonKey, StringComparison.Ordinal))
+                return false;
+            if (left.SeasonStartYear > 0 && right.SeasonStartYear > 0 && left.SeasonStartYear != right.SeasonStartYear)
+                return false;
+            if (!string.IsNullOrWhiteSpace(left.CategoryCode) && !string.IsNullOrWhiteSpace(right.CategoryCode))
+            {
+                var leftCategory = ScheduleViewModel.NormalizeCategoryCode(left.CategoryCode);
+                var rightCategory = ScheduleViewModel.NormalizeCategoryCode(right.CategoryCode);
+                if (leftCategory != rightCategory || (leftCategory == ScheduleViewModel.CategoryOther &&
+                    !string.Equals(left.CategoryCode, right.CategoryCode, StringComparison.OrdinalIgnoreCase)))
+                    return false;
+            }
+            if (HasOfficialId(left) && HasOfficialId(right) && !string.Equals(left.MatchId, right.MatchId, StringComparison.Ordinal))
+                return false;
+            if (HasOfficialId(left) && HasOfficialId(right) &&
                 string.Equals(left.MatchId, right.MatchId, StringComparison.Ordinal))
             {
                 return true;
@@ -503,6 +531,15 @@ namespace OneRugbyNavi2
                    string.Equals(left.Round, right.Round, StringComparison.Ordinal);
         }
 
+        private static bool HasOfficialId(Item item)
+        {
+            return Uri.TryCreate(item.MatchInfoUrl, UriKind.Absolute, out var uri) &&
+                   uri.Scheme == Uri.UriSchemeHttps &&
+                   string.Equals(uri.Host, "league-one.jp", StringComparison.OrdinalIgnoreCase) &&
+                   !string.IsNullOrWhiteSpace(item.MatchId) &&
+                   string.Equals(ParseMatchId(uri.AbsolutePath), item.MatchId, StringComparison.Ordinal);
+        }
+
         private static void ApplyLiveDetails(Item target, Item detail)
         {
             if (ShouldUseIncomingDate(target.Date, detail.Date)) target.Date = detail.Date;
@@ -511,8 +548,13 @@ namespace OneRugbyNavi2
             if (!string.IsNullOrWhiteSpace(detail.Conference)) target.Conference = detail.Conference;
             if (ShouldUseIncomingValue(target.Pref, detail.Pref)) target.Pref = detail.Pref;
             if (ShouldUseIncomingValue(target.Venue, detail.Venue)) target.Venue = detail.Venue;
-            if (detail.HomeScore.HasValue) target.HomeScore = detail.HomeScore;
-            if (detail.AwayScore.HasValue) target.AwayScore = detail.AwayScore;
+            if (detail.HomeScore.HasValue || detail.AwayScore.HasValue)
+            {
+                target.HomeScore = detail.HomeScore;
+                target.AwayScore = detail.AwayScore;
+                if ((!detail.HomeScore.HasValue || !detail.AwayScore.HasValue) && string.IsNullOrWhiteSpace(detail.Status))
+                    target.Status = "";
+            }
             if (!string.IsNullOrWhiteSpace(detail.Status)) target.Status = detail.Status;
             if (!string.IsNullOrWhiteSpace(detail.MatchId)) target.MatchId = detail.MatchId;
             if (!string.IsNullOrWhiteSpace(detail.MatchCode)) target.MatchCode = detail.MatchCode;
@@ -576,10 +618,12 @@ namespace OneRugbyNavi2
 
         private static List<Item> Deduplicate(IEnumerable<Item> items)
         {
+            var all = items.ToList();
             var result = new List<Item>();
-            foreach (var item in items)
+            var ambiguous = FindAmbiguousItems(all);
+            foreach (var item in all)
             {
-                if (result.Any(existing => IsSameFixture(existing, item)))
+                if (!ambiguous.Contains(item) && result.Any(existing => !ambiguous.Contains(existing) && IsSameFixture(existing, item)))
                 {
                     continue;
                 }
@@ -588,6 +632,13 @@ namespace OneRugbyNavi2
             }
 
             return result;
+        }
+
+        private static HashSet<Item> FindAmbiguousItems(IEnumerable<Item> items)
+        {
+            var all = items.Distinct().ToList();
+            return all.Where(candidate => !HasOfficialId(candidate) &&
+                all.Where(other => !ReferenceEquals(candidate, other) && IsSameFixture(candidate, other)).Take(2).Count() > 1).ToHashSet();
         }
 
         private static List<SeasonOption> ParseSeasons(HtmlDocument doc)
