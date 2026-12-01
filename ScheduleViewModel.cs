@@ -130,13 +130,13 @@ namespace OneRugbyNavi2
                     m.Venue == VenueFilter);
             }
 
+            var now = ToJapanWallTime(DateTimeOffset.UtcNow);
             if (PeriodFilter != DateRangeFilter.All)
             {
-                var now = DateTime.Now;
                 query = query.Where(m => TryMatchPeriod(m, now, PeriodFilter));
             }
 
-            var list = SortMatches(query, DateTime.Now, PeriodFilter).ToList();
+            var list = SortMatches(query, now, PeriodFilter).ToList();
             FilteredItems.Clear();
             foreach (var item in list)
             {
@@ -151,6 +151,7 @@ namespace OneRugbyNavi2
                 : _currentSource?.Count ?? 0;
         }
 
+        // now is a Japan-time wall clock (DateTimeKind.Unspecified).
         public MatchItem? GetNextMatch(DateTime now)
             => FilteredItems
                 .Where(match => !match.IsCompleted && !match.IsInProgress)
@@ -368,6 +369,17 @@ namespace OneRugbyNavi2
             var minute = int.Parse(parsed.Groups["minute"].Value);
             if (hour > 23 || minute > 59) return false;
             start = date.AddHours(hour).AddMinutes(minute);
+            return true;
+        }
+
+        public static DateTime ToJapanWallTime(DateTimeOffset instant)
+            => DateTime.SpecifyKind(instant.ToOffset(TimeSpan.FromHours(9)).DateTime, DateTimeKind.Unspecified);
+
+        public static bool TryGetMatchStartJst(MatchItem match, out DateTimeOffset start)
+        {
+            start = default;
+            if (!TryGetMatchStart(match, out var wallTime)) return false;
+            start = new DateTimeOffset(DateTime.SpecifyKind(wallTime, DateTimeKind.Unspecified), TimeSpan.FromHours(9));
             return true;
         }
 

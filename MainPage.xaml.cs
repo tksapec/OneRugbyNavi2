@@ -884,7 +884,7 @@ namespace OneRugbyNavi2
             _vm.PeriodFilter = ScheduleViewModel.DateRangeFilter.Upcoming;
             _vm.ApplyFilters();
             RefreshPickers(preserveSelection: true);
-            if (_vm.GetNextMatch(DateTime.Now) is { } next)
+            if (_vm.GetNextMatch(ScheduleViewModel.ToJapanWallTime(DateTimeOffset.UtcNow)) is { } next)
             {
                 Dispatcher.Dispatch(() =>
                 {

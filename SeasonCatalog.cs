@@ -72,7 +72,7 @@ public static class SeasonCatalog
             ["グリーンロケッツ東葛"] = "NECグリーンロケッツ東葛"
         };
 
-    public static int CurrentSeasonStartYear => GetSeasonStartYear(DateTime.Today);
+    public static int CurrentSeasonStartYear => GetSeasonStartYear(ScheduleViewModel.ToJapanWallTime(DateTimeOffset.UtcNow).Date);
 
     public static string CurrentSeasonKey => CurrentSeasonStartYear.ToString();
 

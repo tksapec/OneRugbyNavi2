@@ -486,14 +486,13 @@ namespace OneRugbyNavi2
         {
             try
             {
-                if (!ScheduleViewModel.TryGetMatchStart(_match, out var start))
+                if (!ScheduleViewModel.TryGetMatchStartJst(_match, out var begin))
                 {
                     await DisplayAlert("\u78BA\u8A8D", "\u65E5\u4ED8\u307E\u305F\u306F\u6642\u523B\u304C\u672A\u5B9A\u306E\u305F\u3081\u3001\u30AB\u30EC\u30F3\u30C0\u30FC\u306B\u8FFD\u52A0\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
                     return;
                 }
 
 #if ANDROID
-                var begin = new DateTimeOffset(start);
                 var end = begin.AddHours(2);
                 var intent = new Android.Content.Intent(Android.Content.Intent.ActionInsert)
                     .SetData(Android.Provider.CalendarContract.Events.ContentUri)
