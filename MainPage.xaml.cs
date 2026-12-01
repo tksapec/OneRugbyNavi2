@@ -157,6 +157,7 @@ namespace OneRugbyNavi2
             try
             {
                 ScheduleFetcher.FetchAllResult? fetchResult = null;
+                string? cacheReadNotice = null;
                 try
                 {
                     fetchResult = await ScheduleFetcher.FetchSeasonAsync(string.IsNullOrWhiteSpace(_selectedSeasonKey) ? null : _selectedSeasonKey, cancellationToken);
@@ -178,7 +179,9 @@ namespace OneRugbyNavi2
                 ScheduleCacheData? previousCache = null;
                 if (fetchResult?.HasAnyData == true)
                 {
-                    previousCache = await ScheduleCacheStore.LoadAsync(fetchResult.SeasonKey, fetchResult.SeasonLabel);
+                    var previousLoad = await ScheduleCacheStore.LoadWithStatusAsync(fetchResult.SeasonKey, fetchResult.SeasonLabel);
+                    previousCache = previousLoad.Data;
+                    cacheReadNotice = GetCacheReadNotice(previousLoad);
                     if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     if (previousCache != null)
                     {
@@ -203,6 +206,7 @@ namespace OneRugbyNavi2
                     var errors = fetchResult?.GetErrors().ToArray() ?? Array.Empty<string>();
                     var warnings = new System.Collections.Generic.List<string>();
                     if (!string.IsNullOrWhiteSpace(fetchResult?.DataConsistencyWarning)) warnings.Add(fetchResult.DataConsistencyWarning);
+                    if (!string.IsNullOrWhiteSpace(cacheReadNotice)) warnings.Add(cacheReadNotice);
                     if (errors.Length > 0)
                     {
                         warnings.Add("一部の日程を取得できませんでした。保存済みデータがある場合は表示しています: " + string.Join(" / ", errors));
@@ -233,7 +237,9 @@ namespace OneRugbyNavi2
                 else
                 {
                     EnsureDefaultSeasonSelection();
-                    var cache = await ScheduleCacheStore.LoadAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                    var cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                    var cache = cacheLoad.Data;
+                    cacheReadNotice = GetCacheReadNotice(cacheLoad);
                     if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     if (fetchResult is not null)
                     {
@@ -250,7 +256,9 @@ namespace OneRugbyNavi2
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Other ?? Array.Empty<ScheduleFetcher.Item>(),
                             DateTimeOffset.UtcNow, isPartial: true, categoryErrors: failedCategories);
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
-                        cache = await ScheduleCacheStore.LoadAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                        cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                        cache = cacheLoad.Data;
+                        cacheReadNotice = GetCacheReadNotice(cacheLoad) ?? cacheReadNotice;
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     }
                     var hasItemsInCache = cache is not null && HasScheduleItems(cache.Div1, cache.Div2, cache.Div3, cache.Replacement, cache.Other);
@@ -270,7 +278,7 @@ namespace OneRugbyNavi2
                         _vm.VenueFilter = null;
                         RefreshPickers(preserveSelection: false);
                         _databaseBuildTimestampText = "-";
-                        SetMessage(FetchFailedMessage, true, autoHide: false);
+                        SetMessage(string.IsNullOrWhiteSpace(cacheReadNotice) ? FetchFailedMessage : $"{FetchFailedMessage}\n{cacheReadNotice}", true, autoHide: false);
                         UpdateEmptyState();
                         UpdateFavoriteUi();
                         UpdateFilterSummaryUi();
@@ -287,8 +295,12 @@ namespace OneRugbyNavi2
                     _selectedSeasonLabel = cache.SeasonLabel;
                     UpdateSeasonTitle();
                     _databaseBuildTimestampText = cache.LastUpdated.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
-                    _dataConsistencyWarning = cache.IsPartial ? "前回取得できた一部の日程のみを表示しています。" : null;
-                    SetMessage(cache.IsPartial ? "前回取得した一部の日程を表示中" : "前回取得した試合日程を表示中", true, autoHide: false);
+                    var cacheWarnings = new System.Collections.Generic.List<string>();
+                    if (cache.IsPartial) cacheWarnings.Add("前回取得できた一部の日程のみを表示しています。");
+                    if (!string.IsNullOrWhiteSpace(cacheReadNotice)) cacheWarnings.Add(cacheReadNotice);
+                    _dataConsistencyWarning = cacheWarnings.Count == 0 ? null : string.Join("\n", cacheWarnings);
+                    var cacheMessage = cache.IsPartial ? "前回取得した一部の日程を表示中" : "前回取得した試合日程を表示中";
+                    SetMessage(_dataConsistencyWarning is null ? cacheMessage : $"{cacheMessage}\n{_dataConsistencyWarning}", true, autoHide: false);
                 }
 
                 // Read the selected category and filters after all network and cache awaits so changes
@@ -1163,6 +1175,21 @@ namespace OneRugbyNavi2
             System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item> other)
         {
             return div1.Count > 0 || div2.Count > 0 || div3.Count > 0 || replacement.Count > 0 || other.Count > 0;
+        }
+
+        private static string? GetCacheReadNotice(ScheduleCacheLoadResult result)
+        {
+            if (result.Status == ScheduleCacheLoadStatus.NotFound || result.Status == ScheduleCacheLoadStatus.Available)
+                return result.Data?.CacheReadWarning;
+
+            return result.Status switch
+            {
+                ScheduleCacheLoadStatus.CorruptData => "保存済み日程の一部を読み込めませんでした。表示中のデータは取得できた範囲です。",
+                ScheduleCacheLoadStatus.UnsupportedSchema => "保存済み日程の形式が現在のアプリに対応していません。オンラインで再取得してください。",
+                ScheduleCacheLoadStatus.StorageError => "端末内の日程データを読み込めませんでした。オンラインで再取得してください。",
+                ScheduleCacheLoadStatus.LegacyFallback when !string.IsNullOrWhiteSpace(result.Detail) => "日程データベースを読み込めなかったため、旧キャッシュを表示しています。",
+                _ => result.Data?.CacheReadWarning
+            };
         }
 
         private void UpdateEmptyState()

@@ -19,7 +19,8 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
-		builder.Services.AddSingleton<LeagueOneDatabase>();
+		builder.Services.AddSingleton(serviceProvider => new LeagueOneDatabase(
+            Path.Combine(FileSystem.AppDataDirectory, "OneRugbyNavi2"), FileSystem.OpenAppPackageFileAsync));
 		builder.Services.AddSingleton(new ScheduleSqliteRepository(
 			Path.Combine(FileSystem.AppDataDirectory, "schedule-user-v1.db")));
 		builder.Services.AddSingleton(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }));

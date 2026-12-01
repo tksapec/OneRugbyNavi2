@@ -113,10 +113,25 @@ namespace OneRugbyNavi2
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
+        private static readonly TimeSpan OverallRefreshTimeout = TimeSpan.FromSeconds(60);
 
         public static Task<FetchAllResult> FetchAllAsync() => FetchSeasonAsync(null);
 
-        public static async Task<FetchAllResult> FetchSeasonAsync(string? seasonKey, CancellationToken cancellationToken = default)
+        public static Task<FetchAllResult> FetchSeasonAsync(string? seasonKey, CancellationToken cancellationToken = default)
+            => FetchSeasonAsync(seasonKey, Http, OverallRefreshTimeout, cancellationToken);
+
+        internal static async Task<FetchAllResult> FetchSeasonAsync(string? seasonKey, HttpClient httpClient,
+            TimeSpan overallTimeout, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(httpClient);
+            if (overallTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(overallTimeout));
+            using var deadline = new CancellationTokenSource(overallTimeout);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+            return await FetchSeasonCoreAsync(seasonKey, httpClient, cancellationToken, deadline.Token, linked.Token);
+        }
+
+        private static async Task<FetchAllResult> FetchSeasonCoreAsync(string? seasonKey, HttpClient httpClient,
+            CancellationToken callerToken, CancellationToken deadlineToken, CancellationToken refreshToken)
         {
             var requestedKey = string.IsNullOrWhiteSpace(seasonKey)
                 ? SeasonCatalog.CurrentSeasonKey
@@ -133,7 +148,7 @@ namespace OneRugbyNavi2
 
             try
             {
-                var html = await Http.GetStringAsync(detailUrl, cancellationToken);
+                var html = await httpClient.GetStringAsync(detailUrl, refreshToken);
                 var doc = new HtmlDocument();
                 doc.LoadHtml(html);
 
@@ -168,9 +183,20 @@ namespace OneRugbyNavi2
                     }
                 }
             }
+            catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (deadlineToken.IsCancellationRequested)
+            {
+                detailError = "The overall schedule refresh timed out.";
+            }
+            catch (OperationCanceledException)
+            {
+                detailError = "The schedule detail request timed out.";
+            }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 detailError = ex.Message;
             }
 
@@ -179,9 +205,9 @@ namespace OneRugbyNavi2
 
             var tableTasks = new[]
             {
-                FetchScheduleTableAsync(selected, "D1", cancellationToken),
-                FetchScheduleTableAsync(selected, "D2", cancellationToken),
-                FetchScheduleTableAsync(selected, "D3", cancellationToken)
+                FetchScheduleTableAsync(selected, "D1", httpClient, callerToken, deadlineToken, refreshToken),
+                FetchScheduleTableAsync(selected, "D2", httpClient, callerToken, deadlineToken, refreshToken),
+                FetchScheduleTableAsync(selected, "D3", httpClient, callerToken, deadlineToken, refreshToken)
             };
             var tableResults = await Task.WhenAll(tableTasks);
 
@@ -195,7 +221,7 @@ namespace OneRugbyNavi2
                 try
                 {
                     var catalogUrl = $"https://league-one.jp/team/?year={Uri.EscapeDataString(selected.SeasonKey)}";
-                    var catalogHtml = await Http.GetStringAsync(catalogUrl, cancellationToken);
+                    var catalogHtml = await httpClient.GetStringAsync(catalogUrl, refreshToken);
                     var currentCatalog = TeamIndexParser.Parse(catalogHtml, selectedSeasonYear, catalogUrl);
                     if (currentCatalog.Readiness == SyncReadiness.Ready)
                     {
@@ -203,9 +229,12 @@ namespace OneRugbyNavi2
                             tableDiv1.Items, tableDiv2.Items, tableDiv3.Items, currentCatalog.Teams, selectedSeasonYear);
                     }
                 }
+                catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
                     // Keep schedule data available when the optional live index check fails.
                 }
             }
@@ -284,7 +313,8 @@ namespace OneRugbyNavi2
             return doc.DocumentNode.SelectSingleNode("//div[@id='tab1' or @id='tab2' or @id='tab3' or @id='tab4']") is not null;
         }
 
-        private static async Task<DivisionFetchResult> FetchScheduleTableAsync(SeasonOption season, string division, CancellationToken cancellationToken)
+        private static async Task<DivisionFetchResult> FetchScheduleTableAsync(SeasonOption season, string division,
+            HttpClient httpClient, CancellationToken callerToken, CancellationToken deadlineToken, CancellationToken refreshToken)
         {
             var sourceUrl = SeasonCatalog.ScheduleTableUrl(season.SeasonKey, division.ToLowerInvariant());
             if (string.IsNullOrWhiteSpace(sourceUrl))
@@ -299,7 +329,7 @@ namespace OneRugbyNavi2
 
             try
             {
-                var html = await Http.GetStringAsync(sourceUrl, cancellationToken);
+                var html = await httpClient.GetStringAsync(sourceUrl, refreshToken);
                 var parsed = ScheduleTableParser.ParseWithReadiness(html, season.SeasonKey, division, sourceUrl);
                 var items = parsed.Items;
                 return new DivisionFetchResult
@@ -310,9 +340,20 @@ namespace OneRugbyNavi2
                     Error = parsed.Recognized ? null : "The annual schedule table structure was not recognized."
                 };
             }
+            catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (deadlineToken.IsCancellationRequested)
+            {
+                return new DivisionFetchResult { Division = division, SourceUrl = sourceUrl, Error = "The overall schedule refresh timed out." };
+            }
+            catch (OperationCanceledException)
+            {
+                return new DivisionFetchResult { Division = division, SourceUrl = sourceUrl, Error = "The schedule-table request timed out." };
+            }
             catch (Exception ex)
             {
-                if (ex is OperationCanceledException) throw;
                 return new DivisionFetchResult
                 {
                     Division = division,
@@ -507,9 +548,9 @@ namespace OneRugbyNavi2
                 return false;
             if (!string.IsNullOrWhiteSpace(left.CategoryCode) && !string.IsNullOrWhiteSpace(right.CategoryCode))
             {
-                var leftCategory = ScheduleViewModel.NormalizeCategoryCode(left.CategoryCode);
-                var rightCategory = ScheduleViewModel.NormalizeCategoryCode(right.CategoryCode);
-                if (leftCategory != rightCategory || (leftCategory == ScheduleViewModel.CategoryOther &&
+                var leftCategory = ScheduleSemantics.NormalizeCategoryCode(left.CategoryCode);
+                var rightCategory = ScheduleSemantics.NormalizeCategoryCode(right.CategoryCode);
+                if (leftCategory != rightCategory || (leftCategory == "Other" &&
                     !string.Equals(left.CategoryCode, right.CategoryCode, StringComparison.OrdinalIgnoreCase)))
                     return false;
             }

@@ -452,36 +452,6 @@ namespace OneRugbyNavi2
         }
 
         public static string NormalizeCategoryCode(string category)
-        {
-            var value = category ?? "";
-            if (string.Equals(value, CategoryDiv1, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIV1", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIVISION 1", StringComparison.OrdinalIgnoreCase))
-            {
-                return CategoryDiv1;
-            }
-
-            if (string.Equals(value, CategoryDiv2, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIV2", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIVISION 2", StringComparison.OrdinalIgnoreCase))
-            {
-                return CategoryDiv2;
-            }
-
-            if (string.Equals(value, CategoryDiv3, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIV3", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "DIVISION 3", StringComparison.OrdinalIgnoreCase))
-            {
-                return CategoryDiv3;
-            }
-
-            if (string.Equals(value, CategoryReplacement, StringComparison.OrdinalIgnoreCase) ||
-                value.Contains("入替", StringComparison.Ordinal))
-            {
-                return CategoryReplacement;
-            }
-
-            return CategoryOther;
-        }
+            => ScheduleSemantics.NormalizeCategoryCode(category);
     }
 }

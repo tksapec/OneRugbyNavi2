@@ -7,6 +7,23 @@ public static partial class ScheduleSemantics
 {
     private static readonly TimeSpan JapanOffset = TimeSpan.FromHours(9);
 
+    public static string NormalizeCategoryCode(string? category)
+    {
+        var value = category ?? "";
+        if (string.Equals(value, "D1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIV1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIVISION 1", StringComparison.OrdinalIgnoreCase)) return "D1";
+        if (string.Equals(value, "D2", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIV2", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIVISION 2", StringComparison.OrdinalIgnoreCase)) return "D2";
+        if (string.Equals(value, "D3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIV3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value, "DIVISION 3", StringComparison.OrdinalIgnoreCase)) return "D3";
+        if (string.Equals(value, "Replacement", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains("入替", StringComparison.Ordinal)) return "Replacement";
+        return "Other";
+    }
+
     [GeneratedRegex(@"(?:(?<year>20\d{2})年?)?(?<month>\d{1,2})月(?<day>\d{1,2})日", RegexOptions.CultureInvariant)]
     private static partial Regex JapaneseDateRegex();
 

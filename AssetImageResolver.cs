@@ -15,7 +15,7 @@ public static class AssetImageResolver
         }
 
         var normalized = localPath.Replace('\\', '/').TrimStart('/');
-        var appDataPath = Path.Combine(LeagueOneDatabase.AppDataRoot, normalized.Replace('/', Path.DirectorySeparatorChar));
+        var appDataPath = Path.Combine(AppServices.Database.AppDataRoot, normalized.Replace('/', Path.DirectorySeparatorChar));
         if (File.Exists(appDataPath))
         {
             return ImageSource.FromFile(appDataPath);

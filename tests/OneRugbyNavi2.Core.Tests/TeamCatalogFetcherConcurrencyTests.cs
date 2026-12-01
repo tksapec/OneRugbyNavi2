@@ -19,7 +19,7 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         try
         {
             using var client = new HttpClient(new FailingHandler());
-            var result = await new TeamCatalogFetcher(client).GetAsync(2026);
+            var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2026);
             Assert.True(result.UsedFallback);
             Assert.NotEmpty(result.Snapshot.Teams);
         }
@@ -37,13 +37,15 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         try
         {
             using var client = new HttpClient(new FailingHandler());
-            var result = await new TeamCatalogFetcher(client).GetAsync(2024);
+            var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2024);
 
             Assert.True(result.UsedFallback);
             Assert.Empty(result.Snapshot.Teams);
         }
         finally { File.Delete(path); }
     }
+
+    private static string CacheRoot => Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "OneRugbyNavi2");
 
     private sealed class FailingHandler : HttpMessageHandler
     {
@@ -52,12 +54,12 @@ public sealed class TeamCatalogFetcherConcurrencyTests
     }
 
     [Fact]
-    public async Task Same_season_fetches_share_cache_and_cancelled_waiter_does_not_release_gate()
+    public async Task Same_season_fetches_are_serialized_and_cancelled_waiter_does_not_release_gate()
     {
         var handler = new BlockingHandler();
         using var client = new HttpClient(handler);
-        var firstFetcher = new TeamCatalogFetcher(client);
-        var secondFetcher = new TeamCatalogFetcher(client);
+        var firstFetcher = new TeamCatalogFetcher(client, CacheRoot);
+        var secondFetcher = new TeamCatalogFetcher(client, CacheRoot);
         var first = firstFetcher.GetAsync(2024);
         await handler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         using var cancellation = new CancellationTokenSource();
@@ -68,41 +70,39 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         Assert.False(second.IsCompleted);
         handler.Release.TrySetResult();
         var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.Equal(1, handler.Calls);
+        Assert.Equal(2, handler.Calls);
         Assert.False(results[0].UsedFallback);
-        Assert.True(results[1].UsedFallback);
+        Assert.False(results[1].UsedFallback);
+        Assert.Equal(SyncReadiness.Partial, results[0].Snapshot.Readiness);
+        Assert.Equal(SyncReadiness.Partial, results[1].Snapshot.Readiness);
     }
 
     [Fact]
-    public async Task Fresh_complete_catalog_is_returned_when_cache_write_fails()
+    public async Task Unreviewed_new_season_catalog_is_partial_and_not_persisted()
     {
         var cacheDirectory = Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "OneRugbyNavi2");
         Directory.CreateDirectory(cacheDirectory);
         var cachePath = Path.Combine(cacheDirectory, "team-index-2024.json");
-        Directory.CreateDirectory(cachePath);
-        try
-        {
-            using var client = new HttpClient(new CatalogHandler(CompleteCatalogHtml));
-            var result = await new TeamCatalogFetcher(client).GetAsync(2024);
+        File.Delete(cachePath);
+        using var client = new HttpClient(new CatalogHandler(CompleteCatalogHtml));
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2024);
 
-            Assert.False(result.UsedFallback);
-            Assert.Equal(3, result.Snapshot.Teams.Count);
-        }
-        finally
-        {
-            Directory.Delete(cachePath, recursive: true);
-        }
+        Assert.False(result.UsedFallback);
+        Assert.Equal(SyncReadiness.Partial, result.Snapshot.Readiness);
+        Assert.Equal(3, result.Snapshot.Teams.Count);
+        Assert.False(File.Exists(cachePath));
     }
 
     [Fact]
-    public async Task Next_season_catalog_accepts_reorganized_division_counts()
+    public async Task Next_season_catalog_without_reviewed_manifest_is_partial()
     {
         const string html = "<html><body><h2>2027-28シーズン</h2><section id='division-1'><h2>DIVISION 1</h2><a href='/team/501'><span class='name'>Club A</span></a></section><section id='division-2'><h2>DIVISION 2</h2><a href='/team/502'><span class='name'>Club B</span></a></section><section id='division-3'><h2>DIVISION 3</h2><a href='/team/503'><span class='name'>Club C</span></a></section></body></html>";
         using var client = new HttpClient(new CatalogHandler(html));
 
-        var result = await new TeamCatalogFetcher(client).GetAsync(2027);
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2027);
 
         Assert.False(result.UsedFallback);
+        Assert.Equal(SyncReadiness.Partial, result.Snapshot.Readiness);
         Assert.Equal(2027, result.Snapshot.DetectedSeasonStartYear);
         Assert.Equal(new[] { "DIV1", "DIV2", "DIV3" }, result.Snapshot.Teams.Select(team => team.DivisionCode));
         Assert.Equal(new[] { "501", "502", "503" }, result.Snapshot.Teams.Select(team => team.LeagueOneTeamId));
@@ -114,7 +114,7 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         using var client = new HttpClient(new CatalogHandler(
             "<html><body><h2>2024-25シーズン</h2><section id='division-1'><h2>DIVISION 1</h2><a href='/team/101'><span class='name'>Club A</span></a></section></body></html>"));
 
-        var result = await new TeamCatalogFetcher(client).GetAsync(2024);
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2024);
 
         Assert.True(result.UsedFallback);
         Assert.Empty(result.Snapshot.Teams);
@@ -141,7 +141,7 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         try
         {
             using var client = new HttpClient(new CatalogHandler(CompleteCatalogHtml));
-            var result = await new TeamCatalogFetcher(client).GetAsync(2024);
+            var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2024);
 
             Assert.True(result.UsedFallback);
             Assert.Equal(12, result.Snapshot.Teams.Count);
@@ -153,7 +153,7 @@ public sealed class TeamCatalogFetcherConcurrencyTests
     public async Task Request_deadline_covers_response_body_read()
     {
         using var client = new HttpClient(new SlowBodyHandler());
-        var fetcher = new TeamCatalogFetcher(client, TimeSpan.FromMilliseconds(50));
+        var fetcher = new TeamCatalogFetcher(client, CacheRoot, TimeSpan.FromMilliseconds(50));
 
         var result = await fetcher.GetAsync(2024).WaitAsync(TimeSpan.FromSeconds(3));
 

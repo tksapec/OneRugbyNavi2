@@ -150,7 +150,7 @@ public static class ImageAssetCache
     }
 
     private static string GetEntityDirectory(string entityId)
-        => Path.Combine(LeagueOneDatabase.AppDataRoot, "cache", "images", "teams", entityId);
+        => Path.Combine(AppServices.Database.AppDataRoot, "cache", "images", "teams", entityId);
 
     private static bool IsValidEntityId(string entityId)
         => !string.IsNullOrWhiteSpace(entityId) && entityId.All(char.IsAsciiDigit);

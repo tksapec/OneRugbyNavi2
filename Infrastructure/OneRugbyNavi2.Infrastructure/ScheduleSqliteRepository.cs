@@ -7,13 +7,20 @@ namespace OneRugbyNavi2.Infrastructure;
 
 public sealed record ScheduleCategoryWrite(string Category, string PayloadJson, int ItemCount, bool Succeeded,
     string? Error = null, bool IsPartial = false);
+public enum ScheduleCategoryValidationIssue
+{
+    CorruptPayload,
+    UnsupportedDataVersion
+}
+
 public sealed record ScheduleCategorySnapshot(string Category, string PayloadJson, int ItemCount, bool IsPartial,
-    DateTimeOffset? LastAttemptAtUtc, DateTimeOffset? LastSuccessAtUtc, string? LastFailure);
+    DateTimeOffset? LastAttemptAtUtc, DateTimeOffset? LastSuccessAtUtc, string? LastFailure,
+    ScheduleCategoryValidationIssue? ValidationIssue = null);
 public sealed record ScheduleSeasonSnapshot(string SeasonKey, string SeasonLabel, IReadOnlyDictionary<string, ScheduleCategorySnapshot> Categories)
 {
     public DateTimeOffset? LastSuccessAtUtc => Categories.Values.Where(row => row.LastSuccessAtUtc.HasValue)
         .Select(row => row.LastSuccessAtUtc).Max();
-    public bool IsPartial => Categories.Values.Any(row => row.IsPartial || row.LastSuccessAtUtc is null);
+    public bool IsPartial => Categories.Count < 5 || Categories.Values.Any(row => row.IsPartial || row.LastSuccessAtUtc is null || row.ValidationIssue.HasValue);
     public bool HasSuccessfulEmptyCategory => Categories.Values.Any(row => row.LastSuccessAtUtc.HasValue && row.ItemCount == 0 && !row.IsPartial);
 }
 
@@ -214,11 +221,23 @@ public sealed class ScheduleSqliteRepository
                 label = reader.GetString(0);
                 var category = reader.GetString(1);
                 var payload = reader.GetString(2);
-                if (reader.GetInt32(5) != CurrentScheduleDataVersion || !IsValidPayload(payload, out var count) || count != reader.GetInt32(3)) continue;
+                var attempt = ParseDate(reader.IsDBNull(6) ? null : reader.GetString(6));
+                var success = ParseDate(reader.IsDBNull(7) ? null : reader.GetString(7));
+                var failure = reader.IsDBNull(8) ? null : reader.GetString(8);
+                if (reader.GetInt32(5) != CurrentScheduleDataVersion)
+                {
+                    categories[category] = new ScheduleCategorySnapshot(category, "[]", 0, true, attempt, success,
+                        failure ?? "Unsupported schedule data version.", ScheduleCategoryValidationIssue.UnsupportedDataVersion);
+                    continue;
+                }
+                if (!IsValidPayload(payload, out var count) || count != reader.GetInt32(3))
+                {
+                    categories[category] = new ScheduleCategorySnapshot(category, "[]", 0, true, attempt, success,
+                        failure ?? "Stored schedule payload failed validation.", ScheduleCategoryValidationIssue.CorruptPayload);
+                    continue;
+                }
                 categories[category] = new ScheduleCategorySnapshot(category, payload, count, reader.GetInt32(4) != 0,
-                    ParseDate(reader.IsDBNull(6) ? null : reader.GetString(6)),
-                    ParseDate(reader.IsDBNull(7) ? null : reader.GetString(7)),
-                    reader.IsDBNull(8) ? null : reader.GetString(8));
+                    attempt, success, failure);
             }
             return categories.Count == 0 ? null : new ScheduleSeasonSnapshot(seasonKey, label, categories);
         }, cancellationToken);

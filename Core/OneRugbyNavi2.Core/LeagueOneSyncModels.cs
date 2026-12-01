@@ -31,4 +31,5 @@ public sealed record TeamIndexResult(
 public sealed record TeamIndexFetchResult(
     TeamIndexResult Snapshot,
     bool UsedFallback,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? StatusMessage = null);

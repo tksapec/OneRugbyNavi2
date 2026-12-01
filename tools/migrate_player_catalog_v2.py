@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def current_teams() -> list[dict[str, str]]:
-    source = (ROOT / "SeasonCatalog.cs").read_text(encoding="utf-8-sig")
+    source = (ROOT / "Core" / "OneRugbyNavi2.Core" / "SeasonCatalog.cs").read_text(encoding="utf-8-sig")
     pattern = re.compile(r'new TeamSeasonInfo\("([^"]+)", "(DIV[123])", LeagueOneTeamId: "(\d+)"')
     return [{"name": name, "division": division, "teamId": team_id}
             for name, division, team_id in pattern.findall(source)]

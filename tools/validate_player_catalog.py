@@ -23,7 +23,7 @@ def normalized_name(value: str) -> str:
 
 
 def current_teams() -> dict[str, tuple[str, str]]:
-    source = (ROOT / "SeasonCatalog.cs").read_text(encoding="utf-8")
+    source = (ROOT / "Core" / "OneRugbyNavi2.Core" / "SeasonCatalog.cs").read_text(encoding="utf-8")
     pattern = re.compile(
         r'new TeamSeasonInfo\("([^"]+)", "(DIV[123])", LeagueOneTeamId: "(\d+)"'
     )

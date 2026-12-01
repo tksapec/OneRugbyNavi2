@@ -5,7 +5,7 @@ namespace OneRugbyNavi2;
 
 public sealed class TeamListPage : ContentPage
 {
-    private readonly TeamCatalogFetcher _catalogFetcher = new();
+    private readonly TeamCatalogFetcher _catalogFetcher = AppServices.GetRequiredService<TeamCatalogFetcher>();
     private readonly PlayerCatalogLoader _playerCatalogLoader = AppServices.GetRequiredService<PlayerCatalogLoader>();
 
     private readonly ObservableCollection<TeamGroup> _teamGroups = new();
@@ -73,14 +73,19 @@ public sealed class TeamListPage : ContentPage
             }
 
             var seasonLabel = SeasonCatalog.ToSeasonUiLabel(seasonYear.ToString());
-            var sourceLabel = catalog.UsedFallback ? "保存済み/内蔵カタログ" : "公式サイト";
+            var sourceLabel = catalog.UsedFallback
+                ? "保存済み/内蔵カタログ"
+                : catalog.Snapshot.Readiness == SyncReadiness.Ready ? "公式サイト" : "公式サイト（一部確認）";
             var linkStatus = displayTeams.All(team => team.CanOpenOfficialPage)
                 ? ""
                 : "（公式リンクはネット接続時に取得）";
             var teamCount = _teamGroups.Sum(group => group.Count);
+            var catalogStatus = catalog.StatusMessage ??
+                (catalog.Snapshot.Readiness == SyncReadiness.Partial ? "チーム一覧全体の確認ができていません。" : "");
             _status.Text = teamCount == 0
                 ? $"{seasonLabel}: 公式チーム情報を確認できません"
-                : $"{seasonLabel}: {sourceLabel}から{teamCount}チーム{linkStatus}";
+                : $"{seasonLabel}: {sourceLabel}から{teamCount}チーム{linkStatus}" +
+                  (string.IsNullOrWhiteSpace(catalogStatus) ? "" : $"\n{catalogStatus}");
         }
         catch (Exception ex)
         {

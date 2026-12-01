@@ -43,6 +43,38 @@ namespace OneRugbyNavi2.Core.Tests
             Assert.True(File.Exists(path));
         }
 
+        [Theory]
+        [InlineData("not-json", ScheduleCacheLoadStatus.CorruptData)]
+        [InlineData("{\"CacheVersion\":999,\"SeasonKey\":\"KEY\",\"SeasonLabel\":\"label\"}", ScheduleCacheLoadStatus.UnsupportedSchema)]
+        public async Task Legacy_cache_failures_are_classified_and_original_file_is_preserved(string json, ScheduleCacheLoadStatus expected)
+        {
+            var key = (3000 + Random.Shared.Next(1000)).ToString();
+            var path = ScheduleCacheStore.GetCachePath(key, key);
+            Directory.CreateDirectory(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+            await File.WriteAllTextAsync(path, json.Replace("KEY", key, StringComparison.Ordinal));
+
+            var loaded = await ScheduleCacheStore.LoadWithStatusAsync(key, key);
+
+            Assert.Equal(expected, loaded.Status);
+            Assert.Null(loaded.Data);
+            Assert.True(File.Exists(path));
+        }
+
+        [Fact]
+        public async Task Missing_cache_is_distinguished_from_valid_empty_data()
+        {
+            var missingKey = (3000 + Random.Shared.Next(1000)).ToString();
+            var missing = await ScheduleCacheStore.LoadWithStatusAsync(missingKey, missingKey);
+            Assert.Equal(ScheduleCacheLoadStatus.NotFound, missing.Status);
+
+            var validKey = (3000 + Random.Shared.Next(1000)).ToString();
+            await ScheduleCacheStore.SaveAsync(validKey, validKey, [], [], [], [], [], DateTimeOffset.UtcNow);
+            var valid = await ScheduleCacheStore.LoadWithStatusAsync(validKey, validKey);
+            Assert.Equal(ScheduleCacheLoadStatus.Available, valid.Status);
+            Assert.NotNull(valid.Data);
+            Assert.Empty(valid.Data.Div1);
+        }
+
         [Fact]
         public async Task Partial_cache_round_trips_and_full_refresh_clears_partial_flag()
         {
@@ -89,10 +121,14 @@ namespace OneRugbyNavi2.Core.Tests
 
     public sealed class LeagueOneDatabaseConcurrencyTests
     {
+        private static LeagueOneDatabase CreateDatabase()
+            => new(Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "OneRugbyNavi2"),
+                Microsoft.Maui.Storage.FileSystem.OpenAppPackageFileAsync);
+
         [Fact]
         public async Task Concurrent_initializations_do_not_collide_on_seed_file()
         {
-            var database = new LeagueOneDatabase();
+            var database = CreateDatabase();
             await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => database.InitializeAsync()));
             Assert.True(File.Exists(database.GetDatabasePath()));
         }
@@ -100,7 +136,7 @@ namespace OneRugbyNavi2.Core.Tests
         [Fact]
         public async Task Initialization_can_retry_after_package_read_failure()
         {
-            var database = new LeagueOneDatabase();
+            var database = CreateDatabase();
             Microsoft.Maui.Storage.FileSystem.FailNextPackageOpen = 1;
             await Assert.ThrowsAsync<IOException>(() => database.InitializeAsync());
             await database.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(10));
@@ -110,8 +146,8 @@ namespace OneRugbyNavi2.Core.Tests
         [Fact]
         public async Task Missing_cache_marker_replaces_an_incomplete_existing_asset()
         {
-            var database = new LeagueOneDatabase();
-            var cacheDirectory = Path.Combine(LeagueOneDatabase.AppDataRoot, "cache");
+            var database = CreateDatabase();
+            var cacheDirectory = Path.Combine(database.AppDataRoot, "cache");
             var assetPath = Path.Combine(cacheDirectory, "test-asset.bin");
             var markerPath = Path.Combine(cacheDirectory, ".cache_seed_version");
             Directory.CreateDirectory(cacheDirectory);
@@ -133,8 +169,8 @@ namespace OneRugbyNavi2.Core.Tests
         [Fact]
         public async Task Failed_forced_refresh_invalidates_marker_and_retries_assets()
         {
-            var database = new LeagueOneDatabase();
-            var cacheDirectory = Path.Combine(LeagueOneDatabase.AppDataRoot, "cache");
+            var database = CreateDatabase();
+            var cacheDirectory = Path.Combine(database.AppDataRoot, "cache");
             var assetPath = Path.Combine(cacheDirectory, "test-asset.bin");
             var markerPath = Path.Combine(cacheDirectory, ".cache_seed_version");
             Microsoft.Maui.Storage.FileSystem.ManifestContent = "cache/test-asset.bin\n";

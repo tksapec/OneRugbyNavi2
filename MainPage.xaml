@@ -95,10 +95,10 @@
             <Border x:Name="messagePanel" IsVisible="False" Stroke="{StaticResource AppInformationStroke}"
                     StrokeThickness="1" BackgroundColor="{StaticResource AppInformationBackground}" Padding="12">
                 <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" HeightRequest="34">
-                    <Label x:Name="messageLabel" LineBreakMode="TailTruncation" MaxLines="1"
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="44">
+                    <Label x:Name="messageLabel" LineBreakMode="WordWrap"
                            VerticalTextAlignment="Center" FontSize="12" TextColor="{StaticResource AppNavy}" />
-                    <Button Grid.Column="1" Text="詳細" FontSize="12" Padding="8,2" MinimumHeightRequest="32"
+                    <Button Grid.Column="1" Text="詳細" FontSize="12" Padding="8,2" MinimumHeightRequest="44"
                             BackgroundColor="Transparent" TextColor="{StaticResource Primary}"
                             Clicked="OnShowStatusClicked" SemanticProperties.Hint="更新状況の詳細を表示します" />
                 </Grid>

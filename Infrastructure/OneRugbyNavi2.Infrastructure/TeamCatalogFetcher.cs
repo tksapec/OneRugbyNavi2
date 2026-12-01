@@ -13,18 +13,21 @@ public sealed class TeamCatalogFetcher
             new Uri($"https://league-one.jp/team/?year={seasonStartYear}")
         ];
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
-    private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, SemaphoreSlim> FetchGates = new();
     private readonly HttpClient _httpClient;
     private readonly TimeSpan _requestTimeout;
+    private readonly string _cacheRoot;
 
-    public TeamCatalogFetcher() : this(Http, RequestTimeout) { }
+    public TeamCatalogFetcher(string cacheRoot)
+        : this(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, cacheRoot, RequestTimeout) { }
 
-    internal TeamCatalogFetcher(HttpClient httpClient, TimeSpan? requestTimeout = null)
+    public TeamCatalogFetcher(HttpClient httpClient, string cacheRoot, TimeSpan? requestTimeout = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        ArgumentException.ThrowIfNullOrWhiteSpace(cacheRoot);
+        _cacheRoot = Path.GetFullPath(cacheRoot);
         _requestTimeout = requestTimeout ?? RequestTimeout;
         if (_requestTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(requestTimeout));
     }
@@ -48,6 +51,7 @@ public sealed class TeamCatalogFetcher
         var cachePath = GetCachePath(seasonStartYear);
         var cached = await ReadCacheAsync(cachePath, cancellationToken);
         var now = DateTimeOffset.UtcNow;
+        var changedSetNeedsReview = false;
         if (IsUsableCache(cached, seasonStartYear) && now - cached!.UpdatedAt < CacheTtl)
         {
             return new TeamIndexFetchResult(cached.Snapshot, true, cached.UpdatedAt);
@@ -70,7 +74,18 @@ public sealed class TeamCatalogFetcher
 
                     var html = await response.Content.ReadAsStringAsync(requestToken);
                     var parsed = TeamIndexParser.Parse(html, seasonStartYear, teamIndexUri.AbsoluteUri);
-                    if (!IsCompleteCatalog(parsed, seasonStartYear) || !HasBaselineCoverage(parsed, cached, seasonStartYear)) continue;
+                    if (!IsCompleteCatalog(parsed, seasonStartYear)) continue;
+                    if (IsUsableCache(cached, seasonStartYear) && !HasSameTeamMembership(parsed, cached!.Snapshot))
+                    {
+                        changedSetNeedsReview = true;
+                        continue;
+                    }
+
+                    if (seasonStartYear != 2026 && !IsUsableCache(cached, seasonStartYear))
+                    {
+                        return new TeamIndexFetchResult(parsed with { Readiness = SyncReadiness.Partial }, false, now,
+                            "The season has no reviewed team manifest; the live list is shown as partial.");
+                    }
 
                     var snapshot = new CachedTeamIndex(CacheSchemaVersion, parsed, now);
                     try { await WriteCacheAsync(cachePath, snapshot, cancellationToken); }
@@ -99,7 +114,8 @@ public sealed class TeamCatalogFetcher
         {
             if (IsUsableCache(cached, seasonStartYear))
             {
-                return new TeamIndexFetchResult(cached!.Snapshot, true, cached.UpdatedAt);
+                return new TeamIndexFetchResult(cached!.Snapshot, true, cached.UpdatedAt,
+                    changedSetNeedsReview ? "The official team set changed; the last reviewed catalog is retained pending review." : null);
             }
 
             var fallback = BuildFallback(seasonStartYear);
@@ -110,16 +126,12 @@ public sealed class TeamCatalogFetcher
     private static bool IsUsableCache(CachedTeamIndex? cached, int seasonStartYear)
         => cached is { SchemaVersion: CacheSchemaVersion } && IsValidCachedCatalog(cached.Snapshot, seasonStartYear);
 
-    private static bool HasBaselineCoverage(TeamIndexResult current, CachedTeamIndex? cached, int seasonStartYear)
+    private static bool HasSameTeamMembership(TeamIndexResult current, TeamIndexResult cached)
     {
-        if (!IsUsableCache(cached, seasonStartYear)) return true;
-        return new[] { "DIV1", "DIV2", "DIV3" }.All(division =>
-        {
-            var previousCount = cached!.Snapshot.Teams.Count(team => team.DivisionCode == division);
-            var currentCount = current.Teams.Count(team => team.DivisionCode == division);
-            var minimumCount = Math.Max(1, (previousCount + 1) / 2);
-            return currentCount >= minimumCount;
-        });
+        var currentTeams = current.Teams.ToDictionary(team => team.LeagueOneTeamId, team => team.DivisionCode, StringComparer.Ordinal);
+        var cachedTeams = cached.Teams.ToDictionary(team => team.LeagueOneTeamId, team => team.DivisionCode, StringComparer.Ordinal);
+        return currentTeams.Count == cachedTeams.Count && currentTeams.All(pair =>
+            cachedTeams.TryGetValue(pair.Key, out var division) && string.Equals(pair.Value, division, StringComparison.Ordinal));
     }
 
     private static bool IsCompleteCatalog(TeamIndexResult result, int seasonStartYear)
@@ -189,8 +201,8 @@ public sealed class TeamCatalogFetcher
         return new TeamIndexResult(SyncReadiness.Partial, seasonStartYear, teams);
     }
 
-    private static string GetCachePath(int seasonStartYear)
-        => Path.Combine(FileSystem.AppDataDirectory, "OneRugbyNavi2", $"team-index-{seasonStartYear}.json");
+    private string GetCachePath(int seasonStartYear)
+        => Path.Combine(_cacheRoot, $"team-index-{seasonStartYear}.json");
 
     private static async Task<CachedTeamIndex?> ReadCacheAsync(string path, CancellationToken cancellationToken)
     {

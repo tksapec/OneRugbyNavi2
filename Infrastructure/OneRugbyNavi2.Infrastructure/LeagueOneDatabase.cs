@@ -7,6 +7,7 @@ public sealed class LeagueOneDatabase
 {
     private static readonly SemaphoreSlim InitializationGate = new(1, 1);
     private bool _initialized;
+    private readonly Func<string, Task<Stream>> _openPackageFileAsync;
     private long _initializedDatabaseLength;
     private DateTime _initializedDatabaseWriteTimeUtc;
     public const string DatabaseFileName = "leagueone.db";
@@ -14,10 +15,17 @@ public sealed class LeagueOneDatabase
     private const string CacheManifestFileName = "cache_manifest.txt";
     private const string CacheVersionFileName = ".cache_seed_version";
 
-    public static string AppDataRoot { get; } = Path.Combine(FileSystem.AppDataDirectory, "OneRugbyNavi2");
+    public string AppDataRoot { get; }
 
-    private static string DatabasePath => Path.Combine(AppDataRoot, DatabaseFileName);
-    private static string CacheRoot => Path.Combine(AppDataRoot, "cache");
+    private string DatabasePath => Path.Combine(AppDataRoot, DatabaseFileName);
+    private string CacheRoot => Path.Combine(AppDataRoot, "cache");
+
+    public LeagueOneDatabase(string appDataRoot, Func<string, Task<Stream>> openPackageFileAsync)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appDataRoot);
+        AppDataRoot = Path.GetFullPath(appDataRoot);
+        _openPackageFileAsync = openPackageFileAsync ?? throw new ArgumentNullException(nameof(openPackageFileAsync));
+    }
 
     public async Task InitializeAsync()
     {
@@ -191,12 +199,12 @@ public sealed class LeagueOneDatabase
             : value.Trim();
     }
 
-    private static SqliteConnection CreateConnection() => new($"Data Source={DatabasePath}");
+    private SqliteConnection CreateConnection() => new($"Data Source={DatabasePath}");
 
-    private static async Task CopyPackageFileAsync(string packagePath, string destinationPath)
+    private async Task CopyPackageFileAsync(string packagePath, string destinationPath)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
-        await using var source = await FileSystem.OpenAppPackageFileAsync(packagePath);
+        await using var source = await _openPackageFileAsync(packagePath);
         await using var destination = File.Create(destinationPath);
         await source.CopyToAsync(destination);
     }
@@ -265,7 +273,7 @@ public sealed class LeagueOneDatabase
             Setting("database_schema_version"));
     }
 
-    private static async Task EnsureCacheAsync(bool force)
+    private async Task EnsureCacheAsync(bool force)
     {
         var seedVersion = ReadDatabaseVersion(DatabasePath).ToString();
         var markerPath = Path.Combine(CacheRoot, CacheVersionFileName);
@@ -277,7 +285,7 @@ public sealed class LeagueOneDatabase
         // A missing marker makes an interrupted refresh retry every packaged asset.
         if (File.Exists(markerPath)) File.Delete(markerPath);
 
-        await using var manifestStream = await FileSystem.OpenAppPackageFileAsync(CacheManifestFileName);
+        await using var manifestStream = await _openPackageFileAsync(CacheManifestFileName);
         using var reader = new StreamReader(manifestStream);
         while (await reader.ReadLineAsync() is { } packagePath)
         {

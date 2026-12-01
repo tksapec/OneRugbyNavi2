@@ -4,4 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OneRugbyNavi2.Core.Tests" />
+    <InternalsVisibleTo Include="OneRugbyNavi2" />
+    <InternalsVisibleTo Include="OneRugbyNavi2.Infrastructure" />
+  </ItemGroup>
 </Project>

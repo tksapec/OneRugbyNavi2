@@ -62,17 +62,7 @@ internal static class AttendancePlanStore
             if (cache is not null)
             {
                 var all = cache.Div1.Concat(cache.Div2).Concat(cache.Div3).Concat(cache.Replacement).Concat(cache.Other);
-                var current = all.FirstOrDefault(item =>
-                {
-                    if (!string.Equals(item.SeasonKey, plan.SeasonKey, StringComparison.Ordinal) ||
-                        !string.Equals(item.CategoryCode, plan.CategoryCode, StringComparison.Ordinal)) return false;
-                    return !string.IsNullOrWhiteSpace(plan.OfficialMatchId)
-                        ? string.Equals(item.MatchId, plan.OfficialMatchId, StringComparison.Ordinal)
-                        : string.Equals(AttendancePlanIdentity.Create(item.SeasonKey, item.CategoryCode, item.MatchId,
-                            item.MatchCode, item.Date, item.Kickoff,
-                            SeasonCatalog.GetTeamDisplayName(item.Home, item.SeasonStartYear),
-                            SeasonCatalog.GetTeamDisplayName(item.Away, item.SeasonStartYear)), plan.PlanKey, StringComparison.Ordinal);
-                });
+                var current = FindUniqueScheduleMatch(plan, all);
                 if (current is not null)
                 {
                     var div1 = cache.Div1.Select(ScheduleViewModel.ToMatch).ToArray();
@@ -106,12 +96,8 @@ internal static class AttendancePlanStore
                 { continue; }
                 cacheBySeason[plan.SeasonKey] = cache;
             }
-            var current = cache is null ? null : cache.Div1.Concat(cache.Div2).Concat(cache.Div3).Concat(cache.Replacement).Concat(cache.Other)
-                .FirstOrDefault(item => !string.IsNullOrWhiteSpace(plan.OfficialMatchId)
-                    ? string.Equals(item.MatchId, plan.OfficialMatchId, StringComparison.Ordinal)
-                    : AttendancePlanIdentity.Create(item.SeasonKey, item.CategoryCode, item.MatchId, item.MatchCode,
-                        item.Date, item.Kickoff, SeasonCatalog.GetTeamDisplayName(item.Home, item.SeasonStartYear),
-                        SeasonCatalog.GetTeamDisplayName(item.Away, item.SeasonStartYear)) == plan.PlanKey);
+            var current = cache is null ? null : FindUniqueScheduleMatch(plan,
+                cache.Div1.Concat(cache.Div2).Concat(cache.Div3).Concat(cache.Replacement).Concat(cache.Other));
             if (current is null) continue;
             var refreshed = plan with
             {
@@ -136,5 +122,21 @@ internal static class AttendancePlanStore
             }
         }
         return await Repository.LoadAttendancePlansAsync(cancellationToken);
+    }
+
+    private static ScheduleFetcher.Item? FindUniqueScheduleMatch(AttendancePlan plan, IEnumerable<ScheduleFetcher.Item> matches)
+    {
+        var items = matches.ToArray();
+        var candidates = items.Select(item => new AttendancePlanFixtureCandidate(
+            item.SeasonKey,
+            item.CategoryCode,
+            item.MatchId,
+            item.MatchCode,
+            item.Date,
+            item.Kickoff,
+            SeasonCatalog.GetTeamDisplayName(item.Home, item.SeasonStartYear),
+            SeasonCatalog.GetTeamDisplayName(item.Away, item.SeasonStartYear))).ToArray();
+        var index = AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, candidates);
+        return index.HasValue ? items[index.Value] : null;
     }
 }
