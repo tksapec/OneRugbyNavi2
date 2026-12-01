@@ -118,7 +118,7 @@ public sealed class PlayerCatalogUpdateServiceTests
         {
             SchemaVersion = parsed.SchemaVersion,
             Season = parsed.Season,
-            CatalogRevision = "2026-11-23",
+            CatalogRevision = "2026-12-02",
             Players = parsed.Players.Skip(1).ToList()
         };
         var updatedJson = System.Text.Json.JsonSerializer.Serialize(updated);
@@ -130,11 +130,11 @@ public sealed class PlayerCatalogUpdateServiceTests
         var result = await CreateService(handler, cachePath).UpdateAsync(ManifestJson, bundled);
 
         Assert.True(result.Changed);
-        Assert.Equal("2026-11-23", result.Catalog.CatalogRevision);
+        Assert.Equal("2026-12-02", result.Catalog.CatalogRevision);
         Assert.True(result.Catalog.Players.Count < parsed.Players.Count);
         Assert.True(PlayerCatalogParser.TryParse(await File.ReadAllTextAsync(cachePath), out var saved, out var savedErrors),
             string.Join(Environment.NewLine, savedErrors));
-        Assert.Equal("2026-11-23", saved.CatalogRevision);
+        Assert.Equal("2026-12-02", saved.CatalogRevision);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class PlayerCatalogUpdateServiceTests
         {
             SchemaVersion = parsed.SchemaVersion,
             Season = parsed.Season,
-            CatalogRevision = "2026-11-23",
+            CatalogRevision = "2026-12-02",
             Players = parsed.Players.Where(player => player.CurrentTeamId != parsed.Players[0].CurrentTeamId).ToList()
         };
         var futurePartial = new PlayerCatalogDocument
@@ -366,6 +366,19 @@ public sealed class PlayerCatalogUpdateServiceTests
 public sealed class PlayerCatalogCacheTests
 {
     [Fact]
+    public async Task New_source_revision_replaces_equal_coverage_older_cache()
+    {
+        var bundled = await File.ReadAllTextAsync(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        var older = bundled.Replace("\"catalogRevision\": \"2026-12-01\"", "\"catalogRevision\": \"2026-11-22\"", StringComparison.Ordinal);
+        Assert.NotEqual(bundled, older);
+        using var temp = new PlayerCatalogUpdateServiceTests.TemporaryDirectory();
+        var cachePath = Path.Combine(temp.Path, "players.json");
+        await File.WriteAllTextAsync(cachePath, older);
+        var catalog = await PlayerCatalogCache.LoadCachedOrFallbackAsync(cachePath, _ => Task.FromResult(bundled));
+        Assert.Equal("2026-12-01", catalog.CatalogRevision);
+    }
+
+    [Fact]
     public async Task Load_prefers_newer_bundled_catalog_over_stale_cache()
     {
         var bundled = await File.ReadAllTextAsync(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
@@ -405,7 +418,7 @@ public sealed class PlayerCatalogCacheTests
 
         var catalog = await PlayerCatalogCache.LoadCachedOrFallbackAsync(cachePath, _ => Task.FromResult(bundled));
 
-        Assert.Equal("2026-11-22", catalog.CatalogRevision);
+        Assert.Equal("2026-12-01", catalog.CatalogRevision);
     }
 
     [Fact]
