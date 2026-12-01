@@ -18,14 +18,14 @@
 |---|---|---|
 | leagueone-124-13737 | ニュージーランドU20 | 未確認 |
 | leagueone-124-13738 | オーストラリア代表 35 | [Rugby Australia](https://www.rugby.com.au/players/hunter-paisami/2048) は代表選出を確認。35の時点・根拠は未確認。 |
-| leagueone-125-james.html | アイルランド、マオリ・オールブラックス | 未確認 |
+| leagueone-125-james.html | アイルランド、マオリ・オールブラックス | [Irish Rugby](https://www.irishrugby.ie/2017/03/06/leinster-complete-signing-of-maori-all-black-lowe) と [2026年代表メンバー](https://www.irishrugby.ie/2026/01/21/farrell-names-ireland-squad-for-2026-guinness-mens-six-nations) に記載。 |
 | leagueone-127-grant_williams | 南アフリカ 28 | 未確認 |
-| leagueone-127-george_bridge | ニュージーランド 19、U20 | 未確認 |
-| leagueone-128-malakye_enasio | オーストラリアU20 | 未確認 |
+| leagueone-127-george_bridge | ニュージーランド 19、U20 | [All Blacks](https://www.allblacks.com/news/george-bridge-signs-with-montpellier) は2022年時点19試合とU20を記載。 |
+| leagueone-128-malakye_enasio | オーストラリアU20 | [World Rugby U20](https://www.world.rugby/u20/en/teams/australia/squad) に選手名。 |
 | rugbydb-132-26533 | オーストラリアU20 | [NSW Waratahs](https://waratahs.rugby/players/jack-bowen/2165) は2023年U20を記載。 |
 | leagueone-127-dominic-ropeti | ニュージーランドU20 | 未確認 |
 
-確認日: 2026-12-01。確認済み2件も既存catalogのsourceフィールドへの追加可否と正確な経歴全体は未確認。他6件は一次資料を継続調査し、出典未確認項目は削除・保留を含めて人手レビューする。
+確認日: 2026-12-01。確認済み5件も既存catalogのsourceフィールドへの追加可否と正確な経歴全体は未確認。他3件は一次資料を継続調査し、出典未確認項目は削除・保留を含めて人手レビューする。
 
 ## 残作業
 
