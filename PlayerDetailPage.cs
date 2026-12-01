@@ -265,7 +265,7 @@ public sealed class PlayerDetailPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("出典", $"ページを開けませんでした。\n{ex.Message}", "閉じる");
+            await DisplayAlertAsync("出典", $"ページを開けませんでした。\n{ex.Message}", "閉じる");
         }
     }
 

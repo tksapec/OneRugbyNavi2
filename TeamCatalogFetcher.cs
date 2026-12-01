@@ -6,10 +6,12 @@ public sealed class TeamCatalogFetcher
 {
     private const int CacheSchemaVersion = 3;
 
-    private static Uri GetTeamIndexUri(int seasonStartYear)
-        => seasonStartYear == 2026
-            ? new Uri("https://league-one.jp/content/team/2026")
-            : new Uri($"https://league-one.jp/team/?year={seasonStartYear}");
+    internal static IReadOnlyList<Uri> GetTeamIndexUris(int seasonStartYear)
+        =>
+        [
+            new Uri($"https://league-one.jp/content/team/{seasonStartYear}"),
+            new Uri($"https://league-one.jp/team/?year={seasonStartYear}")
+        ];
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
     private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
@@ -44,7 +46,6 @@ public sealed class TeamCatalogFetcher
     private async Task<TeamIndexFetchResult> GetCoreAsync(int seasonStartYear, CancellationToken cancellationToken)
     {
         var cachePath = GetCachePath(seasonStartYear);
-        var teamIndexUri = GetTeamIndexUri(seasonStartYear);
         var cached = await ReadCacheAsync(cachePath, cancellationToken);
         var now = DateTimeOffset.UtcNow;
         if (IsUsableCache(cached, seasonStartYear) && now - cached!.UpdatedAt < CacheTtl)
@@ -57,36 +58,38 @@ public sealed class TeamCatalogFetcher
             using var requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             requestTimeout.CancelAfter(_requestTimeout);
             var requestToken = requestTimeout.Token;
-            using var response = await _httpClient.GetAsync(teamIndexUri, HttpCompletionOption.ResponseHeadersRead, requestToken);
-            response.EnsureSuccessStatusCode();
-            var mediaType = response.Content.Headers.ContentType?.MediaType;
-            if (mediaType is not null && !mediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase) &&
-                !mediaType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase))
+            foreach (var teamIndexUri in GetTeamIndexUris(seasonStartYear))
             {
-                throw new InvalidDataException($"Unexpected team-index content type: {mediaType}");
-            }
+                try
+                {
+                    using var response = await _httpClient.GetAsync(teamIndexUri, HttpCompletionOption.ResponseHeadersRead, requestToken);
+                    response.EnsureSuccessStatusCode();
+                    var mediaType = response.Content.Headers.ContentType?.MediaType;
+                    if (mediaType is not null && !mediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase) &&
+                        !mediaType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase)) continue;
 
-            var html = await response.Content.ReadAsStringAsync(requestToken);
-            var parsed = TeamIndexParser.Parse(html, seasonStartYear, teamIndexUri.AbsoluteUri);
-            if (!IsCompleteCatalog(parsed, seasonStartYear) || !HasBaselineCoverage(parsed, cached, seasonStartYear))
-            {
-                throw new InvalidDataException("The official team index did not provide a complete catalog for the requested season.");
-            }
+                    var html = await response.Content.ReadAsStringAsync(requestToken);
+                    var parsed = TeamIndexParser.Parse(html, seasonStartYear, teamIndexUri.AbsoluteUri);
+                    if (!IsCompleteCatalog(parsed, seasonStartYear) || !HasBaselineCoverage(parsed, cached, seasonStartYear)) continue;
 
-            var snapshot = new CachedTeamIndex(CacheSchemaVersion, parsed, now);
-            try
-            {
-                await WriteCacheAsync(cachePath, snapshot, cancellationToken);
+                    var snapshot = new CachedTeamIndex(CacheSchemaVersion, parsed, now);
+                    try { await WriteCacheAsync(cachePath, snapshot, cancellationToken); }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                    catch { /* A fresh official response is still usable when local storage fails. */ }
+                    return new TeamIndexFetchResult(parsed, false, now);
+                }
+                catch (OperationCanceledException) when (requestToken.IsCancellationRequested)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    break;
+                }
+                catch
+                {
+                    // Try the second official index route within the same overall deadline.
+                }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch
-            {
-                // A fresh official response is still usable when local storage fails.
-            }
-            return new TeamIndexFetchResult(parsed, false, now);
+            if (requestToken.IsCancellationRequested) cancellationToken.ThrowIfCancellationRequested();
+            throw new InvalidDataException("No complete official team index was found for the requested season.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

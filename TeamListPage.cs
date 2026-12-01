@@ -236,7 +236,7 @@ public sealed class TeamListPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("確認", $"クラブ公式ページを開けませんでした。\n{ex.Message}", "OK");
+            await DisplayAlertAsync("確認", $"クラブ公式ページを開けませんでした。\n{ex.Message}", "OK");
         }
     }
 

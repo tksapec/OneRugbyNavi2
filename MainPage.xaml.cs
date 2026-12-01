@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
@@ -372,27 +372,27 @@ namespace OneRugbyNavi2
             }
         }
 
-        private void OnDiv1Clicked(object sender, EventArgs e)
+        private void OnDiv1Clicked(object? sender, EventArgs e)
         {
             SelectCategory(ScheduleViewModel.CategoryDiv1);
         }
 
-        private void OnDiv2Clicked(object sender, EventArgs e)
+        private void OnDiv2Clicked(object? sender, EventArgs e)
         {
             SelectCategory(ScheduleViewModel.CategoryDiv2);
         }
 
-        private void OnDiv3Clicked(object sender, EventArgs e)
+        private void OnDiv3Clicked(object? sender, EventArgs e)
         {
             SelectCategory(ScheduleViewModel.CategoryDiv3);
         }
 
-        private void OnReplacementClicked(object sender, EventArgs e)
+        private void OnReplacementClicked(object? sender, EventArgs e)
         {
             SelectCategory(ScheduleViewModel.CategoryReplacement);
         }
 
-        private void OnOtherClicked(object sender, EventArgs e)
+        private void OnOtherClicked(object? sender, EventArgs e)
         {
             SelectCategory(ScheduleViewModel.CategoryOther);
         }
@@ -425,7 +425,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private async void OnDivisionTabsSwiped(object sender, SwipedEventArgs e)
+        private async void OnDivisionTabsSwiped(object? sender, SwipedEventArgs e)
         {
             if (e.Direction is not (SwipeDirection.Left or SwipeDirection.Right))
             {
@@ -621,7 +621,7 @@ namespace OneRugbyNavi2
             button.Opacity = active ? 1.0 : 0.85;
         }
 
-        private async void OnSeasonChanged(object sender, EventArgs e)
+        private async void OnSeasonChanged(object? sender, EventArgs e)
         {
             if (_suppressPickerEvents || seasonPicker.SelectedIndex < 0 || seasonPicker.SelectedIndex >= _seasonOptions.Count)
             {
@@ -742,7 +742,7 @@ namespace OneRugbyNavi2
             _suppressPickerEvents = false;
         }
 
-        private void OnTeamFilterChanged(object sender, EventArgs e)
+        private void OnTeamFilterChanged(object? sender, EventArgs e)
         {
             if (_suppressPickerEvents || teamPicker.SelectedIndex < 0)
             {
@@ -774,7 +774,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnVenueFilterChanged(object sender, EventArgs e)
+        private void OnVenueFilterChanged(object? sender, EventArgs e)
         {
             if (_suppressPickerEvents || venuePicker.SelectedIndex < 0)
             {
@@ -790,7 +790,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnPeriodFilterChanged(object sender, EventArgs e)
+        private void OnPeriodFilterChanged(object? sender, EventArgs e)
         {
             if (_suppressPickerEvents || periodPicker.SelectedIndex < 0)
             {
@@ -804,7 +804,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnClearFilters(object sender, EventArgs e)
+        private void OnClearFilters(object? sender, EventArgs e)
         {
             ExitFavoriteFilterMode();
             _vm.TeamFilter = null;
@@ -819,7 +819,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnAllMatchesClicked(object sender, EventArgs e)
+        private void OnAllMatchesClicked(object? sender, EventArgs e)
         {
             ExitFavoriteFilterMode();
             _vm.TeamFilter = null;
@@ -833,7 +833,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnFavoriteQuickFilterClicked(object sender, EventArgs e)
+        private void OnFavoriteQuickFilterClicked(object? sender, EventArgs e)
         {
             if (_favoriteTeams.Count == 0)
             {
@@ -871,7 +871,7 @@ namespace OneRugbyNavi2
             scopeFavoritesButton.IsEnabled = _favoriteTeams.Count > 0 || _isFavoriteFilterActive;
         }
 
-        private void OnNextMatchClicked(object sender, EventArgs e)
+        private void OnNextMatchClicked(object? sender, EventArgs e)
         {
             _vm.PeriodFilter = ScheduleViewModel.DateRangeFilter.Upcoming;
             _vm.ApplyFilters();
@@ -893,7 +893,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
         }
 
-        private void OnResultVisibilityClicked(object sender, EventArgs e)
+        private void OnResultVisibilityClicked(object? sender, EventArgs e)
         {
             if (sender is Microsoft.Maui.Controls.Button { BindingContext: MatchItem { HasResult: true } match })
             {
@@ -943,7 +943,7 @@ namespace OneRugbyNavi2
             }
         }
 
-        private void OnToggleFiltersClicked(object sender, EventArgs e)
+        private void OnToggleFiltersClicked(object? sender, EventArgs e)
         {
             _isFilterExpanded = !_isFilterExpanded;
             UpdateFilterPanelUi();
@@ -962,7 +962,7 @@ namespace OneRugbyNavi2
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u8A66\u5408\u8A73\u7D30\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u8A66\u5408\u8A73\u7D30\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -975,7 +975,7 @@ namespace OneRugbyNavi2
                 _vm.ItemsDiv3.ToArray()));
         }
 
-        private async void OnRefreshClicked(object sender, EventArgs e)
+        private async void OnRefreshClicked(object? sender, EventArgs e)
         {
             await RefreshDataAsync(showSuccessMessage: true);
         }
@@ -1002,7 +1002,7 @@ namespace OneRugbyNavi2
             if (_hasInitialized) await RefreshDataAsync(showSuccessMessage: true, chooseFavoriteDivision: true);
         }
 
-        private void OnFavoriteClicked(object sender, EventArgs e)
+        private void OnFavoriteClicked(object? sender, EventArgs e)
         {
             var team = _vm.TeamFilter;
             if (string.IsNullOrWhiteSpace(team))
@@ -1040,7 +1040,7 @@ namespace OneRugbyNavi2
             UpdateFilterSummaryUi();
             SetMessage(wasFavorite ? $"お気に入りから解除しました: {team}" : $"お気に入りに登録しました: {team}", true, autoHide: true);
         }
-        private async void OnShowStatusClicked(object sender, EventArgs e)
+        private async void OnShowStatusClicked(object? sender, EventArgs e)
             => await ShowStatusAsync();
 
         private async Task ShowStatusAsync()
@@ -1058,7 +1058,7 @@ namespace OneRugbyNavi2
                 $"その他: {_vm.GetCategoryItemCount(ScheduleViewModel.CategoryOther)}件\n\n" +
                 "取得元: JAPAN RUGBY LEAGUE ONE公式サイト\n" +
                 "使用ライブラリとライセンスの詳細は、配布物内のLICENSES.txtを参照してください。";
-            await DisplayAlert("更新状況", body, "OK");
+            await DisplayAlertAsync("更新状況", body, "OK");
         }
 
         private void SetLoading(bool isLoading)
@@ -1101,7 +1101,7 @@ namespace OneRugbyNavi2
             }
         }
 
-        private void OnDismissMessageClicked(object sender, EventArgs e)
+        private void OnDismissMessageClicked(object? sender, EventArgs e)
         {
             SetMessage("", false);
             UpdateEmptyState();
@@ -1301,7 +1301,7 @@ namespace OneRugbyNavi2
         {
             if (!TryCreateHttpUri(url, out var uri))
             {
-                await DisplayAlert("\u78BA\u8A8D", "\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002\u5B89\u5168\u306A http / https URL \u306E\u307F\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", "\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002\u5B89\u5168\u306A http / https URL \u306E\u307F\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "OK");
                 return;
             }
 
@@ -1313,7 +1313,7 @@ namespace OneRugbyNavi2
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u30EA\u30F3\u30AF\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u30EA\u30F3\u30AF\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -1340,10 +1340,10 @@ namespace OneRugbyNavi2
             {
                 if (_isRefreshing)
                 {
-                    await DisplayAlert("確認", "日程の更新が終わってからキャッシュを削除してください。", "OK");
+                    await DisplayAlertAsync("確認", "日程の更新が終わってからキャッシュを削除してください。", "OK");
                     return;
                 }
-                var confirmed = await DisplayAlert(
+                var confirmed = await DisplayAlertAsync(
                     "\u78BA\u8A8D",
                     "\u4FDD\u5B58\u6E08\u307F\u306E\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3057\u307E\u3059\u3002\u3088\u308D\u3057\u3044\u3067\u3059\u304B\uFF1F",
                     "\u524A\u9664",
@@ -1355,23 +1355,23 @@ namespace OneRugbyNavi2
 
                 if (_isRefreshing)
                 {
-                    await DisplayAlert("確認", "日程の更新が終わってからキャッシュを削除してください。", "OK");
+                    await DisplayAlertAsync("確認", "日程の更新が終わってからキャッシュを削除してください。", "OK");
                     return;
                 }
 
                 if (!await ScheduleCacheStore.DeleteAsync())
                 {
-                    await DisplayAlert("\u78BA\u8A8D", "\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002", "OK");
+                    await DisplayAlertAsync("\u78BA\u8A8D", "\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002", "OK");
                     return;
                 }
 
                 _isShowingCache = false;
                 cachePanel.IsVisible = false;
-                await DisplayAlert("\u5B8C\u4E86", "\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3057\u307E\u3057\u305F\u3002", "OK");
+                await DisplayAlertAsync("\u5B8C\u4E86", "\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3057\u307E\u3057\u305F\u3002", "OK");
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u30AD\u30E3\u30C3\u30B7\u30E5\u3092\u524A\u9664\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 

@@ -113,7 +113,7 @@ namespace OneRugbyNavi2
             }
 
             var name = teamName.Trim();
-            if (seasonStartYear >= 2026)
+            if (seasonStartYear == 2026)
             {
                 var canonicalName = GetCurrentLogoName(name);
                 if (CurrentLeagueOneTeamIds.TryGetValue(canonicalName, out var teamId))
@@ -130,7 +130,7 @@ namespace OneRugbyNavi2
         {
             if (string.IsNullOrWhiteSpace(teamName)) return null;
             var name = teamName.Trim();
-            if (seasonStartYear >= 2026)
+            if (seasonStartYear == 2026)
             {
                 name = GetCurrentLogoName(name);
                 if (CurrentSeasonLogos.TryGetValue(name, out var currentSeasonLogo)) return currentSeasonLogo;

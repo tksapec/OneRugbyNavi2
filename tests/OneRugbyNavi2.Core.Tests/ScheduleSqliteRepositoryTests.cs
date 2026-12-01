@@ -136,7 +136,7 @@ public sealed class ScheduleSqliteRepositoryTests
         query.CommandText = "SELECT match_id FROM schedule_fixtures WHERE season_key='2026';";
         Assert.Equal("kept", query.ExecuteScalar());
         query.CommandText = "PRAGMA user_version;";
-        Assert.Equal(3L, query.ExecuteScalar());
+        Assert.Equal(4L, query.ExecuteScalar());
     }
 
     [Fact]
@@ -157,7 +157,8 @@ public sealed class ScheduleSqliteRepositoryTests
     {
         var repository = CreateRepository();
         await repository.CommitFetchAsync("2026", "Season", [Write("D1", [Match("x")])], DateTimeOffset.UtcNow);
-        var plan = Plan("official:official-1", officialId: "official-1");
+        var key = AttendancePlanIdentity.Create("2026", "D1", "official-1", "M-1", "12月2日", "14:00", "A", "B");
+        var plan = Plan(key, officialId: "official-1");
         await repository.SaveAttendancePlanAsync(plan);
         await repository.DeleteAllAsync();
         Assert.Null(await repository.LoadSeasonAsync("2026"));
@@ -169,9 +170,13 @@ public sealed class ScheduleSqliteRepositoryTests
     public async Task Attendance_plan_preserves_private_details_when_schedule_changes_and_can_be_removed()
     {
         var repository = CreateRepository();
-        var created = Plan("official:official-1", officialId: "official-1");
+        var created = Plan(AttendancePlanIdentity.Create("2026", "D1", "official-1", "M-1", "12月2日", "14:00", "A", "B"), officialId: "official-1");
         await repository.SaveAttendancePlanAsync(created);
-        await repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "バックスタンド", "家族と観戦", true, true, created.UpdatedAtUtc.AddMinutes(1));
+        await Task.WhenAll(
+            repository.UpdateAttendancePlanSeatAsync(created.PlanKey, "バックスタンド", created.UpdatedAtUtc.AddMinutes(1)),
+            repository.UpdateAttendancePlanNoteAsync(created.PlanKey, "家族と観戦", created.UpdatedAtUtc.AddMinutes(1)),
+            repository.UpdateAttendancePlanAttendedAsync(created.PlanKey, true, created.UpdatedAtUtc.AddMinutes(1)),
+            repository.UpdateAttendancePlanSeasonTicketAsync(created.PlanKey, true, created.UpdatedAtUtc.AddMinutes(1)));
         await repository.SaveAttendancePlanAsync(created with { MatchDate = "12月10日", Kickoff = "15:00" });
 
         var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
@@ -198,9 +203,60 @@ public sealed class ScheduleSqliteRepositoryTests
 
         var plans = await repository.LoadAttendancePlansAsync();
         Assert.Equal(3, plans.Count);
-        Assert.Contains(plans, row => row.PlanKey == "id:id-a");
-        Assert.Contains(plans, row => row.PlanKey == "id:id-b");
-        Assert.Equal("code:M-2", provisionalKey);
+        Assert.Contains(plans, row => row.PlanKey == "id:2026:D1:id-a");
+        Assert.Contains(plans, row => row.PlanKey == "id:2026:D1:id-b");
+        Assert.Equal("code:2026:D1:M-2", provisionalKey);
+    }
+
+    [Fact]
+    public async Task V3_attendance_key_migration_preserves_private_details_and_scopes_identity()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "OneRugbyNavi2-schedule-tests", Guid.NewGuid().ToString("N"), "schedule.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE attendance_plans(plan_key TEXT NOT NULL PRIMARY KEY,season_key TEXT NOT NULL,season_label TEXT NOT NULL,category TEXT NOT NULL,official_match_id TEXT NOT NULL,match_code TEXT NOT NULL,home_team TEXT NOT NULL,away_team TEXT NOT NULL,match_date TEXT NOT NULL,kickoff TEXT NOT NULL,venue TEXT NOT NULL,match_status TEXT NOT NULL,previous_match_date TEXT,previous_kickoff TEXT,previous_home_team TEXT,previous_away_team TEXT,previous_venue TEXT,seat TEXT,note TEXT,attended INTEGER NOT NULL,season_ticket_used INTEGER NOT NULL,added_at_utc TEXT NOT NULL,updated_at_utc TEXT NOT NULL,schedule_changed_at_utc TEXT);
+                INSERT INTO attendance_plans VALUES('id:shared','2026','2026-27','D1','shared','M-1','A','B','12月2日','14:00','会場','','12月1日','13:00','A','B','旧会場','バックスタンド','自分用メモ',0,1,'2026-12-01T00:00:00.0000000+00:00','2026-12-01T00:00:00.0000000+00:00',NULL);
+                PRAGMA user_version=3;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var repository = new ScheduleSqliteRepository(path);
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("id:2026:D1:shared", saved.PlanKey);
+        Assert.Equal("バックスタンド", saved.Seat);
+        Assert.Equal("自分用メモ", saved.Note);
+        Assert.Equal("12月1日", saved.PreviousMatchDate);
+        Assert.True(saved.SeasonTicketUsed);
+        using var verify = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = path }.ToString());
+        verify.Open();
+        using var query = verify.CreateCommand();
+        query.CommandText = "PRAGMA user_version;";
+        Assert.Equal(4L, query.ExecuteScalar());
+    }
+
+    [Fact]
+    public async Task Schedule_refresh_never_recreates_deleted_plan_or_overwrites_concurrent_user_fields()
+    {
+        var repository = CreateRepository();
+        var created = Plan(AttendancePlanIdentity.Create("2026", "D1", "id-1", "M-1", "12月2日", "14:00", "A", "B"), officialId: "id-1");
+        await repository.SaveAttendancePlanAsync(created);
+        await repository.DeleteAttendancePlanAsync(created.PlanKey);
+        Assert.False(await repository.RefreshAttendancePlanAsync(created.PlanKey, created.UpdatedAtUtc,
+            created with { MatchDate = "12月10日" }));
+        Assert.Empty(await repository.LoadAttendancePlansAsync());
+
+        await repository.SaveAttendancePlanAsync(created);
+        await repository.UpdateAttendancePlanNoteAsync(created.PlanKey, "最新メモ", created.UpdatedAtUtc.AddMinutes(1));
+        Assert.False(await repository.RefreshAttendancePlanAsync(created.PlanKey, created.UpdatedAtUtc,
+            created with { MatchDate = "12月10日" }));
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("12月2日", saved.MatchDate);
+        Assert.Equal("最新メモ", saved.Note);
     }
 
     [Theory]

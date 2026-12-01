@@ -45,8 +45,8 @@ if [ ! -x "$ANDROID_HOME/cmdline-tools/19.0/bin/sdkmanager" ]; then
   [ ! -e "$ANDROID_HOME/cmdline-tools/19.0" ] || { echo 'Existing incomplete Android tools; resolve manually.' >&2; exit 1; }
   mv "$staging/cmdline-tools" "$ANDROID_HOME/cmdline-tools/19.0"; rmdir "$staging"
 fi
-cd "$repo"
-[ "$(dotnet --version)" = 9.0.318 ] || { echo "Selected .NET SDK must be 9.0.318; check global.json and SDK selection." >&2; exit 1; }
+cd "$CLOUD_TOOLING_ROOT"
+[ "$(dotnet --version)" = 9.0.318 ] || { echo "Selected .NET SDK must be 9.0.318; check the selected DOTNET_ROOT." >&2; exit 1; }
 if ! dotnet workload list | grep -q '^maui-android[[:space:]]'; then
   cache="$CLOUD_TOOLING_ROOT/workload-cache"; mkdir -p "$cache"
   dotnet workload install maui-android --skip-manifest-update --download-to-cache "$cache" --disable-parallel
@@ -69,4 +69,4 @@ if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID
   echo 'Android SDK packages missing. Review and accept licenses with sdkmanager --licenses first.' >&2
   sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 fi
-"$repo/tools/cloud/doctor.sh"
+bash "$repo/tools/cloud/doctor.sh"

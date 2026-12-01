@@ -190,16 +190,17 @@ namespace OneRugbyNavi2
             var tableDiv3 = tableResults.First(result => result.Division == "D3");
 
             string? dataConsistencyWarning = null;
-            if (selected.SeasonKey == "2026")
+            if (int.TryParse(selected.SeasonKey, out var selectedSeasonYear))
             {
                 try
                 {
-                    var catalogHtml = await Http.GetStringAsync("https://league-one.jp/team/", cancellationToken);
-                    var currentCatalog = TeamIndexParser.Parse(catalogHtml, 2026, "https://league-one.jp/team/");
+                    var catalogUrl = $"https://league-one.jp/team/?year={Uri.EscapeDataString(selected.SeasonKey)}";
+                    var catalogHtml = await Http.GetStringAsync(catalogUrl, cancellationToken);
+                    var currentCatalog = TeamIndexParser.Parse(catalogHtml, selectedSeasonYear, catalogUrl);
                     if (currentCatalog.Readiness == SyncReadiness.Ready)
                     {
                         dataConsistencyWarning = BuildDivisionConsistencyWarning(
-                            tableDiv1.Items, tableDiv2.Items, tableDiv3.Items, currentCatalog.Teams);
+                            tableDiv1.Items, tableDiv2.Items, tableDiv3.Items, currentCatalog.Teams, selectedSeasonYear);
                     }
                 }
                 catch
@@ -248,16 +249,17 @@ namespace OneRugbyNavi2
             IReadOnlyCollection<Item> div1,
             IReadOnlyCollection<Item> div2,
             IReadOnlyCollection<Item> div3,
-            IReadOnlyCollection<TeamIndexEntry> currentTeams)
+            IReadOnlyCollection<TeamIndexEntry> currentTeams,
+            int seasonStartYear = 2026)
         {
             var scheduleDivisionByTeam = div1.SelectMany(item => new[] { (item.Home, Division: "DIV1"), (item.Away, Division: "DIV1") })
                 .Concat(div2.SelectMany(item => new[] { (item.Home, Division: "DIV2"), (item.Away, Division: "DIV2") }))
                 .Concat(div3.SelectMany(item => new[] { (item.Home, Division: "DIV3"), (item.Away, Division: "DIV3") }))
-                .GroupBy(entry => SeasonCatalog.NormalizeTeamName(entry.Item1, 2026), StringComparer.Ordinal)
+                .GroupBy(entry => SeasonCatalog.NormalizeTeamName(entry.Item1, seasonStartYear), StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.Select(entry => entry.Division).Distinct().ToArray(), StringComparer.Ordinal);
 
             var conflicts = currentTeams
-                .Where(team => scheduleDivisionByTeam.TryGetValue(SeasonCatalog.NormalizeTeamName(team.TeamName, 2026), out var scheduleDivisions) &&
+                .Where(team => scheduleDivisionByTeam.TryGetValue(SeasonCatalog.NormalizeTeamName(team.TeamName, seasonStartYear), out var scheduleDivisions) &&
                                scheduleDivisions.Any(division => !string.Equals(division, team.DivisionCode, StringComparison.Ordinal)))
                 .Select(team => team.TeamName)
                 .ToList();

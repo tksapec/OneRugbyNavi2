@@ -19,6 +19,14 @@ public sealed class SeasonAndCatalogParserTests
             SeasonCatalog.ScheduleTableUrl("2026", division));
     }
 
+    [Fact]
+    public void Schedule_and_team_catalog_routes_follow_the_requested_season_without_current_roster_counts()
+    {
+        Assert.Equal("https://league-one.jp/content/schedule_table/2027/div1", SeasonCatalog.ScheduleTableUrl("2027", "D1"));
+        Assert.Equal(new Uri("https://league-one.jp/content/team/2027"), TeamCatalogFetcher.GetTeamIndexUris(2027)[0]);
+        Assert.Equal(new Uri("https://league-one.jp/team/?year=2027"), TeamCatalogFetcher.GetTeamIndexUris(2027)[1]);
+    }
+
     [Theory]
     [InlineData("<h2>2026-27シーズン</h2>", 2026)]
     [InlineData("<h2>2025-26シーズン</h2>", 2025)]

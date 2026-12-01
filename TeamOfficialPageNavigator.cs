@@ -15,7 +15,7 @@ public static class TeamOfficialPageNavigator
             if (!TeamOfficialPageLink.TryFindTeamUrl(catalog.Snapshot.Teams, teamName, seasonYear, out var teamUrl) ||
                 !TeamOfficialPageLink.TryCreateUri(teamUrl, out var uri))
             {
-                await page.DisplayAlert("確認", "チーム公式ページのURLを確認できません。", "OK");
+                await page.DisplayAlertAsync("確認", "チーム公式ページのURLを確認できません。", "OK");
                 return;
             }
 
@@ -23,7 +23,7 @@ public static class TeamOfficialPageNavigator
         }
         catch (Exception ex)
         {
-            await page.DisplayAlert("確認", $"チーム公式ページを開けませんでした。\n{ex.Message}", "OK");
+            await page.DisplayAlertAsync("確認", $"チーム公式ページを開けませんでした。\n{ex.Message}", "OK");
         }
     }
 }

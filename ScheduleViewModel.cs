@@ -265,7 +265,7 @@ namespace OneRugbyNavi2
             }
         }
 
-        private static MatchItem ToMatch(ScheduleFetcher.Item item)
+        internal static MatchItem ToMatch(ScheduleFetcher.Item item)
         {
             var categorySource = !string.IsNullOrWhiteSpace(item.CategoryCode)
                 ? item.CategoryCode

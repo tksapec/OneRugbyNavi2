@@ -126,7 +126,7 @@ public static class SeasonCatalog
         => teamName?.Trim() ?? "";
 
     internal static string GetTeamDisplayName(string? teamName, int seasonStartYear)
-        => seasonStartYear >= 2026 ? GetCurrentTeamDisplayName(teamName) : NormalizeTeamName(teamName, seasonStartYear);
+        => seasonStartYear == 2026 ? GetCurrentTeamDisplayName(teamName) : NormalizeTeamName(teamName, seasonStartYear);
 
     internal static string GetCurrentTeamDisplayName(string? teamName)
     {

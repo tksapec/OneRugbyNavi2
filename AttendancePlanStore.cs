@@ -46,8 +46,47 @@ internal static class AttendancePlanStore
         if (plan.Attended) return "観戦済み";
         if (!ScheduleSemantics.TryGetMatchStart(int.TryParse(plan.SeasonKey, out var year) ? year : 0,
                 plan.MatchDate, plan.Kickoff, out _)) return "日時未定";
+        if (ScheduleSemantics.TryGetMatchStart(int.TryParse(plan.SeasonKey, out year) ? year : 0,
+                plan.MatchDate, plan.Kickoff, out var start) && start < ScheduleSemantics.ToJapanWallTime(DateTimeOffset.UtcNow)) return "未観戦・過去";
         if (plan.ScheduleChangedAtUtc.HasValue) return "日程変更";
         return "予定";
+    }
+
+    public static async Task<(MatchDetailPage Page, bool MatchedSavedSchedule)> CreateMatchDetailPageAsync(
+        AttendancePlan plan, CancellationToken cancellationToken = default)
+    {
+        var fallback = ToMatch(plan);
+        try
+        {
+            var cache = await ScheduleCacheStore.LoadAsync(plan.SeasonKey, plan.SeasonLabel);
+            if (cache is not null)
+            {
+                var all = cache.Div1.Concat(cache.Div2).Concat(cache.Div3).Concat(cache.Replacement).Concat(cache.Other);
+                var current = all.FirstOrDefault(item =>
+                {
+                    if (!string.Equals(item.SeasonKey, plan.SeasonKey, StringComparison.Ordinal) ||
+                        !string.Equals(item.CategoryCode, plan.CategoryCode, StringComparison.Ordinal)) return false;
+                    return !string.IsNullOrWhiteSpace(plan.OfficialMatchId)
+                        ? string.Equals(item.MatchId, plan.OfficialMatchId, StringComparison.Ordinal)
+                        : string.Equals(AttendancePlanIdentity.Create(item.SeasonKey, item.CategoryCode, item.MatchId,
+                            item.MatchCode, item.Date, item.Kickoff,
+                            SeasonCatalog.GetTeamDisplayName(item.Home, item.SeasonStartYear),
+                            SeasonCatalog.GetTeamDisplayName(item.Away, item.SeasonStartYear)), plan.PlanKey, StringComparison.Ordinal);
+                });
+                if (current is not null)
+                {
+                    var div1 = cache.Div1.Select(ScheduleViewModel.ToMatch).ToArray();
+                    var div2 = cache.Div2.Select(ScheduleViewModel.ToMatch).ToArray();
+                    var div3 = cache.Div3.Select(ScheduleViewModel.ToMatch).ToArray();
+                    return (new MatchDetailPage(ScheduleViewModel.ToMatch(current), div1, div2, div3), true);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+        return (new MatchDetailPage(fallback, [], [], []), false);
     }
 
     public static async Task<IReadOnlyList<AttendancePlan>> LoadAndRefreshAsync(CancellationToken cancellationToken = default)
@@ -55,7 +94,6 @@ internal static class AttendancePlanStore
         var plans = await Repository.LoadAttendancePlansAsync(cancellationToken);
         if (plans.Count == 0) return plans;
 
-        var updated = new List<AttendancePlan>(plans.Count);
         var cacheBySeason = new Dictionary<string, ScheduleCacheData?>(StringComparer.Ordinal);
         foreach (var plan in plans)
         {
@@ -65,7 +103,7 @@ internal static class AttendancePlanStore
             {
                 try { cache = await ScheduleCacheStore.LoadAsync(plan.SeasonKey, plan.SeasonLabel); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException)
-                { updated.Add(plan); continue; }
+                { continue; }
                 cacheBySeason[plan.SeasonKey] = cache;
             }
             var current = cache is null ? null : cache.Div1.Concat(cache.Div2).Concat(cache.Div3).Concat(cache.Replacement).Concat(cache.Other)
@@ -74,7 +112,7 @@ internal static class AttendancePlanStore
                     : AttendancePlanIdentity.Create(item.SeasonKey, item.CategoryCode, item.MatchId, item.MatchCode,
                         item.Date, item.Kickoff, SeasonCatalog.GetTeamDisplayName(item.Home, item.SeasonStartYear),
                         SeasonCatalog.GetTeamDisplayName(item.Away, item.SeasonStartYear)) == plan.PlanKey);
-            if (current is null) { updated.Add(plan); continue; }
+            if (current is null) continue;
             var refreshed = plan with
             {
                 SeasonLabel = current.SeasonLabel,
@@ -94,10 +132,9 @@ internal static class AttendancePlanStore
                 refreshed.MatchStatus != plan.MatchStatus)
             {
                 refreshed = refreshed with { UpdatedAtUtc = DateTimeOffset.UtcNow };
-                updated.Add(await Repository.SaveAttendancePlanAsync(refreshed, cancellationToken));
+                await Repository.RefreshAttendancePlanAsync(plan.PlanKey, plan.UpdatedAtUtc, refreshed, cancellationToken);
             }
-            else updated.Add(plan);
         }
-        return updated;
+        return await Repository.LoadAttendancePlansAsync(cancellationToken);
     }
 }

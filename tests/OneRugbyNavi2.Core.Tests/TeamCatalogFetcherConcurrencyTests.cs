@@ -95,6 +95,20 @@ public sealed class TeamCatalogFetcherConcurrencyTests
     }
 
     [Fact]
+    public async Task Next_season_catalog_accepts_reorganized_division_counts()
+    {
+        const string html = "<html><body><h2>2027-28シーズン</h2><section id='division-1'><h2>DIVISION 1</h2><a href='/team/501'><span class='name'>Club A</span></a></section><section id='division-2'><h2>DIVISION 2</h2><a href='/team/502'><span class='name'>Club B</span></a></section><section id='division-3'><h2>DIVISION 3</h2><a href='/team/503'><span class='name'>Club C</span></a></section></body></html>";
+        using var client = new HttpClient(new CatalogHandler(html));
+
+        var result = await new TeamCatalogFetcher(client).GetAsync(2027);
+
+        Assert.False(result.UsedFallback);
+        Assert.Equal(2027, result.Snapshot.DetectedSeasonStartYear);
+        Assert.Equal(new[] { "DIV1", "DIV2", "DIV3" }, result.Snapshot.Teams.Select(team => team.DivisionCode));
+        Assert.Equal(new[] { "501", "502", "503" }, result.Snapshot.Teams.Select(team => team.LeagueOneTeamId));
+    }
+
+    [Fact]
     public async Task Catalog_missing_a_division_is_rejected_for_any_season()
     {
         using var client = new HttpClient(new CatalogHandler(

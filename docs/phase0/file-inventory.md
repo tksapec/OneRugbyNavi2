@@ -274,3 +274,22 @@
 | `LeagueOneDatabase.cs` | Repeated seed init avoided when DB file stamp unchanged; mutation/retry test passes |
 | `tests/OneRugbyNavi2.Core.Tests/{ScheduleSqliteRepositoryTests,ImageBoundsValidatorTests,MatchScoreDisplayTests,OfficialRankingUrlTests}.cs` | Added migration/preservation/ID/privacy/dimension/URL tests; complete C# suite passed |
 | `docs/phase0/batch-05.md`, `docs/phase0/progress.md`, `OneRugbyNavi2_SPECIFICATION_UPDATED.md` | Phase result and R01-R26 status recorded; specification history distinguished from current implementation |
+
+
+## Batch 06 差分確認 (2026-12-01)
+
+以下の変更ファイルは今回の目的に関係する差分と周辺実装を確認した。これはリポジトリ全ファイルの網羅レビューを意味しない。未変更の未確認ファイルは前回の状態を維持する。
+
+| ファイル/領域 | 状況 |
+|---|---|
+| `OneRugbyNavi2.csproj`, Core/Infrastructure/test csproj, `global.json` | 確認済み: MAUI/.NET 11、Android API24、package/workload整合 |
+| `tools/cloud/{setup,env,doctor}-maui11.sh`, `tools/cloud/{setup,doctor}.sh`, `tools/cloud/README.md` | 確認済み: side-by-side setup、固定SDK/workload、proxy TLS、実行条件 |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs`, `AttendancePlan.cs`, `AttendancePlanStore.cs`, `AttendancePlanPage.cs` | 確認済み: schema migration、試合キー、field更新、同期競合、オフライン詳細 |
+| Android manifest, backup/data extraction XML, MainActivity | 確認済み: backup除外、API35 status bar条件 |
+| `TeamCatalogFetcher.cs`, `SeasonCatalog.cs`, `TeamLogoResolver.cs`, `ScheduleFetcher.cs` | 確認済み: season routing・2026固定値適用範囲 |
+| 変更した C# tests | 確認済み: migration/refresh/concurrency/next-seasonの回帰ケース |
+| `LICENSES.txt` | 部分確認: 直接SQLite関連表示を更新。全依存の法務棚卸しは未実施 |
+| `MainPage.xaml(.cs)`, `MatchDetailPage.cs`, `PageStyles.cs`, `PlayerDetailPage.cs`, `TeamListPage.cs`, `TeamOfficialPageNavigator.cs`, `Resources/Styles/Styles.xaml` | 差分確認済み: obsolete API/style/nullable警告。全画面UI/アクセシビリティは未確認 |
+| `docs/phase0/batch-06.md` | 確認済み: このバッチの変更と未確認を記録 |
+
+今回も全ファイルの網羅レビューは未完了。変更差分以外の画像、プラットフォーム固有ファイル、旧仕様全体については実機/全画面確認を含まない。

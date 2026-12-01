@@ -1,45 +1,56 @@
-# Cloud 開発環境 (.NET 9 ベースライン)
+# Cloud 開発環境
 
-対象: Linux x86_64。セットアップは既存ツールを優先し、不足時に.NET SDK 9.0.318、Microsoft JDK 17.0.20.1、Android command-line tools 19.0、MAUI Android workload、Android API 35 / Build Tools 35.0.0 / platform-toolsを導入する。SDK等の取得元はMicrosoft、Google、NuGet。SDK、JDK、Android CLIのアーカイブを固定ハッシュで検証し、workloadパッケージは署名検証する。Android SDKパッケージの更新可能なリビジョンまでは固定していない。取得元の変更・廃止、証明書・ネットワーク、OSの前提により失敗する場合がある。
+## .NET MAUI 11 (Android)
 
-前提: bash、curl、Python 3 (hashlib.file_digest対応)、tar、unzip、dpkg-deb、書き込み可能な十分なディスク、各取得元へのHTTPS接続。Linux x86_64以外では動作しない。sudoは使用しない。通常はリポジトリ外の `/workspace/tooling` に配置し、バイナリやキャッシュをGitに含めない。
+Androidアプリの現行ターゲットは .NET SDK `11.0.100` / MAUI Android workload `11.0.0`（workload set `11.0.100.1`）です。Android SDK API 37.0、Build Tools 37.0.0、JDK 17を使用します。アプリの最低対応OSはAndroid 7.0 / API 24です。`global.json` がSDKを固定します。
+
+SDK、JDK、Android SDK、NuGetキャッシュはGit管理外の `$CLOUD_TOOLING_ROOT`（既定 `/workspace/tooling`）へ置きます。セットアップはLinux x86_64、bash、curl、Python 3、tar、unzip、dpkg-deb、HTTPS接続、十分なディスク容量を前提とし、sudoやライセンスの自動承諾は行いません。
 
 ```bash
-# リポジトリルートから。既定の /workspace/tooling を使う場合はexport不要。
+# リポジトリルートから実行
 export CLOUD_TOOLING_ROOT=/workspace/tooling
-bash tools/cloud/setup.sh
-source tools/cloud/env.sh
-bash tools/cloud/doctor.sh
+bash tools/cloud/setup-maui11.sh
+source tools/cloud/env-maui11.sh
+bash tools/cloud/doctor-maui11.sh
 ```
 
-Android SDKのライセンスが未承諾の場合は、表示される条件を確認してから `source tools/cloud/env.sh; sdkmanager --sdk_root="$ANDROID_HOME" --licenses` を実行し、再度setupを実行する。setup自体はライセンスを自動承諾しない。対話不可の環境では事前に組織の適切な手続きで承諾する必要がある。SDK managerが利用できない場合は最初にsetupを実行し、生成後にライセンスを確認する。
-
-別の場所を使うには、**新しいシェルで** `CLOUD_TOOLING_ROOT` を変更してからsetupとsourceを実行する。環境にDOTNET_ROOT、JAVA_HOME、ANDROID_HOME等が既に設定されている場合はそれらが優先される。別構成にする際は意図しない既存値を解除する。独自のJAVA_HOMEを指定した場合は、その場所に利用可能なJDKを事前に用意する。既存のアーカイブとチェックサムが異なる、または既存の.NET/JDKディレクトリが不完全な場合は上書きせず失敗するため、内容を確認して利用者が対処する。問題のある既存ファイルを自動削除しない。
+Android SDKライセンスを受諾していない場合は、ライセンス文面を確認したうえで対話的に受諾してください。
 
 ```bash
-source tools/cloud/env.sh
-dotnet restore OneRugbyNavi2.csproj
-dotnet test tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj
+sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+bash tools/cloud/setup-maui11.sh
+```
+
+プロキシ環境でAndroid SDK ManagerのJava TLS接続に失敗する場合、スクリプトは環境が提供する `HTTPS_PROXY`/`HTTP_PROXY` と `CODEX_PROXY_CERT` を利用します。証明書検証は有効のままです。証明書ファイルや認証情報をリポジトリへ置かないでください。独自JDK/SDK配置を使う場合は `CLOUD_TOOLING_ROOT` と環境変数を意図的に指定し、doctorの結果を確認してください。
+
+```bash
+source tools/cloud/env-maui11.sh
+dotnet restore OneRugbyNavi2.sln
+dotnet restore tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj
+dotnet test tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj --no-restore
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tools/validate_player_data_v2.py player-data/manifest.json
-python3 tools/validate_player_catalog.py # 既知の代表歴出典不足2件で非ゼロの場合あり
-dotnet build OneRugbyNavi2.csproj -c Debug -f net9.0-android
-dotnet build OneRugbyNavi2.csproj -c Release -f net9.0-android
+python3 tools/validate_player_catalog.py # 現在、既知の代表歴出典不足2件で終了コード1
+
+dotnet build OneRugbyNavi2.csproj -c Debug -f net11.0-android --no-restore
+dotnet build OneRugbyNavi2.csproj -c Release -f net11.0-android --no-restore
 dotnet list OneRugbyNavi2.csproj package --vulnerable --include-transitive
 dotnet format analyzers tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj --verify-no-changes --no-restore
 ```
 
-## Cloud Codex設定
+生成されたRelease APKは既定のAndroid debug証明書で署名されます。これはビルド確認用で、既存アプリの更新・配布用署名ではありません。配布には既存署名鍵と安全な配布手順が必要です。
 
-[Cloud環境の公式説明](https://learn.chatgpt.com/docs/cloud)では公開済み環境の設定は再利用できるが、タスクごとに作業領域は分かれる。インストールスクリプト欄を持つ環境設定なら、リポジトリのチェックアウト位置を確認した上で以下を指定する候補とする。
+`.NET 9` の既存ベースライン環境は `setup.sh` / `env.sh` / `doctor.sh` に残しています。MAUI 11の導入は `.NET 9` に上書きせず副次配置します。MAUI 11への移行後は、アプリのAndroid TFMが `net11.0-android` に変わっているため、.NET 9ではこのアプリをビルドできません。テスト用Core/Infrastructureは.NET 11へ更新しています。
+
+## Cloud Codex 設定
+
+環境構築スクリプト欄を持つCloud設定では、リポジトリのチェックアウト位置に合わせて以下を指定します。
 
 ```bash
 cd /workspace/OneRugbyNavi2
-bash tools/cloud/setup.sh
+bash tools/cloud/setup-maui11.sh
 ```
 
-実際の設定画面・インストールスクリプトの作業ディレクトリ・キャッシュ保持範囲は本タスクでは確認できていない。新しい環境にこれらのファイルが含まれるよう、変更をレビュー・保存した後に設定する。setupのプロセス内の環境変数は後続シェルに自動反映されないため、作業時に `source tools/cloud/env.sh` が必要。ネットワーク制限はMicrosoft、Google、NuGetの取得に必要な範囲で環境側に設定する。設定変更・公開は本タスクでは行っていない。
+環境初期化後にインストール済みバイナリやキャッシュが保持されるとは仮定しません。`setup-maui11.sh` はSDKアーカイブのSHA-512を検証し、固定workload setからstable workloadを取得し、NuGet署名を検証します。Android SDKのAPI/Build ToolsはGoogle SDK Manager経由で導入し、Androidパッケージのリビジョンを厳密固定していません。ネットワーク、証明書、ライセンス、容量、Cloud環境の設定により失敗する場合があります。
 
-SDK managerのmanifest取得が失敗した場合、HTTPクライアントとJavaが同じプロキシや信頼ストアを使うとは限らない。継承したネットワーク設定を保ち、TLS検証を無効にせず、管理者向け設定とJava側の通信条件を確認する。今回の接続確認は `docs/phase0/phase0-a2.md` を参照。
-
-この構築は既存ツールでの再実行と代替配置先からの参照を確認済み。完全に空の環境での新規ダウンロード・復元は未検証であり、再現性の保証ではない。結果とAndroid仮想デバイスの制約は `docs/phase0/phase0-a.md` を参照。
+端末・エミュレータ・`/dev/kvm` が利用できない環境では、APKのインストール、画面キャプチャ、UI自動テスト、画面サイズ/アクセシビリティ/起動性能の実機確認はできません。環境診断は実行可能なツールの有無のみを示し、実機受入試験の代替ではありません。現在の確認結果は `docs/phase0/batch-06.md` に記録しています。

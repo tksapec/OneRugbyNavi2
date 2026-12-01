@@ -6,8 +6,8 @@ check() { if ! "$@"; then echo "FAIL: $*" >&2; failed=1; fi; }
 check test "$(uname -m)" = x86_64
 check test -x "$DOTNET_ROOT/dotnet"
 if [ -x "$DOTNET_ROOT/dotnet" ]; then
-  check bash -c '"$DOTNET_ROOT/dotnet" --list-sdks | grep -q "^9\.0\.318 "'
-  check bash -c '"$DOTNET_ROOT/dotnet" workload list | grep -Eq "^maui-android[[:space:]]+9\.0\.0/9\.0\.100([[:space:]]|$)"'
+  check bash -c 'cd "$CLOUD_TOOLING_ROOT" && "$DOTNET_ROOT/dotnet" --list-sdks | grep -q "^9\.0\.318 "'
+  check bash -c 'cd "$CLOUD_TOOLING_ROOT" && "$DOTNET_ROOT/dotnet" workload list | grep -Eq "^maui-android[[:space:]]+9\.0\.0/9\.0\.100([[:space:]]|$)"'
 fi
 check test -x "$JAVA_HOME/bin/java"
 if [ -x "$JAVA_HOME/bin/java" ]; then check bash -c '"$JAVA_HOME/bin/java" -version 2>&1 | grep -q "version \"17\."'; fi

@@ -142,7 +142,7 @@ DEALINGS IN THE FONT SOFTWARE.
 
 SQLite native provider update (2026-12)
 
-5. Microsoft.Data.Sqlite.Core 9.0.5
+5. Microsoft.Data.Sqlite.Core 11.0.0
 - License: MIT License
 - Reference: https://github.com/dotnet/efcore/blob/main/LICENSE.txt
 - License text: See "MIT License Text" above.

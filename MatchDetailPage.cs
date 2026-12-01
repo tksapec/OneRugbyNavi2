@@ -460,7 +460,7 @@ namespace OneRugbyNavi2
         {
             if (!TryCreateHttpUri(url, out var uri))
             {
-                await DisplayAlert("\u78BA\u8A8D", "\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002\u5B89\u5168\u306A http / https URL \u306E\u307F\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", "\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002\u5B89\u5168\u306A http / https URL \u306E\u307F\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "OK");
                 return;
             }
 
@@ -470,7 +470,7 @@ namespace OneRugbyNavi2
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u30EA\u30F3\u30AF\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u30EA\u30F3\u30AF\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -496,12 +496,12 @@ namespace OneRugbyNavi2
                 var opened = await Launcher.OpenAsync(mapsUrl);
                 if (!opened)
                 {
-                    await DisplayAlert("\u78BA\u8A8D", "\u5730\u56F3\u691C\u7D22\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002", "OK");
+                    await DisplayAlertAsync("\u78BA\u8A8D", "\u5730\u56F3\u691C\u7D22\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002", "OK");
                 }
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u5730\u56F3\u691C\u7D22\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u5730\u56F3\u691C\u7D22\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -511,10 +511,10 @@ namespace OneRugbyNavi2
             {
                 if (!ScheduleViewModel.TryGetMatchStartJst(_match, out var begin))
                 {
-                    await DisplayAlert("\u78BA\u8A8D", "\u65E5\u4ED8\u307E\u305F\u306F\u6642\u523B\u304C\u672A\u5B9A\u306E\u305F\u3081\u3001\u30AB\u30EC\u30F3\u30C0\u30FC\u306B\u8FFD\u52A0\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
+                    await DisplayAlertAsync("\u78BA\u8A8D", "\u65E5\u4ED8\u307E\u305F\u306F\u6642\u523B\u304C\u672A\u5B9A\u306E\u305F\u3081\u3001\u30AB\u30EC\u30F3\u30C0\u30FC\u306B\u8FFD\u52A0\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
                     return;
                 }
-                if (!await DisplayAlert("カレンダー登録", "既に登録済みの場合は重複して表示されることがあります。試合時刻は日本時間です。カレンダー追加画面を開きますか？", "追加", "キャンセル")) return;
+                if (!await DisplayAlertAsync("カレンダー登録", "既に登録済みの場合は重複して表示されることがあります。試合時刻は日本時間です。カレンダー追加画面を開きますか？", "追加", "キャンセル")) return;
 
 #if ANDROID
                 var end = begin.AddHours(2);
@@ -537,12 +537,12 @@ namespace OneRugbyNavi2
                     Android.App.Application.Context.StartActivity(intent);
                 }
 #else
-                await DisplayAlert("\u78BA\u8A8D", "\u3053\u306E\u74B0\u5883\u3067\u306F\u30AB\u30EC\u30F3\u30C0\u30FC\u8FFD\u52A0\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", "\u3053\u306E\u74B0\u5883\u3067\u306F\u30AB\u30EC\u30F3\u30C0\u30FC\u8FFD\u52A0\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002", "OK");
 #endif
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u30AB\u30EC\u30F3\u30C0\u30FC\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u30AB\u30EC\u30F3\u30C0\u30FC\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -554,22 +554,22 @@ namespace OneRugbyNavi2
                 var plan = AttendancePlanStore.ToPlan(_match);
                 if (_isInAttendancePlan)
                 {
-                    if (!await DisplayAlert("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;
+                    if (!await DisplayAlertAsync("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;
                     await AttendancePlanStore.Repository.DeleteAttendancePlanAsync(plan.PlanKey);
                     _isInAttendancePlan = false;
-                    await DisplayAlert("完了", "観戦予定を解除しました。", "OK");
+                    await DisplayAlertAsync("完了", "観戦予定を解除しました。", "OK");
                 }
                 else
                 {
                     await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
                     _isInAttendancePlan = true;
-                    await DisplayAlert("完了", "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
+                    await DisplayAlertAsync("完了", "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
                 }
                 if (_attendanceButton is not null) _attendanceButton.Text = AttendancePlanActionText;
             }
             catch (Exception ex)
             {
-                await DisplayAlert("更新できません", "観戦予定を更新できませんでした。", "OK");
+                await DisplayAlertAsync("更新できません", "観戦予定を更新できませんでした。", "OK");
                 System.Diagnostics.Debug.WriteLine(ex);
             }
             finally
@@ -590,7 +590,7 @@ namespace OneRugbyNavi2
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u5171\u6709\u3092\u958B\u59CB\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u5171\u6709\u3092\u958B\u59CB\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 
@@ -600,7 +600,7 @@ namespace OneRugbyNavi2
             {
                 if (string.IsNullOrWhiteSpace(team))
                 {
-                    await DisplayAlert("\u78BA\u8A8D", "\u304A\u6C17\u306B\u5165\u308A\u306B\u767B\u9332\u3067\u304D\u308B\u30C1\u30FC\u30E0\u540D\u304C\u3042\u308A\u307E\u305B\u3093\u3002", "OK");
+                    await DisplayAlertAsync("\u78BA\u8A8D", "\u304A\u6C17\u306B\u5165\u308A\u306B\u767B\u9332\u3067\u304D\u308B\u30C1\u30FC\u30E0\u540D\u304C\u3042\u308A\u307E\u305B\u3093\u3002", "OK");
                     return;
                 }
 
@@ -610,7 +610,7 @@ namespace OneRugbyNavi2
                 var division = FavoriteTeamLogic.FindDivisionForTeam(team, seasonYear, _div1, _div2, _div3);
                 if (division is null)
                 {
-                    await DisplayAlert("\u78BA\u8A8D", "\u3053\u306E\u30C1\u30FC\u30E0\u306EDivision\u3092\u78BA\u8A8D\u3067\u304D\u306A\u3044\u305F\u3081、お気に入りに登録できません。", "OK");
+                    await DisplayAlertAsync("\u78BA\u8A8D", "\u3053\u306E\u30C1\u30FC\u30E0\u306EDivision\u3092\u78BA\u8A8D\u3067\u304D\u306A\u3044\u305F\u3081、お気に入りに登録できません。", "OK");
                     return;
                 }
 
@@ -638,11 +638,11 @@ namespace OneRugbyNavi2
                     : previousFavorite is null
                         ? $"お気に入りに登録しました。\n{team}"
                         : $"{previousFavorite} から {team} にお気に入りを変更しました。";
-                await DisplayAlert("完了", message, "OK");
+                await DisplayAlertAsync("完了", message, "OK");
             }
             catch (Exception ex)
             {
-                await DisplayAlert("\u78BA\u8A8D", $"\u304A\u6C17\u306B\u5165\u308A\u3092\u767B\u9332\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
+                await DisplayAlertAsync("\u78BA\u8A8D", $"\u304A\u6C17\u306B\u5165\u308A\u3092\u767B\u9332\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
         }
 

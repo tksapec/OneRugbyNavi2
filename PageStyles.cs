@@ -193,7 +193,7 @@ public static class PageStyles
         IReadOnlyDictionary<string, Func<Task>>? additionalActions = null)
     {
         var items = SecondaryNavigationMenu.BuildItems(additionalActions?.Keys);
-        var choice = await page.DisplayActionSheet("メニュー", "閉じる", null, items);
+        var choice = await page.DisplayActionSheetAsync("メニュー", "閉じる", null, items);
         if (string.IsNullOrEmpty(choice)) return;
 
         if (additionalActions is not null && additionalActions.TryGetValue(choice, out var action))

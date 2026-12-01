@@ -260,7 +260,7 @@
 
         <Grid Grid.Row="4" IsClippedToBounds="True">
             <Grid x:Name="schedulePageContent">
-            <CollectionView x:Name="list" IsGrouped="True" VerticalOptions="FillAndExpand"
+            <CollectionView x:Name="list" IsGrouped="True" VerticalOptions="Fill"
                             SelectionMode="None" ItemSizingStrategy="MeasureAllItems">
                 <CollectionView.GroupHeaderTemplate>
                     <DataTemplate x:DataType="local:ScheduleDateGroup">

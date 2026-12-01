@@ -65,3 +65,8 @@
 画面: 日程・試合詳細・チーム・選手一覧と詳細・フィルター・ランキング・情報の各実装が存在。日程の読み込み・部分失敗・キャッシュ表示、選手の検索文字変更処理、ランキングのWebView失敗表示を部分確認した。画面構造、遷移、他の空状態、アクセシビリティ、画面サイズ別の評価は未完了。
 
 参考: Android公式の[offline-first指針](https://developer.android.com/topic/architecture/data-layer/offline-first)はローカルデータの即時表示と同期の分離を推奨。[eShop MAUI旧リポジトリ](https://github.com/dotnet-architecture/eshop-mobile-client)はMITでアーカイブ済み、後継はdotnet/eShop。CommunityToolkit [MVVM](https://github.com/CommunityToolkit/dotnet)、[MAUI](https://github.com/CommunityToolkit/Maui)は候補だが、コード構造・対象バージョンの互換性・ライセンス詳細は未調査。FlashScore Composeと他スポーツOSSは未確認。導入を決定していない。
+
+
+## 統合バッチ06 (2026-12-01)
+
+対象作業ブランチ `codex-work/batch-06`。MAUI 11 / Android API24移行、観戦予定SQLite schema v4/競合保護/backup除外、2027以降のチーム一覧取得一般化、UI obsolete API除去を実施。詳細とテスト結果は `batch-06.md`。C# 349件とPython 21件、Debug/Releaseビルドを確認。player-data v2構造検証は成功するが、代表歴出典不足2件 (ハンター・パイサミ、グラント・ウィリアムズ)、legacy A区分競合3件は未解決。選手の事実データ・正式配信先は変更していない。実機、署名済み配布物、全画面UI、全依存ライセンス棚卸し、R06/R10/R19/R23/R24の残りは未完了。

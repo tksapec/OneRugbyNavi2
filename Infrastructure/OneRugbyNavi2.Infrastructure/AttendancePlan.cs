@@ -35,9 +35,13 @@ public static class AttendancePlanIdentity
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(seasonKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(category);
-        if (!string.IsNullOrWhiteSpace(officialMatchId)) return "id:" + officialMatchId.Trim();
-        if (!string.IsNullOrWhiteSpace(matchCode)) return "code:" + matchCode.Trim();
-        return string.Join("|", seasonKey, category, matchDate?.Trim() ?? "", kickoff?.Trim() ?? "",
+        var season = Uri.EscapeDataString(seasonKey.Trim());
+        var division = Uri.EscapeDataString(category.Trim());
+        if (!string.IsNullOrWhiteSpace(officialMatchId))
+            return $"id:{season}:{division}:{Uri.EscapeDataString(officialMatchId.Trim())}";
+        if (!string.IsNullOrWhiteSpace(matchCode))
+            return $"code:{season}:{division}:{Uri.EscapeDataString(matchCode.Trim())}";
+        return string.Join("|", season, division, matchDate?.Trim() ?? "", kickoff?.Trim() ?? "",
             home?.Trim() ?? "", away?.Trim() ?? "");
     }
 }

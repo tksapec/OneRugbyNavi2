@@ -7,6 +7,7 @@ public sealed class AttendancePlanPage : ContentPage
 {
     private readonly VerticalStackLayout _plans = new() { Padding = new Thickness(12, 8), Spacing = 8 };
     private readonly Label _status = PageStyles.MutedLabel("端末内の観戦予定を読み込んでいます...");
+    private readonly HashSet<string> _busyPlans = new(StringComparer.Ordinal);
     private bool _loading;
 
     public AttendancePlanPage()
@@ -31,7 +32,7 @@ public sealed class AttendancePlanPage : ContentPage
     {
         _plans.Children.Clear();
         _plans.Children.Add(PageStyles.NavigationTitle("観戦予定"));
-        _status.Text = "端末内に保存されている予定のみ表示します。座席・メモは外部共有しません。";
+        _status.Text = "端末内に保存されている予定のみ表示します。座席・メモは共有・送信されず、クラウドバックアップや端末移行にも含まれません。";
         _plans.Children.Add(_status);
         try
         {
@@ -83,15 +84,40 @@ public sealed class AttendancePlanPage : ContentPage
             LineBreakMode = LineBreakMode.WordWrap });
         if (plan.SeasonTicketUsed) content.Children.Add(new Label { Text = "シーズンチケットを使用", TextColor = PageStyles.Muted });
 
-        content.Children.Add(ActionButton("試合詳細", async () => await Navigation.PushAsync(new MatchDetailPage(
-            AttendancePlanStore.ToMatch(plan), [], [], []))));
-        content.Children.Add(ActionButton("座席・メモを編集", async () => await EditDetailsAsync(plan)));
-        content.Children.Add(ActionButton(plan.Attended ? "予定に戻す" : "観戦済みにする", async () =>
+        var buttons = new List<Button>();
+        content.Children.Add(PlanActionButton("試合詳細", async () => await OpenMatchDetailsAsync(plan)));
+        content.Children.Add(PlanActionButton("座席・メモを編集", async () => await EditDetailsAsync(plan)));
+        content.Children.Add(PlanActionButton(plan.Attended ? "予定に戻す" : "観戦済みにする", async () =>
             await UpdatePlanAsync(plan, attended: !plan.Attended)));
-        content.Children.Add(ActionButton(plan.SeasonTicketUsed ? "シーズンチケット使用を解除" : "シーズンチケットを使用", async () =>
+        content.Children.Add(PlanActionButton(plan.SeasonTicketUsed ? "シーズンチケット使用を解除" : "シーズンチケットを使用", async () =>
             await UpdatePlanAsync(plan, seasonTicketUsed: !plan.SeasonTicketUsed)));
-        content.Children.Add(ActionButton("観戦予定から解除", async () => await RemovePlanAsync(plan)));
+        content.Children.Add(PlanActionButton("観戦予定から解除", async () => await RemovePlanAsync(plan)));
         return PageStyles.Card(content);
+
+        Button PlanActionButton(string title, Func<Task> action)
+        {
+            var button = ActionButton(title, async () =>
+            {
+                if (!_busyPlans.Add(plan.PlanKey)) return;
+                foreach (var item in buttons) item.IsEnabled = false;
+                try { await action(); }
+                finally
+                {
+                    _busyPlans.Remove(plan.PlanKey);
+                    foreach (var item in buttons) item.IsEnabled = true;
+                }
+            });
+            buttons.Add(button);
+            return button;
+        }
+    }
+
+    private async Task OpenMatchDetailsAsync(AttendancePlan plan)
+    {
+        var result = await AttendancePlanStore.CreateMatchDetailPageAsync(plan);
+        if (!result.MatchedSavedSchedule)
+            await DisplayAlertAsync("保存時点の試合情報", "一致する日程キャッシュがないため、観戦予定に保存した情報を表示します。", "OK");
+        await Navigation.PushAsync(result.Page);
     }
 
     private async Task EditDetailsAsync(AttendancePlan plan)
@@ -104,33 +130,35 @@ public sealed class AttendancePlanPage : ContentPage
         if (note is null) return;
         try
         {
-            await AttendancePlanStore.Repository.UpdateAttendancePlanDetailsAsync(plan.PlanKey, EmptyToNull(seat), EmptyToNull(note),
-                plan.Attended, plan.SeasonTicketUsed, DateTimeOffset.UtcNow);
+            await AttendancePlanStore.Repository.UpdateAttendancePlanSeatAsync(plan.PlanKey, EmptyToNull(seat), DateTimeOffset.UtcNow);
+            await AttendancePlanStore.Repository.UpdateAttendancePlanNoteAsync(plan.PlanKey, EmptyToNull(note), DateTimeOffset.UtcNow);
             await LoadAsync();
         }
-        catch (Exception ex) { await DisplayAlert("保存できません", "座席・メモを保存できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
+        catch (Exception ex) { await DisplayAlertAsync("保存できません", "座席・メモを保存できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
     }
 
     private async Task UpdatePlanAsync(AttendancePlan plan, bool? attended = null, bool? seasonTicketUsed = null)
     {
         try
         {
-            await AttendancePlanStore.Repository.UpdateAttendancePlanDetailsAsync(plan.PlanKey, plan.Seat, plan.Note,
-                attended ?? plan.Attended, seasonTicketUsed ?? plan.SeasonTicketUsed, DateTimeOffset.UtcNow);
+            if (attended.HasValue)
+                await AttendancePlanStore.Repository.UpdateAttendancePlanAttendedAsync(plan.PlanKey, attended.Value, DateTimeOffset.UtcNow);
+            if (seasonTicketUsed.HasValue)
+                await AttendancePlanStore.Repository.UpdateAttendancePlanSeasonTicketAsync(plan.PlanKey, seasonTicketUsed.Value, DateTimeOffset.UtcNow);
             await LoadAsync();
         }
-        catch (Exception ex) { await DisplayAlert("更新できません", "観戦予定を更新できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
+        catch (Exception ex) { await DisplayAlertAsync("更新できません", "観戦予定を更新できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
     }
 
     private async Task RemovePlanAsync(AttendancePlan plan)
     {
-        if (!await DisplayAlert("観戦予定を解除", $"{plan.HomeTeam} vs {plan.AwayTeam} を観戦予定から解除しますか？", "解除", "戻る")) return;
+        if (!await DisplayAlertAsync("観戦予定を解除", $"{plan.HomeTeam} vs {plan.AwayTeam} を観戦予定から解除しますか？", "解除", "戻る")) return;
         try
         {
             await AttendancePlanStore.Repository.DeleteAttendancePlanAsync(plan.PlanKey);
             await LoadAsync();
         }
-        catch (Exception ex) { await DisplayAlert("解除できません", "観戦予定を解除できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
+        catch (Exception ex) { await DisplayAlertAsync("解除できません", "観戦予定を解除できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }
     }
 
     private static Button ActionButton(string title, Func<Task> action)
