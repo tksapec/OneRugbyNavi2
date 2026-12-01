@@ -15,7 +15,8 @@ public static partial class PlayerCatalogParser
     [GeneratedRegex(@"^(?<start>\d{4})-(?<end>\d{2})$", RegexOptions.CultureInvariant)]
     private static partial Regex SeasonRegex();
 
-    public static bool TryParse(string? json, out PlayerCatalogDocument catalog, out IReadOnlyList<string> errors)
+    public static bool TryParse(string? json, out PlayerCatalogDocument catalog, out IReadOnlyList<string> errors,
+        bool allowSafeUnknownCategories = false)
     {
         catalog = null!;
         if (string.IsNullOrWhiteSpace(json))
@@ -49,7 +50,7 @@ public static partial class PlayerCatalogParser
                 {
                     var player = parsed.Players[i];
                     if (player is null) { found.Add($"Player at index {i} is null."); continue; }
-                    ValidatePlayer(player, ids, found);
+                    ValidatePlayer(player, ids, found, allowSafeUnknownCategories);
                 }
             }
 
@@ -65,12 +66,16 @@ public static partial class PlayerCatalogParser
         }
     }
 
-    private static void ValidatePlayer(PlayerRecord player, HashSet<string> ids, List<string> errors)
+    private static void ValidatePlayer(PlayerRecord player, HashSet<string> ids, List<string> errors, bool allowSafeUnknownCategories)
     {
         if (string.IsNullOrWhiteSpace(player.PlayerId)) errors.Add("Every player must have a stable playerId.");
         else if (!ids.Add(player.PlayerId.Trim())) errors.Add($"Duplicate playerId: {player.PlayerId}.");
 
-        if (string.IsNullOrWhiteSpace(player.CurrentTeamId) || string.IsNullOrWhiteSpace(player.CurrentTeamName))
+        if (string.IsNullOrWhiteSpace(player.LifecycleStatus) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(player.LifecycleStatus, "^[a-z][a-z0-9-]{0,31}$"))
+            errors.Add($"Player {player.PlayerId} has an invalid lifecycleStatus.");
+        if (player.LifecycleStatus == "active" &&
+            (string.IsNullOrWhiteSpace(player.CurrentTeamId) || string.IsNullOrWhiteSpace(player.CurrentTeamName)))
             errors.Add($"Player {player.PlayerId} must have a current team.");
         if (string.IsNullOrWhiteSpace(player.NameJa) && string.IsNullOrWhiteSpace(player.NameEn))
             errors.Add($"Player {player.PlayerId} must have a Japanese or English name.");
@@ -87,18 +92,26 @@ public static partial class PlayerCatalogParser
         }
         else
         {
-            var categorySeasons = new HashSet<string>(StringComparer.Ordinal);
             foreach (var category in player.RegistrationCategories)
             {
-                if (category is null || !IsValidSeason(category.Season) ||
-                    category.Category is not ("A" or "A-1" or "A-2" or "B" or "C"))
+                if (category is null || !IsValidSeason(category.Season) || string.IsNullOrWhiteSpace(category.Category) ||
+                    (category.Category is not ("A" or "A-1" or "A-2" or "B" or "C") &&
+                     !(allowSafeUnknownCategories && System.Text.RegularExpressions.Regex.IsMatch(category.Category, "^[A-Z0-9-]{1,24}$"))))
                 {
                     errors.Add($"Player {player.PlayerId} has an invalid registration category.");
                     continue;
                 }
 
-                if (!categorySeasons.Add(category.Season))
-                    errors.Add($"Player {player.PlayerId} has multiple registration categories for {category.Season}.");
+                if (category.VerificationStatus is not ("official" or "secondary" or "unverified" or "conflict"))
+                    errors.Add($"Player {player.PlayerId} has an invalid registration category verification status.");
+                if (category.ValidFrom is { } from && category.ValidTo is { } to && to < from)
+                    errors.Add($"Player {player.PlayerId} has a reversed registration category effective period.");
+                foreach (var source in category.Sources ?? [])
+                {
+                    if (source is null || string.IsNullOrWhiteSpace(source.Publisher) ||
+                        !Uri.TryCreate(source.Url, UriKind.Absolute, out var categorySourceUri) || categorySourceUri.Scheme != Uri.UriSchemeHttps)
+                        errors.Add($"Player {player.PlayerId} has an invalid registration category source.");
+                }
             }
         }
 

@@ -8,9 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.Maui.Storage" />
     <PackageReference Include="HtmlAgilityPack" Version="1.12.2" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="9.0.5" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -32,6 +37,8 @@
     <Compile Include="../../PlayerCatalogUpdateModels.cs" Link="Production/PlayerCatalogUpdateModels.cs" />
     <Compile Include="../../PlayerCatalogCache.cs" Link="Production/PlayerCatalogCache.cs" />
     <Compile Include="../../PlayerCatalogUpdateService.cs" Link="Production/PlayerCatalogUpdateService.cs" />
+    <Compile Include="../../PlayerCatalogDistributionService.cs" Link="Production/PlayerCatalogDistributionService.cs" />
+    <Compile Include="../../PlayerRegistrationCategoryLogic.cs" Link="Production/PlayerRegistrationCategoryLogic.cs" />
     <Compile Include="../../PlayerTeamHistoryDeduplicator.cs" Link="Production/PlayerTeamHistoryDeduplicator.cs" />
     <Compile Include="../../PlayerTeamHistoryDisplayGroup.cs" Link="Production/PlayerTeamHistoryDisplayGroup.cs" />
     <Compile Include="../../PlayerCatalogDuplicateDetector.cs" Link="Production/PlayerCatalogDuplicateDetector.cs" />
@@ -43,15 +50,12 @@
     <Compile Include="../../TeamCatalogParser.cs" Link="Production/TeamCatalogParser.cs" />
     <Compile Include="../../TeamIndexParser.cs" Link="Production/TeamIndexParser.cs" />
     <Compile Include="../../TeamCatalogFetcher.cs" Link="Production/TeamCatalogFetcher.cs" />
-    <Compile Include="../../ImageSignatureValidator.cs" Link="Production/ImageSignatureValidator.cs" />
     <Compile Include="../../SeasonCatalog.cs" Link="Production/SeasonCatalog.cs" />
     <Compile Include="../../ScheduleTableParser.cs" Link="Production/ScheduleTableParser.cs" />
     <Compile Include="../../ScheduleFetcher.cs" Link="Production/ScheduleFetcher.cs" />
     <Compile Include="../../ScheduleCacheStore.cs" Link="Production/ScheduleCacheStore.cs" />
     <Compile Include="../../LeagueOneDatabase.cs" Link="Production/LeagueOneDatabase.cs" />
     <Compile Include="../../OfficialRankingUrl.cs" Link="Production/OfficialRankingUrl.cs" />
-    <Compile Include="../../ScheduleDisplayOrder.cs" Link="Production/ScheduleDisplayOrder.cs" />
-    <Compile Include="../../DivisionSwipeNavigation.cs" Link="Production/DivisionSwipeNavigation.cs" />
     <Compile Include="../../DivisionSwipeGesture.cs" Link="Production/DivisionSwipeGesture.cs" />
     <Compile Include="../../AppInfoCopy.cs" Link="Production/AppInfoCopy.cs" />
     <Compile Include="../../TeamOfficialPageLink.cs" Link="Production/TeamOfficialPageLink.cs" />

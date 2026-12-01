@@ -32,3 +32,8 @@ Player portraits are outside the catalog schema and must not be added to this da
 The app reads `Resources/Raw/player-catalog-manifest.json` from the repository's `main` branch when the user chooses `選手データを更新`. Keep this manifest at the same path. It currently uses format version `1` and a `catalogPath` such as `Resources/Raw/league-one-players-2026-27.json`. The path must be a repository-relative `.json` file under `Resources/Raw/`; do not use a URL, query, fragment, encoded path, or `.`/`..` segments.
 
 To rename the catalog JSON, commit the renamed file and update `catalogPath` in the manifest in the same `main` branch update. The app downloads only over HTTPS from this repository's raw GitHub host, validates the manifest and full player catalog, rejects an empty catalog, and saves a valid response to its private app cache. A failed request leaves the last valid catalog in place. The bundled manifest and catalog remain the first-install and offline fallback.
+
+
+## Version 2 distribution
+
+The independent v2 distribution format, sharded catalog, season-specific registration category definitions, archive lifecycle, and maintainer workflow are documented in [player-data-maintenance.md](player-data-maintenance.md). Version 1 remains the bundled/offline fallback for existing installations while the v2 endpoint is not published. The generated `player-data/` content on the batch work branch is a migration candidate, not verified roster data; factual research and publication require a separate reviewed update.

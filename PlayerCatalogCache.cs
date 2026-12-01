@@ -32,6 +32,11 @@ public static class PlayerCatalogCache
 
     internal static int CompareCatalogs(PlayerCatalogDocument left, PlayerCatalogDocument right)
     {
+        if (left.DistributionFormatVersion != right.DistributionFormatVersion)
+            return left.DistributionFormatVersion.CompareTo(right.DistributionFormatVersion);
+        if (left.DistributionFormatVersion == 2)
+            return Nullable.Compare(left.DistributionRevision, right.DistributionRevision);
+
         var coverage = HasCoverage(left, GetKnownTeams(left.Season))
             .CompareTo(HasCoverage(right, GetKnownTeams(right.Season)));
         if (coverage != 0) return coverage;

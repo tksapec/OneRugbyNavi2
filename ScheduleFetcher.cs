@@ -315,7 +315,9 @@ namespace OneRugbyNavi2
 
         internal static List<Item> MergeRegularSeason(IEnumerable<Item> annualItems, IEnumerable<Item> detailItems)
         {
-            var result = annualItems.ToList();
+            // Collapse duplicate rows with the same confirmed fixture identity first. Otherwise
+            // duplicate schedule rows can make one id-less live update look ambiguous.
+            var result = NormalizeCachedMatches(annualItems);
             var details = detailItems.ToList();
             var ambiguous = FindAmbiguousItems(result.Concat(details));
             foreach (var detail in details)
@@ -542,6 +544,11 @@ namespace OneRugbyNavi2
 
         private static void ApplyLiveDetails(Item target, Item detail)
         {
+            if (IsInProgressStatus(detail.Status) && !detail.HomeScore.HasValue && !detail.AwayScore.HasValue)
+            {
+                target.HomeScore = null;
+                target.AwayScore = null;
+            }
             if (ShouldUseIncomingDate(target.Date, detail.Date)) target.Date = detail.Date;
             if (!string.IsNullOrWhiteSpace(detail.Round)) target.Round = detail.Round;
             if (ShouldUseIncomingValue(target.Kickoff, detail.Kickoff)) target.Kickoff = detail.Kickoff;
@@ -569,6 +576,15 @@ namespace OneRugbyNavi2
             {
                 target.Status = "試合終了";
             }
+        }
+
+        private static bool IsInProgressStatus(string? status)
+        {
+            var value = status?.Trim() ?? "";
+            return value.Contains("試合中", StringComparison.Ordinal) ||
+                   value.Contains("開催中", StringComparison.Ordinal) ||
+                   value.Contains("LIVE", StringComparison.OrdinalIgnoreCase) ||
+                   value.Contains("IN PROGRESS", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool ShouldUseIncomingDate(string currentValue, string incomingValue)

@@ -1,6 +1,7 @@
 namespace OneRugbyNavi2;
 
-public sealed record PlayerFilterSelection(string Division, string Team, string Position, string AffiliationType);
+public sealed record PlayerFilterSelection(string Division, string Team, string Position, string AffiliationType,
+    string RegistrationSeason, string RegistrationCategory, bool IncludeFormerPlayers);
 
 public sealed class PlayerFiltersPage : ContentPage
 {
@@ -22,7 +23,8 @@ public sealed class PlayerFiltersPage : ContentPage
 
         var division = CreatePicker("ディビジョン", Divisions.Select(option => option.Label).ToArray(),
             Math.Max(0, Array.FindIndex(Divisions, option => option.Value == current.Division)));
-        var teams = players.Where(player => current.Division.Length == 0 || player.Division == current.Division)
+        var teams = players.Where(player => player.LifecycleStatus == "active")
+            .Where(player => current.Division.Length == 0 || player.Division == current.Division)
             .Select(player => player.CurrentTeamDisplayName).Distinct(StringComparer.Ordinal)
             .OrderBy(name => name, StringComparer.CurrentCulture).ToArray();
         var teamOptions = new[] { "すべて" }.Concat(teams).ToArray();
@@ -33,12 +35,26 @@ public sealed class PlayerFiltersPage : ContentPage
             Math.Max(Array.IndexOf(positionOptions, current.Position), 0));
         var type = CreatePicker("所属区分", Types.Select(option => option.Label).ToArray(),
             Math.Max(Array.FindIndex(Types, option => option.Value == current.AffiliationType), 0));
+        var seasons = new[] { "すべてのシーズン" }.Concat(players.SelectMany(player => player.RegistrationCategories ?? [])
+            .Where(category => category is not null).Select(category => category.Season).Distinct(StringComparer.Ordinal)
+            .OrderByDescending(season => season, StringComparer.Ordinal)).ToArray();
+        var registrationSeason = CreatePicker("登録カテゴリのシーズン", seasons,
+            Math.Max(Array.IndexOf(seasons, current.RegistrationSeason), 0));
+        var categoryOptions = new[] { "すべて" }.Concat(players.SelectMany(player => player.RegistrationCategories ?? [])
+            .Where(row => row is not null).Select(row => row.Category).Where(code => !string.IsNullOrWhiteSpace(code))
+            .Distinct(StringComparer.Ordinal).OrderBy(code => code, StringComparer.Ordinal))
+            .Concat(["未確認", "競合"]).Distinct(StringComparer.Ordinal).ToArray();
+        var category = CreatePicker("登録カテゴリ", categoryOptions,
+            Math.Max(Array.IndexOf(categoryOptions, current.RegistrationCategory switch { "unverified" => "未確認", "conflict" => "競合", _ => current.RegistrationCategory }), 0));
+        var formerOptions = new[] { "現所属のみ", "過去選手も含む" };
+        var former = CreatePicker("選手の所属状態", formerOptions, current.IncludeFormerPlayers ? 1 : 0);
 
         division.SelectedIndexChanged += (_, _) =>
         {
             var code = Divisions.ElementAtOrDefault(division.SelectedIndex).Value ?? "";
             var selected = team.SelectedItem as string;
-            var filteredTeams = players.Where(player => code.Length == 0 || player.Division == code)
+            var filteredTeams = players.Where(player => player.LifecycleStatus == "active")
+                .Where(player => code.Length == 0 || player.Division == code)
                 .Select(player => player.CurrentTeamDisplayName).Distinct(StringComparer.Ordinal)
                 .OrderBy(name => name, StringComparer.CurrentCulture).ToArray();
             team.ItemsSource = new[] { "すべて" }.Concat(filteredTeams).ToArray();
@@ -53,6 +69,9 @@ public sealed class PlayerFiltersPage : ContentPage
             team.SelectedIndex = 0;
             position.SelectedIndex = 0;
             type.SelectedIndex = 0;
+            registrationSeason.SelectedIndex = 0;
+            category.SelectedIndex = 0;
+            former.SelectedIndex = 0;
         };
         var submit = new Button
         {
@@ -67,7 +86,10 @@ public sealed class PlayerFiltersPage : ContentPage
                 divisionCode,
                 team.SelectedItem as string is { } selectedTeam && selectedTeam != "すべて" ? selectedTeam : "",
                 position.SelectedItem as string is { } selectedPosition && selectedPosition != "すべて" ? selectedPosition : "",
-                typeValue));
+                typeValue,
+                registrationSeason.SelectedIndex <= 0 ? "" : seasons.ElementAtOrDefault(registrationSeason.SelectedIndex) ?? "",
+                category.SelectedIndex <= 0 ? "" : category.SelectedItem?.ToString() switch { "未確認" => "unverified", "競合" => "conflict", var value => value ?? "" },
+                former.SelectedIndex == 1));
             await Navigation.PopModalAsync();
         };
 
@@ -77,6 +99,9 @@ public sealed class PlayerFiltersPage : ContentPage
         stack.Add(Labeled("現所属チーム", team));
         stack.Add(Labeled("ポジション", position));
         stack.Add(Labeled("所属区分", type));
+        stack.Add(Labeled("登録カテゴリのシーズン", registrationSeason));
+        stack.Add(Labeled("登録カテゴリ", category));
+        stack.Add(Labeled("選手の所属状態", former));
         stack.Add(reset);
         stack.Add(submit);
         Content = PageStyles.WithBottomNavigation(

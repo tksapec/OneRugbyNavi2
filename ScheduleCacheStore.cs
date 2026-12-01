@@ -92,7 +92,27 @@ namespace OneRugbyNavi2
 
         public static async Task<ScheduleCacheData?> LoadAsync(string seasonKey, string seasonLabel)
         {
-            var path = GetCachePath(seasonKey, seasonLabel);
+            return await LoadPathAsync(GetCachePath(seasonKey, seasonLabel));
+        }
+
+        public static async Task<ScheduleCacheData?> LoadLatestAsync()
+        {
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json")
+                             .OrderByDescending(File.GetLastWriteTimeUtc))
+                {
+                    var cache = await LoadPathAsync(path);
+                    if (cache is not null) return cache;
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return null;
+        }
+
+        private static async Task<ScheduleCacheData?> LoadPathAsync(string path)
+        {
             if (!File.Exists(path))
             {
                 return null;

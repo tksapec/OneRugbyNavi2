@@ -1,0 +1,27 @@
+namespace OneRugbyNavi2;
+
+public sealed class MorePage : ContentPage
+{
+    public MorePage()
+    {
+        Title = "その他";
+        var stack = new VerticalStackLayout { Padding = new Thickness(16, 8), Spacing = 10 };
+        stack.Add(PageStyles.NavigationTitle("その他"));
+        stack.Add(new Label { Text = "公式情報、更新操作、アプリ情報", FontSize = 14, TextColor = PageStyles.Muted, Margin = new Thickness(16, 0, 16, 4) });
+        stack.Add(NavigateButton("公式順位表", async () => await Browser.Default.OpenAsync("https://league-one.jp/standings/")));
+        stack.Add(NavigateButton("ランキング", async () => await Shell.Current.GoToAsync(nameof(RankingPage))));
+        stack.Add(NavigateButton("選手データの更新", async () => await Shell.Current.GoToAsync("//PlayersPage")));
+        stack.Add(NavigateButton("アプリ情報", async () => await Shell.Current.GoToAsync(nameof(InfoPage))));
+        Content = new ScrollView { Content = stack };
+        PageStyles.ApplyTheme(this);
+    }
+
+    private static Button NavigateButton(string text, Func<Task> action)
+    {
+        var button = new Button { Text = text, MinimumHeightRequest = 52, CornerRadius = 12, BackgroundColor = PageStyles.Surface,
+            TextColor = PageStyles.Navy, FontAttributes = FontAttributes.Bold, HorizontalOptions = LayoutOptions.Fill };
+        SemanticProperties.SetHint(button, $"{text}を開きます");
+        button.Clicked += async (_, _) => await action();
+        return button;
+    }
+}

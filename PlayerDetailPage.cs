@@ -34,6 +34,7 @@ public sealed class PlayerDetailPage : ContentPage
         var content = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(16, 12) };
         AddIdentity(content, player, title);
         AddProfile(content, player);
+        AddRegistrationCategories(content, player);
         AddTeamHistory(content, player);
         AddRepresentativeHistory(content, player);
         AddSources(content, player);
@@ -63,7 +64,7 @@ public sealed class PlayerDetailPage : ContentPage
         };
         var team = new Label
         {
-            Text = $"{player.CurrentTeamDisplayName} · {player.Division}",
+            Text = $"{player.CurrentTeamDisplayName} · {player.Division}" + (player.LifecycleStatus == "active" ? "" : " · 過去選手（現在の所属ではありません）"),
             FontSize = 15,
             FontAttributes = FontAttributes.Bold,
             TextColor = PageStyles.Blue
@@ -87,7 +88,7 @@ public sealed class PlayerDetailPage : ContentPage
         {
             var categoryText = categories.Where(category => category is not null)
                 .OrderByDescending(category => category.Season, StringComparer.Ordinal)
-                .Select(category => $"{category.Season} カテゴリ{category.Category}");
+                .Select(category => $"{category.Season} {category.Category}（{VerificationStatusLabel(category.VerificationStatus)}）");
             var value = string.Join(" / ", categoryText);
             if (value.Length > 0) AddRow(rows, "リーグ登録区分", value);
         }
@@ -105,6 +106,42 @@ public sealed class PlayerDetailPage : ContentPage
         if (!string.IsNullOrWhiteSpace(player.LeagueOnePlayerId)) AddRow(rows, "リーグワン選手ID", player.LeagueOnePlayerId);
         content.Add(Section("プロフィール", rows));
     }
+
+    private void AddRegistrationCategories(VerticalStackLayout content, PlayerRecord player)
+    {
+        if (player.RegistrationCategories is not { Count: > 0 } categories) return;
+        var rows = new VerticalStackLayout { Spacing = 8 };
+        foreach (var category in categories.OrderByDescending(row => row.Season, StringComparer.Ordinal))
+        {
+            var effective = category.ValidFrom is null && category.ValidTo is null ? "適用期間: 未記録" :
+                $"適用期間: {category.ValidFrom?.ToString("yyyy-MM-dd") ?? "開始日未記録"} ～ {category.ValidTo?.ToString("yyyy-MM-dd") ?? "終了日未記録"}";
+            AddRow(rows, $"{category.Season} カテゴリ{category.Category}（{VerificationStatusLabel(category.VerificationStatus)}）", effective);
+            foreach (var source in category.Sources ?? [])
+            {
+                if (source is null) continue;
+                var line = new Label
+                {
+                    Text = $"出典: {source.Publisher} · 確認 {source.CheckedOn?.ToString("yyyy-MM-dd") ?? "日付未記録"}",
+                    FontSize = 12, TextColor = PageStyles.Blue, TextDecorations = TextDecorations.Underline,
+                    LineBreakMode = LineBreakMode.WordWrap
+                };
+                var tap = new TapGestureRecognizer();
+                tap.Tapped += async (_, _) => await OpenSourceAsync(source.Url);
+                line.GestureRecognizers.Add(tap);
+                SemanticProperties.SetHint(line, "登録区分を確認した出典ページを開きます");
+                rows.Add(line);
+            }
+        }
+        content.Add(Section("登録カテゴリと根拠", rows));
+    }
+
+    private static string VerificationStatusLabel(string status) => status switch
+    {
+        "official" => "公式確認",
+        "secondary" => "二次資料",
+        "conflict" => "情報源に競合あり",
+        _ => "未確認"
+    };
 
     private static void AddTeamHistory(VerticalStackLayout content, PlayerRecord player)
     {

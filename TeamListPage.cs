@@ -6,6 +6,7 @@ namespace OneRugbyNavi2;
 public sealed class TeamListPage : ContentPage
 {
     private readonly TeamCatalogFetcher _catalogFetcher = new();
+    private readonly PlayerCatalogLoader _playerCatalogLoader = AppServices.GetRequiredService<PlayerCatalogLoader>();
 
     private readonly ObservableCollection<TeamGroup> _teamGroups = new();
     private readonly SemaphoreSlim _loadGate = new(1, 1);
@@ -56,7 +57,9 @@ public sealed class TeamListPage : ContentPage
             _teamGroups.Clear();
             var seasonYear = SeasonCatalog.CurrentSeasonStartYear;
             var catalog = await _catalogFetcher.GetAsync(seasonYear);
-            var displayTeams = await BuildTeamCardsAsync(catalog.Snapshot, seasonYear);
+            PlayerCatalogDocument? playerCatalog = null;
+            try { playerCatalog = await _playerCatalogLoader.LoadAsync(); } catch (Exception) { }
+            var displayTeams = await BuildTeamCardsAsync(catalog.Snapshot, seasonYear, playerCatalog);
 
             foreach (var division in new[] { "DIV1", "DIV2", "DIV3" })
             {
@@ -89,7 +92,7 @@ public sealed class TeamListPage : ContentPage
         }
     }
 
-    private static async Task<IReadOnlyList<TeamCard>> BuildTeamCardsAsync(TeamIndexResult catalog, int seasonYear)
+    private static async Task<IReadOnlyList<TeamCard>> BuildTeamCardsAsync(TeamIndexResult catalog, int seasonYear, PlayerCatalogDocument? playerCatalog)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var cards = await Task.WhenAll(catalog.Teams.Select(async official =>
@@ -126,7 +129,8 @@ public sealed class TeamListPage : ContentPage
                 OfficialTeamPageUrl = official.OfficialTeamPageUrl,
                 LogoUrl = official.LogoUrl,
                 LocalAssetPath = imagePath,
-                BundledLogoPath = TeamLogoResolver.GetBundledLogoPath(official.TeamName, seasonYear)
+                BundledLogoPath = TeamLogoResolver.GetBundledLogoPath(official.TeamName, seasonYear),
+                RegistrationSummary = BuildRegistrationSummary(playerCatalog, official.LeagueOneTeamId)
             };
         }));
 
@@ -155,8 +159,11 @@ public sealed class TeamListPage : ContentPage
         var imageLayer = new Grid { WidthRequest = 56, HeightRequest = 56 };
         imageLayer.Children.Add(badge);
         imageLayer.Children.Add(logo);
-        var name = new Label { FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Navy };
+        var name = new Label { FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Navy, LineBreakMode = LineBreakMode.WordWrap };
         name.SetBinding(Label.TextProperty, nameof(TeamCard.TeamName));
+        var summary = new Label { FontSize = 12, TextColor = PageStyles.Muted, LineBreakMode = LineBreakMode.WordWrap };
+        summary.SetBinding(Label.TextProperty, nameof(TeamCard.RegistrationSummary));
+        var teamInfo = new VerticalStackLayout { Spacing = 4, Children = { name, summary } };
 
         var row = new Grid
         {
@@ -169,7 +176,7 @@ public sealed class TeamListPage : ContentPage
             Children =
             {
                 imageLayer.Column(0),
-                name.Column(1)
+                teamInfo.Column(1)
             }
         };
 
@@ -200,6 +207,18 @@ public sealed class TeamListPage : ContentPage
         };
         heading.SetBinding(Label.TextProperty, nameof(TeamGroup.Title));
         return heading;
+    }
+
+    private static string BuildRegistrationSummary(PlayerCatalogDocument? catalog, string teamId)
+    {
+        if (catalog is null) return "登録区分: 選手データ未確認";
+        var players = catalog.Players.Where(player => player.LifecycleStatus == "active" && player.CurrentTeamId == teamId).ToArray();
+        var counts = PlayerRegistrationCategoryLogic.Count(players, catalog.Season);
+        var categories = counts.ByCategory.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => $"{pair.Key} {pair.Value}人").ToList();
+        if (counts.Unverified > 0) categories.Add($"未確認 {counts.Unverified}人");
+        if (counts.Conflicts > 0) categories.Add($"競合 {counts.Conflicts}人");
+        return $"{catalog.Season} · 現所属{counts.ActivePlayers}人 · " + (categories.Count == 0 ? "区分未確認" : string.Join(" / ", categories));
     }
 
     private async Task OpenClubOfficialPageAsync(string teamUrl)

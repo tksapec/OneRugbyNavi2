@@ -5,14 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:OneRugbyNavi2"
     Title="One Rugby Navi2"
-    Shell.BackgroundColor="{StaticResource AppSurface}"
-    Shell.ForegroundColor="{StaticResource AppNavy}"
-    Shell.TitleColor="{StaticResource AppNavy}"
+    Shell.NavBarIsVisible="False"
+    Shell.BackgroundColor="{AppThemeBinding Light={StaticResource AppSurface}, Dark={StaticResource AppNavy}}"
+    Shell.ForegroundColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppSurface}}"
+    Shell.TitleColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppSurface}}"
     FlyoutBehavior="Disabled">
-
-    <ShellContent
-        Title="日程・結果"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="SchedulePage" />
+    <TabBar Shell.TabBarBackgroundColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppNavy}}"
+            Shell.TabBarForegroundColor="White"
+            Shell.TabBarTitleColor="White"
+            Shell.TabBarUnselectedColor="#B8C2D1">
+        <ShellContent Title="ホーム" Route="HomePage" ContentTemplate="{DataTemplate local:HomePage}" Icon="nav_home.svg" />
+        <ShellContent Title="日程" Route="SchedulePage" ContentTemplate="{DataTemplate local:MainPage}" Icon="nav_calendar.svg" />
+        <ShellContent Title="チーム" Route="TeamListPage" ContentTemplate="{DataTemplate local:TeamListPage}" Icon="nav_teams.svg" />
+        <ShellContent Title="選手" Route="PlayersPage" ContentTemplate="{DataTemplate local:PlayersPage}" Icon="nav_jersey.svg" />
+        <ShellContent Title="その他" Route="MorePage" ContentTemplate="{DataTemplate local:MorePage}" Icon="nav_more.svg" />
+    </TabBar>
 
 </Shell>

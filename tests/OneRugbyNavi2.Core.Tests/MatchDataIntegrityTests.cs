@@ -164,4 +164,31 @@ public class MatchDataIntegrityTests
         Assert.Equal(28, result.HomeScore);
         Assert.Null(result.AwayScore);
     }
+
+    [Fact]
+    public void Live_status_without_scores_does_not_retain_previous_completed_score_pair()
+    {
+        var old = Fixture(21, 14);
+        old.Status = "試合終了";
+        var live = Fixture(null, null);
+        live.Status = "LIVE";
+        var result = Assert.Single(ScheduleFetcher.MergeRegularSeason(new[] { old }, new[] { live }));
+        Assert.Equal("LIVE", result.Status);
+        Assert.Null(result.HomeScore);
+        Assert.Null(result.AwayScore);
+    }
+
+    [Fact]
+    public void Duplicate_rows_with_same_official_id_are_one_candidate_for_an_idless_live_detail()
+    {
+        var first = Fixture(null, null, "123");
+        var duplicate = Fixture(null, null, "123");
+        duplicate.Kickoff = "14:00";
+        var update = Fixture(17, 12, "");
+        update.MatchInfoUrl = "";
+        var result = Assert.Single(ScheduleFetcher.MergeRegularSeason(new[] { first, duplicate }, new[] { update }));
+        Assert.Equal(17, result.HomeScore);
+        Assert.Equal(12, result.AwayScore);
+        Assert.Equal("123", result.MatchId);
+    }
 }

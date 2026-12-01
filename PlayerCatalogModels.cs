@@ -5,6 +5,9 @@ public sealed class PlayerCatalogDocument
     public int SchemaVersion { get; init; }
     public string Season { get; init; } = "";
     public string? CatalogRevision { get; init; }
+    public int DistributionFormatVersion { get; init; }
+    public int? DistributionRevision { get; init; }
+    public DateTimeOffset? DistributionUpdatedAtUtc { get; init; }
     public List<PlayerRecord> Players { get; init; } = [];
 }
 
@@ -12,6 +15,8 @@ public sealed class PlayerRecord
 {
     public string PlayerId { get; init; } = "";
     public string LeagueOnePlayerId { get; init; } = "";
+    public Dictionary<string, string> ExternalIds { get; init; } = new(StringComparer.Ordinal);
+    public string LifecycleStatus { get; init; } = "active";
     public string CurrentTeamId { get; init; } = "";
     public string CurrentTeamName { get; init; } = "";
     internal string CurrentTeamDisplayName => SeasonCatalog.GetCurrentTeamDisplayName(CurrentTeamName);
@@ -36,6 +41,10 @@ public sealed class PlayerRegistrationCategory
 {
     public string Season { get; init; } = "";
     public string Category { get; init; } = "";
+    public string VerificationStatus { get; init; } = "unverified";
+    public List<PlayerSource> Sources { get; init; } = [];
+    public DateOnly? ValidFrom { get; init; }
+    public DateOnly? ValidTo { get; init; }
 }
 
 public sealed class PlayerTeamHistory
@@ -70,5 +79,6 @@ public sealed class PlayerSource
     public string Publisher { get; init; } = "";
     public string Url { get; init; } = "";
     public DateOnly? CheckedOn { get; init; }
+    public DateOnly? PublishedAt { get; init; }
     public List<string> Fields { get; init; } = [];
 }

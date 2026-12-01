@@ -6,6 +6,10 @@ public sealed class PlayerCatalogLoader
 
     public async Task<PlayerCatalogDocument> LoadAsync(CancellationToken cancellationToken = default)
     {
+        var v2CacheDirectory = Path.Combine(FileSystem.AppDataDirectory, "player-data-v2");
+        var v2Catalog = await PlayerCatalogDistributionService.LoadCachedCatalogAsync(v2CacheDirectory, cancellationToken);
+        if (v2Catalog is not null) return v2Catalog;
+
         var cachePath = Path.Combine(FileSystem.AppDataDirectory, PlayerCatalogCache.CacheFileName);
         return await PlayerCatalogCache.LoadCachedOrFallbackAsync(cachePath, LoadBundledCatalogJsonAsync, cancellationToken);
     }

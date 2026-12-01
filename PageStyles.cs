@@ -19,6 +19,39 @@ public static class PageStyles
     public static readonly Color WarningBackground = Color.FromArgb("#FFF8E6");
     public static readonly Color WarningStroke = Color.FromArgb("#FFE3A3");
     public static readonly Color WarningText = Color.FromArgb("#7A4E00");
+    private static readonly Color DarkBackground = Color.FromArgb("#101B2B");
+    private static readonly Color DarkSurface = Color.FromArgb("#192A40");
+    private static readonly Color DarkText = Color.FromArgb("#F3F6FA");
+    private static readonly Color DarkStroke = Color.FromArgb("#35465D");
+
+    public static void ApplyTheme(ContentPage page, View? root = null)
+    {
+        page.SetAppThemeColor(VisualElement.BackgroundColorProperty, Background, DarkBackground);
+        ApplyThemeToView(root ?? page.Content);
+    }
+
+    private static void ApplyThemeToView(View? view)
+    {
+        if (view is null) return;
+        if (view is Label label)
+            label.SetAppThemeColor(Label.TextColorProperty, label.TextColor, DarkText);
+        if (view is Border border)
+        {
+            border.SetAppThemeColor(VisualElement.BackgroundColorProperty, Surface, DarkSurface);
+            border.SetAppThemeColor(Border.StrokeProperty, Stroke, DarkStroke);
+            ApplyThemeToView(border.Content);
+        }
+        if (view is Button button && button.BackgroundColor == Surface)
+        {
+            button.SetAppThemeColor(VisualElement.BackgroundColorProperty, Surface, DarkSurface);
+            button.SetAppThemeColor(Button.TextColorProperty, Navy, DarkText);
+        }
+        if (view is ScrollView scroll) ApplyThemeToView(scroll.Content);
+        else if (view is ContentView contentView) ApplyThemeToView(contentView.Content);
+        else if (view is Layout layout)
+            foreach (var child in layout.Children)
+                if (child is View childView) ApplyThemeToView(childView);
+    }
 
     public static Border Card(View content) => new()
     {
@@ -38,17 +71,9 @@ public static class PageStyles
         bool isModal = false,
         Func<Task>? moreAction = null)
     {
-        var layout = new Grid
-        {
-            RowDefinitions =
-            {
-                new RowDefinition(GridLength.Star),
-                new RowDefinition(GridLength.Auto)
-            }
-        };
-        layout.Add(content, 0, 0);
-        layout.Add(CreateBottomNavigation(page, selected, isModal, moreAction), 0, 1);
-        return layout;
+        // TabBar is the single navigation surface. Kept as a compatibility wrapper for pages
+        // being migrated so they do not render a second, competing navigation bar.
+        return content;
     }
 
     public static View CreateBottomNavigation(
@@ -141,13 +166,6 @@ public static class PageStyles
         }
 
         var route = BottomNavigationRoute.RouteFor(section);
-        if (section == BottomNavigationSection.Schedule)
-        {
-            await Shell.Current.GoToAsync(route);
-            return;
-        }
-
-        await Shell.Current.GoToAsync("//SchedulePage");
         await Shell.Current.GoToAsync(route);
     }
 
@@ -161,7 +179,7 @@ public static class PageStyles
             TextColor = Navy,
             FontFamily = "OpenSansSemibold",
             VerticalTextAlignment = TextAlignment.Center,
-            LineBreakMode = LineBreakMode.TailTruncation
+            LineBreakMode = LineBreakMode.WordWrap
         };
         return new Grid
         {
@@ -198,8 +216,7 @@ public static class PageStyles
         };
         if (route is null) return;
 
-        await Shell.Current.GoToAsync("//SchedulePage");
-        if (route != "//SchedulePage") await Shell.Current.GoToAsync(route);
+        await Shell.Current.GoToAsync(route);
     }
 
     public static Label MutedLabel(string text = "") => new()

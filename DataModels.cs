@@ -20,4 +20,5 @@ public sealed class TeamCard
             : null);
     public string BadgeText => Initials.FromText(TeamName);
     public string MetaText => DivisionCode;
+    public string RegistrationSummary { get; init; } = "登録区分: 選手データ未確認";
 }

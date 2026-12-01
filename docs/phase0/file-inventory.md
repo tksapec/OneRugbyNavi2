@@ -8,17 +8,17 @@
 | `App.xaml` | 未確認 |
 | `App.xaml.cs` | 未確認 |
 | `AppInfoCopy.cs` | 未確認 |
-| `AppServices.cs` | 未確認 |
-| `AppShell.xaml` | 未確認 |
-| `AppShell.xaml.cs` | 未確認 |
+| `AppServices.cs` | 部分確認（Batch 03差分） |
+| `AppShell.xaml` | 部分確認（Batch 03差分） |
+| `AppShell.xaml.cs` | 部分確認（Batch 03差分） |
 | `AssetImageResolver.cs` | 未確認 |
 | `BottomNavigationRoute.cs` | 部分確認 |
-| `DataModels.cs` | 未確認 |
+| `DataModels.cs` | 部分確認（Batch 03差分） |
 | `DivisionSwipeGesture.cs` | 未確認 |
-| `DivisionSwipeNavigation.cs` | 未確認 |
+| `DivisionSwipeNavigation.cs` | Coreへ移動（Batch 03） |
 | `FavoriteTeamLogic.cs` | 未確認 |
 | `ImageAssetCache.cs` | 部分確認 |
-| `ImageSignatureValidator.cs` | 未確認 |
+| `ImageSignatureValidator.cs` | Coreへ移動（Batch 03） |
 | `InfoPage.cs` | 未確認 |
 | `LICENSES.txt` | 部分確認 |
 | `LeagueOneDatabase.cs` | 部分確認 |
@@ -28,11 +28,11 @@
 | `MainPage.xaml.cs` | 部分確認 |
 | `MatchDetailPage.cs` | 部分確認 |
 | `MatchItem.cs` | 部分確認 |
-| `MauiProgram.cs` | 未確認 |
+| `MauiProgram.cs` | 部分確認（Batch 03差分） |
 | `MauiTypeAliases.cs` | 未確認 |
 | `OfficialRankingUrl.cs` | 未確認 |
 | `OneRugbyNavi2.csproj` | 部分確認 |
-| `OneRugbyNavi2.sln` | 未確認 |
+| `OneRugbyNavi2.sln` | 部分確認（Batch 03差分） |
 | `OneRugbyNavi2_SPECIFICATION_UPDATED.md` | 部分確認 |
 | `PageCurlDrawable.cs` | 未確認 |
 | `PageStyles.cs` | 部分確認 |
@@ -54,15 +54,15 @@
 | `Platforms/iOS/Info.plist` | 未確認 |
 | `Platforms/iOS/Program.cs` | 未確認 |
 | `Platforms/iOS/Resources/PrivacyInfo.xcprivacy` | 未確認 |
-| `PlayerCatalogCache.cs` | 未確認 |
+| `PlayerCatalogCache.cs` | 部分確認（Batch 03差分） |
 | `PlayerCatalogDuplicateDetector.cs` | 未確認 |
-| `PlayerCatalogLoader.cs` | 未確認 |
-| `PlayerCatalogModels.cs` | 未確認 |
-| `PlayerCatalogParser.cs` | 未確認 |
+| `PlayerCatalogLoader.cs` | 部分確認（Batch 03差分） |
+| `PlayerCatalogModels.cs` | 部分確認（Batch 03差分） |
+| `PlayerCatalogParser.cs` | 部分確認（Batch 03差分） |
 | `PlayerCatalogUpdateModels.cs` | 部分確認 |
 | `PlayerCatalogUpdateService.cs` | 部分確認 |
-| `PlayerDetailPage.cs` | 未確認 |
-| `PlayerFiltersPage.cs` | 未確認 |
+| `PlayerDetailPage.cs` | 部分確認（Batch 03差分） |
+| `PlayerFiltersPage.cs` | 部分確認（Batch 03差分） |
 | `PlayerPositionMatcher.cs` | 未確認 |
 | `PlayerSearch.cs` | 部分確認 |
 | `PlayerTeamHistoryDeduplicator.cs` | 未確認 |
@@ -144,11 +144,11 @@
 | `Resources/Raw/leagueone_seed.db` | 未確認 |
 | `Resources/Raw/player-catalog-manifest.json` | 未確認 |
 | `Resources/Splash/splash.png` | 未確認 |
-| `Resources/Styles/Colors.xaml` | 未確認 |
+| `Resources/Styles/Colors.xaml` | 部分確認（Batch 03差分） |
 | `Resources/Styles/Styles.xaml` | 未確認 |
 | `ScheduleCacheStore.cs` | 部分確認 |
 | `ScheduleDateGroup.cs` | 未確認 |
-| `ScheduleDisplayOrder.cs` | 未確認 |
+| `ScheduleDisplayOrder.cs` | Coreへ移動（Batch 03） |
 | `ScheduleFetcher.cs` | 部分確認 |
 | `ScheduleTableParser.cs` | 未確認 |
 | `ScheduleViewModel.cs` | 部分確認 |
@@ -158,7 +158,7 @@
 | `TeamCatalogParser.cs` | 未確認 |
 | `TeamClubPageLink.cs` | 未確認 |
 | `TeamIndexParser.cs` | 未確認 |
-| `TeamListPage.cs` | 未確認 |
+| `TeamListPage.cs` | 部分確認（Batch 03差分） |
 | `TeamLogoResolver.cs` | 未確認 |
 | `TeamOfficialPageLink.cs` | 未確認 |
 | `TeamOfficialPageNavigator.cs` | 未確認 |
@@ -189,7 +189,7 @@
 | `docs/superpowers/specs/2026-11-15-div1-player-catalog-audit-design.md` | 未確認 |
 | `docs/superpowers/specs/2026-11-15-div2-div3-player-catalog-audit-design.md` | 未確認 |
 | `tests/OneRugbyNavi2.Core.Tests/AppInfoCopyTests.cs` | 未確認 |
-| `tests/OneRugbyNavi2.Core.Tests/BottomNavigationRouteTests.cs` | 未確認 |
+| `tests/OneRugbyNavi2.Core.Tests/BottomNavigationRouteTests.cs` | 部分確認（Batch 03差分） |
 | `tests/OneRugbyNavi2.Core.Tests/DivisionSwipeGestureTests.cs` | 未確認 |
 | `tests/OneRugbyNavi2.Core.Tests/DivisionSwipeNavigationTests.cs` | 未確認 |
 | `tests/OneRugbyNavi2.Core.Tests/FavoriteTeamLogicTests.cs` | 未確認 |
@@ -229,3 +229,20 @@
 - `ScheduleFetcher.cs`, `MatchItem.cs`, `ScheduleViewModel.cs`, `MatchDetailPage.cs`, `MainPage.xaml.cs`, `SeasonCatalog.cs`: 修正に関係する箇所を部分確認。全体のレビュー完了ではない。
 - `Resources/Raw/league-one-players-2026-27.json`: 対象6人の出典とrevisionのみ確認。全選手の精査はしていない。
 - `docs/player-catalog.md`, `tests/OneRugbyNavi2.Core.Tests/PlayerCatalogUpdateTests.cs`: 出典・版比較に関連する箇所を部分確認。
+
+
+## Batch 03 additions
+
+以下は今回の差分として関連実装・テストを部分確認した。これは各ファイルの全行を独立監査したことを意味しない。`player-data/snapshots/**` はv2生成候補の全shardであり、Python validatorがmanifest・件数・ハッシュ・重複・カテゴリ構造を検証した。人物情報の事実確認は行っていない。
+
+| ファイル/範囲 | 状況 |
+|---|---|
+| `Core/OneRugbyNavi2.Core/**` | 部分確認・全C#テストで検証 |
+| `HomePage.cs`, `MorePage.cs`, `PlayerCatalogDistributionService.cs`, `PlayerRegistrationCategoryLogic.cs` | 部分確認・関連テストあり |
+| `Resources/Images/nav_home.svg` | ビルド資産として確認 |
+| `tools/player_data_v2.py`, `tools/migrate_player_catalog_v2.py`, `tools/validate_player_data_v2.py` | 部分確認・Pythonテスト/生成検証 |
+| `player-data/schema/*.json` | JSON構文確認、shard/manifestリリース検証 |
+| `player-data/manifest.json`, `player-data/snapshots/**` | 自動生成移行候補、人物事実は未確認 |
+| `docs/player-data-maintenance.md`, `docs/phase0/batch-03.md`, `docs/player-catalog.md` | 差分確認 |
+| `tests/OneRugbyNavi2.Core.Tests/{PlayerCatalogDistributionTests,PlayerRegistrationCategoryLogicTests,SqliteProviderCompatibilityTests}.cs` | テストコード確認・実行成功 |
+| `tests/test_player_data_v2.py` | テストコード確認・実行成功 |
