@@ -29,3 +29,5 @@ C#/.NET MAUIを維持し、Core (モデル・ルール・ユースケースと�
 読み込み・ローカル先出し・部分失敗・オフライン・初回空・再試行と最終成功時刻を明示する。色だけで状態を表さず、48dp、拡大文字、TalkBack、キーボード表示、360/412dpと横画面・タブレット、ダークモードを受入項目とする。実機未確認。操作、配色、コントラスト、画面遷移の詳細な設計と機能対応表は未完了。
 
 判断事項: 5タブと4タブの優先、観戦予定の通知範囲、結果秘匿の共有時の扱い、Androidの最低バージョン変更の可否。
+
+代表実コードの部分比較: [旧eShop MauiProgram.cs](https://github.com/dotnet-architecture/eshop-mobile-client/blob/dfbb42290f4a076239b64ef14f37ba4150353ca3/eShopOnContainers/MauiProgram.cs) はサービス・ViewModel・ViewをDIに登録している。依存注入の責務分離に参考になるが、寿命設定は当アプリの画面状態に合わせて判断する。[FlashScore FixturesRepository.kt](https://github.com/jakubrzeznicki/FlashScore-Compose/blob/2217fc3570113bf259e62e52f9e80ec31a99828c/core/data/src/main/java/com/example/data/fixture/repository/FixturesRepository.kt) はローカル試合データの購読とリモート取得を分離している。更新状態・競合の管理に参考になるが、Kotlin/Flow実装をそのまま移植せず、ライセンスも未確認。両プロジェクトのテストの詳細比較は未完了。
