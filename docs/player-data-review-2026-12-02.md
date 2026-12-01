@@ -69,3 +69,7 @@
 未掲載/未照合: レスリー・ファイバ、ティアン・トーマスウィーラー、末 拓実
 
 参照: https://league-one.jp/team/138 ; https://league-one.jp/player/517150 ; https://league-one.jp/player/517182 ; https://www.rugby.com.au/wallabies/news/wallabies-squad-confirmed-for-november-nations-championship-tests-20261022 ; https://springboks.rugby/news-features/articles/2026/11/16/etzebeth-returns-as-erasmus-tweaks-bok-team-to-face-ireland ; https://springboks.rugby/news-features/articles/2026/11/18/charged-up-ireland-will-await-boks-in-dublin ; https://campaigns.supersport.com/rugby/match/f16f2578-4a0b-44f7-81b4-2df9cd100940
+
+## 追加照合 revision 3
+
+公式選手一覧を再確認し、末 拓実（1998-03-08）の生年月日の作業用転記誤りを訂正。元データの生年月日は正しかったため変更せず、カテゴリA-1を登録。豊田自動織機の公式掲載52名すべてを照合・更新した。元カタログにのみ存在するレスリー・ファイバ、ティアン・トーマスウィーラーの2名は未確認のまま保持。カテゴリ変更・追加は合計54名、代表歴更新2名。人数変更なし。正式配信・全世代の既存validator実行は未実施。
