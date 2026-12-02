@@ -706,8 +706,47 @@ namespace OneRugbyNavi2
         private static HashSet<Item> FindAmbiguousItems(IEnumerable<Item> items)
         {
             var all = items.Distinct().ToList();
-            return all.Where(candidate => !HasOfficialId(candidate) &&
-                all.Where(other => !ReferenceEquals(candidate, other) && IsSameFixture(candidate, other)).Take(2).Count() > 1).ToHashSet();
+            var buckets = new Dictionary<string, List<Item>>(StringComparer.Ordinal);
+            var itemKeys = new Dictionary<Item, string[]>(all.Count);
+            foreach (var item in all)
+            {
+                var keys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var year in new[] { 0, 2025, 2026 })
+                {
+                    var home = SeasonCatalog.GetTeamIdentityKey(item.Home, year);
+                    var away = SeasonCatalog.GetTeamIdentityKey(item.Away, year);
+                    if (home.Length > 0 && away.Length > 0) keys.Add($"T:{home}\0{away}");
+                }
+                if (HasOfficialId(item)) keys.Add("I:" + item.MatchId);
+                itemKeys[item] = keys.ToArray();
+                foreach (var key in keys)
+                {
+                    if (!buckets.TryGetValue(key, out var bucket)) buckets.Add(key, bucket = new List<Item>());
+                    bucket.Add(item);
+                }
+            }
+
+            var ambiguous = new HashSet<Item>();
+            foreach (var candidate in all)
+            {
+                if (HasOfficialId(candidate)) continue;
+                var possibleMatches = new HashSet<Item>();
+                var matchCount = 0;
+                foreach (var key in itemKeys[candidate])
+                {
+                    foreach (var other in buckets[key])
+                    {
+                        if (ReferenceEquals(candidate, other) || !possibleMatches.Add(other)) continue;
+                        if (IsSameFixture(candidate, other) && ++matchCount > 1)
+                        {
+                            ambiguous.Add(candidate);
+                            break;
+                        }
+                    }
+                    if (ambiguous.Contains(candidate)) break;
+                }
+            }
+            return ambiguous;
         }
 
         private static List<SeasonOption> ParseSeasons(HtmlDocument doc)

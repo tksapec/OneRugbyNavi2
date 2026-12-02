@@ -7,6 +7,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="OneRugbyNavi2.Core.Tests" />
     <InternalsVisibleTo Include="OneRugbyNavi2" />
+    <InternalsVisibleTo Include="PerformanceHarness" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj" />

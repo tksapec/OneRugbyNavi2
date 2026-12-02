@@ -30,6 +30,14 @@ public sealed class PlayerCatalogDistributionService
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
     private readonly SemaphoreSlim _shardCacheGate = new(1, 1);
+    private ShardCacheBudget? _shardCacheBudget;
+    private int _shardCacheBudgetScans;
+    private int _shardCacheBudgetEnvelopeReads;
+    private long _shardCacheBudgetEnvelopeBytes;
+
+    internal int ShardCacheBudgetScans => Volatile.Read(ref _shardCacheBudgetScans);
+    internal int ShardCacheBudgetEnvelopeReads => Volatile.Read(ref _shardCacheBudgetEnvelopeReads);
+    internal long ShardCacheBudgetEnvelopeBytes => Interlocked.Read(ref _shardCacheBudgetEnvelopeBytes);
 
     public PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory)
     {
@@ -85,6 +93,10 @@ public sealed class PlayerCatalogDistributionService
             }
         }
 
+        // The active/previous envelopes can change between update calls. Rebuild the
+        // protected set once per generation update, then maintain its byte total while
+        // the shard gate serializes writes; never parse both large envelopes per shard.
+        _shardCacheBudget = null;
         var shardBytesByIndex = new byte[manifest.Shards.Count][];
         await Parallel.ForEachAsync(Enumerable.Range(0, manifest.Shards.Count),
             new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = timeout.Token },
@@ -213,9 +225,11 @@ public sealed class PlayerCatalogDistributionService
         await _shardCacheGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await EnforceShardCacheBudgetAsync(bytes.Length, cancellationToken).ConfigureAwait(false);
+            var previousLength = File.Exists(cachedPath) ? new FileInfo(cachedPath).Length : 0;
+            await EnforceShardCacheBudgetAsync(bytes.Length, shard.Sha256, previousLength, cancellationToken).ConfigureAwait(false);
             Directory.CreateDirectory(shardDirectory);
             await PlayerCatalogCache.SaveAtomicallyAsync(cachedPath, DecodeUtf8(bytes), cancellationToken).ConfigureAwait(false);
+            if (_shardCacheBudget is { } budget) budget.TotalBytes += bytes.Length - previousLength;
         }
         finally { _shardCacheGate.Release(); }
         return bytes;
@@ -329,37 +343,48 @@ public sealed class PlayerCatalogDistributionService
     private async Task WriteMarkerAsync(CancellationToken cancellationToken)
         => await PlayerCatalogCache.SaveAtomicallyAsync(Path.Combine(_cacheDirectory, V2InstalledMarkerName), "formatVersion=2", cancellationToken).ConfigureAwait(false);
 
-    private async Task EnforceShardCacheBudgetAsync(int incomingBytes, CancellationToken cancellationToken)
+    private async Task EnforceShardCacheBudgetAsync(int incomingBytes, string replacementHash, long replacementLength,
+        CancellationToken cancellationToken)
     {
         var directory = Path.Combine(_cacheDirectory, "shards");
         if (!Directory.Exists(directory)) return;
-        var protectedHashes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var envelopeName in new[] { CacheEnvelopeName, PreviousEnvelopeName })
+        var budget = _shardCacheBudget;
+        if (budget is null)
         {
-            var envelopePath = Path.Combine(_cacheDirectory, envelopeName);
-            try
+            Interlocked.Increment(ref _shardCacheBudgetScans);
+            var protectedHashes = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var envelopeName in new[] { CacheEnvelopeName, PreviousEnvelopeName })
             {
-                if (!File.Exists(envelopePath) || new FileInfo(envelopePath).Length > MaximumEnvelopeBytes) continue;
-                var raw = await File.ReadAllTextAsync(envelopePath, cancellationToken).ConfigureAwait(false);
-                var envelope = JsonSerializer.Deserialize<CacheEnvelope>(raw, JsonOptions);
-                if (envelope is null) continue;
-                var manifest = ParseManifest(envelope.ManifestJson);
-                foreach (var shard in manifest.Shards) protectedHashes.Add(shard.Sha256);
+                var envelopePath = Path.Combine(_cacheDirectory, envelopeName);
+                try
+                {
+                    if (!File.Exists(envelopePath) || new FileInfo(envelopePath).Length > MaximumEnvelopeBytes) continue;
+                    Interlocked.Increment(ref _shardCacheBudgetEnvelopeReads);
+                    Interlocked.Add(ref _shardCacheBudgetEnvelopeBytes, new FileInfo(envelopePath).Length);
+                    var raw = await File.ReadAllTextAsync(envelopePath, cancellationToken).ConfigureAwait(false);
+                    var envelope = JsonSerializer.Deserialize<CacheEnvelope>(raw, JsonOptions);
+                    if (envelope is null) continue;
+                    var manifest = ParseManifest(envelope.ManifestJson);
+                    foreach (var shard in manifest.Shards) protectedHashes.Add(shard.Sha256);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException) { }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException) { }
+            var files = new DirectoryInfo(directory).GetFiles("*.json");
+            budget = new ShardCacheBudget(protectedHashes, files.Sum(file => file.Length));
+            _shardCacheBudget = budget;
         }
-        var files = new DirectoryInfo(directory).GetFiles("*.json");
-        long total = files.Sum(file => file.Length);
-        foreach (var file in files.OrderBy(file => file.LastWriteTimeUtc))
+        foreach (var file in new DirectoryInfo(directory).GetFiles("*.json").OrderBy(file => file.LastWriteTimeUtc))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var hash = Path.GetFileNameWithoutExtension(file.Name);
-            if (protectedHashes.Contains(hash) || total + incomingBytes <= MaximumCachedShardBytes) continue;
-            try { total -= file.Length; file.Delete(); }
+            if (string.Equals(hash, replacementHash, StringComparison.Ordinal) || budget.ProtectedHashes.Contains(hash) ||
+                budget.TotalBytes - replacementLength + incomingBytes <= MaximumCachedShardBytes) continue;
+            var length = file.Length;
+            try { file.Delete(); budget.TotalBytes -= length; }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        if (total + incomingBytes > MaximumCachedShardBytes)
+        if (budget.TotalBytes - replacementLength + incomingBytes > MaximumCachedShardBytes)
             throw new IOException("The player-data shard cache budget is full; active generations were preserved.");
     }
 
@@ -615,6 +640,11 @@ public sealed class PlayerCatalogDistributionService
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public PlayerCatalogDocument Catalog { get; init; } = null!;
+    }
+    private sealed class ShardCacheBudget(HashSet<string> protectedHashes, long totalBytes)
+    {
+        public HashSet<string> ProtectedHashes { get; } = protectedHashes;
+        public long TotalBytes { get; set; } = totalBytes;
     }
     private sealed record TeamDefinition(string TeamId, string Name, string Division);
     private sealed record ShardDescriptor(string Path, string? TeamId, string Sha256, int ByteLength, int PlayerCount);

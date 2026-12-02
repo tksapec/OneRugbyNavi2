@@ -47,6 +47,8 @@ public sealed class PlayerCatalogDistributionTests
         {
             var service = new PlayerCatalogDistributionService(http, directory);
             var first = await service.UpdateAsync();
+            Assert.Equal(0, service.ShardCacheBudgetScans);
+            Assert.Equal(0, service.ShardCacheBudgetEnvelopeReads);
             var second = await service.UpdateAsync();
             Assert.Single(first.Catalog.Players);
             Assert.Equal(7, first.Catalog.DistributionRevision);
@@ -54,6 +56,20 @@ public sealed class PlayerCatalogDistributionTests
             Assert.Equal(2, handler.ManifestRequests);
             Assert.Equal(1, handler.ShardRequests);
             Assert.Equal("A-2", second.Catalog.Players[0].RegistrationCategories[0].Category);
+            var (nextManifest, nextPath, nextShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(nextManifest, nextPath, nextShard);
+            handler.Revision = 8;
+            var updated = await service.UpdateAsync();
+            Assert.Equal(8, updated.Catalog.DistributionRevision);
+            Assert.Equal(1, service.ShardCacheBudgetScans);
+            Assert.Equal(1, service.ShardCacheBudgetEnvelopeReads);
+            var (thirdManifest, thirdPath, thirdShard) = Fixture(changed: true, category: "B");
+            handler.ReplaceGeneration(thirdManifest, thirdPath, thirdShard);
+            handler.Revision = 9;
+            var third = await service.UpdateAsync();
+            Assert.Equal(9, third.Catalog.DistributionRevision);
+            Assert.Equal(2, service.ShardCacheBudgetScans);
+            Assert.Equal(3, service.ShardCacheBudgetEnvelopeReads);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -77,6 +93,33 @@ public sealed class PlayerCatalogDistributionTests
             Assert.Equal(7, result.Catalog.DistributionRevision);
             Assert.Equal(1, handler.ShardRequests);
             Assert.Equal(shardBytes, await File.ReadAllBytesAsync(Path.Combine(shardCache, hash + ".json")));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Oversized_active_shard_is_replaced_without_blocking_generation_recovery()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            var active = await service.UpdateAsync();
+            var hash = Convert.ToHexString(SHA256.HashData(shardBytes)).ToLowerInvariant();
+            var cachedPath = Path.Combine(directory, "shards", hash + ".json");
+            await File.WriteAllBytesAsync(cachedPath, new byte[512 * 1024 + 1]);
+            handler.Revision = 8;
+            handler.ResetCounters();
+
+            var recovered = await service.UpdateAsync();
+
+            Assert.Equal(7, active.Catalog.DistributionRevision);
+            Assert.Equal(8, recovered.Catalog.DistributionRevision);
+            Assert.Equal(shardBytes, await File.ReadAllBytesAsync(cachedPath));
+            Assert.Equal(1, handler.ShardRequests);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -234,6 +277,7 @@ public sealed class PlayerCatalogDistributionTests
         public int ShardRequests { get; private set; }
         public bool Tamper { get; set; }
         public int Revision { get; set; } = 7;
+        public void ResetCounters() { ManifestRequests = 0; ShardRequests = 0; }
         public void ReplaceGeneration(string newManifest, string newPath, byte[] newShard)
         { _manifest = newManifest; _path = newPath; _shard = newShard; }
 
@@ -242,7 +286,7 @@ public sealed class PlayerCatalogDistributionTests
             if (request.RequestUri == PlayerCatalogDistributionService.DefaultManifestUri)
             {
                 ManifestRequests++;
-                var json = Revision == 7 ? _manifest : _manifest.Replace("\"revision\":7", "\"revision\":8", StringComparison.Ordinal);
+                var json = _manifest.Replace("\"revision\":7", $"\"revision\":{Revision}", StringComparison.Ordinal);
                 return RespondAsync(json, request, cancellationToken);
             }
             if (request.RequestUri!.AbsolutePath.EndsWith(_path, StringComparison.Ordinal))

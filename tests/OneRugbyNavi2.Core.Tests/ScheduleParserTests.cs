@@ -7,6 +7,20 @@ namespace OneRugbyNavi2.Core.Tests;
 public sealed class ScheduleParserTests
 {
     [Fact]
+    public void Cached_match_normalization_preserves_ambiguous_fixture_groups()
+    {
+        var matches = Enumerable.Range(0, 3).Select(index => new ScheduleFetcher.Item
+        {
+            SeasonKey = "2026", SeasonStartYear = 2026, CategoryCode = "D1", Date = "2027-01-01",
+            Home = "Home RFC", Away = "Away RFC", MatchId = $"unverified-{index}"
+        }).ToArray();
+
+        var normalized = ScheduleFetcher.NormalizeCachedMatches(matches);
+
+        Assert.Equal(3, normalized.Count);
+    }
+
+    [Fact]
     public void Annual_schedule_parser_distinguishes_recognized_empty_table_from_unknown_response()
     {
         var validEmpty = ScheduleTableParser.ParseWithReadiness(

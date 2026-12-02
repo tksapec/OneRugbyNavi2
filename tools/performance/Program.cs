@@ -88,7 +88,7 @@ foreach (var fixtureCount in new[] { 0, 100, 1000 })
 
 // Use synthetic legacy JSON records in an isolated temporary app-data directory. One static repository is configured once;
 // each repetition imports a different season, exercising the production ScheduleCacheStore migration path.
-var migrationRoot = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b11-migration-" + Guid.NewGuid().ToString("N"));
+var migrationRoot = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b12-migration-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(migrationRoot);
 var migrationRepository = new ScheduleSqliteRepository(Path.Combine(migrationRoot, "schedule-user-v1.db"));
 ScheduleCacheStore.Configure(migrationRepository, migrationRoot);
@@ -130,6 +130,14 @@ foreach (var count in new[] { 100, 1000 })
         return new SampleExtra(Math.Max(0, databaseBytesAfter - databaseBytesBefore), count, $"migration-status={loaded.Status};attendance-plan-preserved=true;database-growth-bytes={Math.Max(0, databaseBytesAfter - databaseBytesBefore)}", elapsed, allocated);
     });
 }
+
+var normalizationFixtures = Enumerable.Range(0, 1000).Select(i => LegacyMatch("2026", i)).ToArray();
+await Measure("sqlite.legacy_normalization.1000", Warmups, Repetitions, _ =>
+{
+    var normalized = ScheduleFetcher.NormalizeCachedMatches(normalizationFixtures);
+    if (normalized.Count != normalizationFixtures.Length) throw new InvalidDataException("Ambiguous legacy fixtures were unexpectedly merged.");
+    return Task.FromResult<SampleExtra?>(new SampleExtra(0, normalized.Count, "1000 synthetic fixtures; ambiguous duplicate groups preserved"));
+});
 
 // V2 sync is driven against the immutable revision-11 release files with an in-memory HTTP handler.
 var release = await Release.LoadAsync(manifestPath);
@@ -190,12 +198,15 @@ async Task Measure(string name, int warmups, int repetitions, Func<int, Task<Sam
 
 static async Task<SampleExtra?> RunV2(string mode, Release release, int? iteration)
 {
-    var cache = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b11-v2-" + Guid.NewGuid().ToString("N"));
+    var cache = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b12-v2-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(cache);
     var handler = new ReleaseHandler(release);
     double? targetDuration = null; long? targetAllocated = null;
     using var http = new HttpClient(handler);
     var service = new PlayerCatalogDistributionService(http, cache);
+    var budgetScansBefore = 0;
+    var budgetReadsBefore = 0;
+    long budgetBytesBefore = 0;
     try
     {
         if (mode == "initial")
@@ -212,6 +223,7 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
         {
             var first = await service.UpdateAsync();
             handler.ResetCounters();
+            budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
@@ -223,10 +235,13 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             var changed = await release.WithChangedShardsAsync(mode == "all-changed");
             handler.SetRelease(changed);
             handler.ResetCounters();
+            budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
-            var expectedRequests = mode == "all-changed" ? release.Shards.Count : 1;
+            var expectedRequests = mode == "all-changed"
+                ? changed.Shards.Where((shard, index) => !string.Equals(shard.Hash, release.Shards[index].Hash, StringComparison.Ordinal)).Count()
+                : 1;
             if (!second.Changed || second.Catalog.Players.Count != first.Catalog.Players.Count || handler.ShardRequests != expectedRequests)
                 throw new InvalidDataException($"Changed shard sync mismatch: expected {expectedRequests} shard requests, got {handler.ShardRequests}.");
         }
@@ -238,6 +253,7 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             await File.WriteAllBytesAsync(shardPath, new byte[512 * 1024 + 1]);
             handler.SetRelease(await release.WithRevisionOnlyAsync());
             handler.ResetCounters();
+            budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
@@ -249,6 +265,7 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             var first = await service.UpdateAsync();
             handler.FailManifest = true;
             handler.ResetCounters();
+            budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             try { await service.UpdateAsync(); throw new InvalidDataException("Expected manifest request failure."); }
             catch (HttpRequestException) { }
@@ -257,7 +274,7 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             if (cached?.DistributionRevision != first.Catalog.DistributionRevision) throw new InvalidDataException("Failed update replaced the active generation.");
         }
         var bytes = handler.ManifestBytes + handler.ShardBytes;
-        return new SampleExtra(bytes, release.PlayerCount, $"manifestRequests={handler.ManifestRequests};shardRequests={handler.ShardRequests};manifestBytes={handler.ManifestBytes};shardBytes={handler.ShardBytes};cache={mode}", targetDuration, targetAllocated);
+        return new SampleExtra(bytes, release.PlayerCount, $"manifestRequests={handler.ManifestRequests};shardRequests={handler.ShardRequests};manifestBytes={handler.ManifestBytes};shardBytes={handler.ShardBytes};budgetScans={service.ShardCacheBudgetScans - budgetScansBefore};budgetEnvelopeReads={service.ShardCacheBudgetEnvelopeReads - budgetReadsBefore};budgetEnvelopeBytes={service.ShardCacheBudgetEnvelopeBytes - budgetBytesBefore};cache={mode}", targetDuration, targetAllocated);
     }
     finally { if (Directory.Exists(cache)) Directory.Delete(cache, recursive: true); }
 }
@@ -272,13 +289,13 @@ static long DatabaseBytes(string path) => Directory.GetFiles(Path.GetDirectoryNa
 
 string TempDb(int iteration, string mode, int size)
 {
-    var dir = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b11-sqlite-" + Guid.NewGuid().ToString("N"));
+    var dir = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b12-sqlite-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(dir);
     temporaryDatabaseDirectories.Add(dir);
     return Path.Combine(dir, $"{mode}-{size}-{iteration}.db");
 }
 
-static object LegacyMatch(string season, int i) => new ScheduleFetcher.Item { SeasonKey = season, SeasonLabel = "synthetic", CategoryCode = "D1", Division = "DIV1", Round = $"Round {i / 10 + 1}", Date = "2027-01-01", Kickoff = "14:00", Home = $"Home {i % 30}", Away = $"Away {(i + 1) % 30}", MatchId = $"legacy-{season}-{i}", SourceUrl = "https://example.test/schedule" };
+static ScheduleFetcher.Item LegacyMatch(string season, int i) => new() { SeasonKey = season, SeasonLabel = "synthetic", CategoryCode = "D1", Division = "DIV1", Round = $"Round {i / 10 + 1}", Date = "2027-01-01", Kickoff = "14:00", Home = $"Home {i % 30}", Away = $"Away {(i + 1) % 30}", MatchId = $"legacy-{season}-{i}", SourceUrl = "https://example.test/schedule" };
 static double Percentile(double[] sorted, double p) => sorted[Math.Clamp((int)Math.Ceiling(p * sorted.Length) - 1, 0, sorted.Length - 1)];
 static string? GetArg(string[] values, string key) { var index = Array.IndexOf(values, key); return index >= 0 && index + 1 < values.Length ? values[index + 1] : null; }
 static string FindRepositoryRoot() { for (var d = new DirectoryInfo(Environment.CurrentDirectory); d is not null; d = d.Parent) if (File.Exists(Path.Combine(d.FullName, "OneRugbyNavi2.sln"))) return d.FullName; throw new DirectoryNotFoundException("Run from repository root."); }

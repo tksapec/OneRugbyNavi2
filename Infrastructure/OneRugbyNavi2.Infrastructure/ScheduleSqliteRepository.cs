@@ -637,6 +637,20 @@ public sealed class ScheduleSqliteRepository
         string category, string payloadJson)
     {
         using var document = JsonDocument.Parse(payloadJson, JsonOptions);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO schedule_fixtures(season_key,category,match_key,match_id,match_date,kickoff,status,home_score,away_score,source_url,payload_json)
+            VALUES($season,$category,$key,$id,$date,$kickoff,$status,$home_score,$away_score,$source,$payload);
+            """;
+        foreach (var name in new[] { "$season", "$category", "$key", "$id", "$date", "$kickoff", "$status", "$home_score", "$away_score", "$source", "$payload" })
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            command.Parameters.Add(parameter);
+        }
+        command.Parameters["$season"].Value = seasonKey;
+        command.Parameters["$category"].Value = category;
         foreach (var item in document.RootElement.EnumerateArray())
         {
             var matchId = GetString(item, "MatchId");
@@ -648,23 +662,15 @@ public sealed class ScheduleSqliteRepository
             var stableId = !string.IsNullOrWhiteSpace(matchId) ? "id:" + matchId :
                 !string.IsNullOrWhiteSpace(matchCode) ? "code:" + matchCode :
                 string.Join("|", seasonKey, category, date, kickoff, home, away);
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = """
-                INSERT INTO schedule_fixtures(season_key,category,match_key,match_id,match_date,kickoff,status,home_score,away_score,source_url,payload_json)
-                VALUES($season,$category,$key,$id,$date,$kickoff,$status,$home_score,$away_score,$source,$payload);
-                """;
-            command.Parameters.AddWithValue("$season", seasonKey);
-            command.Parameters.AddWithValue("$category", category);
-            command.Parameters.AddWithValue("$key", stableId);
-            command.Parameters.AddWithValue("$id", DbValue(matchId));
-            command.Parameters.AddWithValue("$date", DbValue(date));
-            command.Parameters.AddWithValue("$kickoff", DbValue(kickoff));
-            command.Parameters.AddWithValue("$status", DbValue(GetString(item, "Status")));
-            command.Parameters.AddWithValue("$home_score", DbValue(GetInt(item, "HomeScore")));
-            command.Parameters.AddWithValue("$away_score", DbValue(GetInt(item, "AwayScore")));
-            command.Parameters.AddWithValue("$source", DbValue(GetString(item, "SourceUrl")));
-            command.Parameters.AddWithValue("$payload", item.GetRawText());
+            command.Parameters["$key"].Value = stableId;
+            command.Parameters["$id"].Value = DbValue(matchId);
+            command.Parameters["$date"].Value = DbValue(date);
+            command.Parameters["$kickoff"].Value = DbValue(kickoff);
+            command.Parameters["$status"].Value = DbValue(GetString(item, "Status"));
+            command.Parameters["$home_score"].Value = DbValue(GetInt(item, "HomeScore"));
+            command.Parameters["$away_score"].Value = DbValue(GetInt(item, "AwayScore"));
+            command.Parameters["$source"].Value = DbValue(GetString(item, "SourceUrl"));
+            command.Parameters["$payload"].Value = item.GetRawText();
             command.ExecuteNonQuery();
         }
     }
