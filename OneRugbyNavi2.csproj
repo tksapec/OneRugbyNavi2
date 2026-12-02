@@ -43,6 +43,7 @@
     <Compile Remove="Core\**\*.cs" />
     <Compile Remove="Infrastructure\**\*.cs" />
     <Compile Remove="tests\**\*.cs" />
+    <Compile Remove="tools\**\*.cs" />
     <MauiXaml Remove="tests\**\*.xaml" />
   </ItemGroup>
 

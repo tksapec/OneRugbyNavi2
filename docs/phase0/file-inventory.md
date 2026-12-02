@@ -1,5 +1,7 @@
 # Batch 09 コードレビュー対象ファイル台帳
 
+> **台帳の現行性:** 本文はBatch 09の基準ツリーを記録する歴史資料であり、そのTracked files数や重複行を現行母数に使わない。Batch 10開始時点の319 pathsをblob SHA単位で一意に記録した [`file-inventory-batch-11.csv`](file-inventory-batch-11.csv) を最新の正本とする。Batch 11開始時点のMarkdown文書一覧と規範優先順位は [`spec-document-review-batch-11.md`](spec-document-review-batch-11.md) を参照。
+
 基準ツリー: commit `a95fbbc8615af044f74cf469b8f404498efd02cf`（作業差分を含まない開始SHA）。全tracked fileを`git ls-files`から採取。レビュー対象ファイルは実際に本文全体を読んで初めて「全体確認」とする。検索・テスト・構造一覧だけでは全体確認にしない。画像・選手事実データはコードレビュー件数に含めず、参照/構造/権利確認範囲を別記する。
 
 Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実数は304ファイル。

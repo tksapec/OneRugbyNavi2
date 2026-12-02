@@ -95,6 +95,35 @@ public sealed class PlayerCatalogTests
         Assert.True(PlayerPositionMatcher.HasPosition(player, "UTB"));
     }
 
+    [Theory]
+    [InlineData("PR", "プロップ")]
+    [InlineData("HO", "hooker")]
+    [InlineData("LO", "ロック")]
+    [InlineData("FL", "flanker")]
+    [InlineData("No.8", "number 8")]
+    [InlineData("SH", "スクラムハーフ")]
+    [InlineData("SO", "stand off")]
+    [InlineData("CTB", "センター")]
+    [InlineData("WTB", "ウィング")]
+    [InlineData("FB", "full-back")]
+    [InlineData("UTB", "ユーティリティーバック")]
+    [InlineData("CUSTOM", "custom role")]
+    public void Position_filter_resolves_position_aliases_and_normalizes_punctuation(string filter, string storedPosition)
+    {
+        var player = new PlayerRecord { Positions = [null!, " ", storedPosition] };
+
+        Assert.True(PlayerPositionMatcher.HasPosition(player, filter));
+        Assert.False(PlayerPositionMatcher.HasPosition(new PlayerRecord { Positions = ["Unrelated"] }, filter));
+    }
+
+    [Fact]
+    public void Position_filter_rejects_missing_player_or_blank_filter()
+    {
+        Assert.Throws<ArgumentNullException>(() => PlayerPositionMatcher.HasPosition(null!, "PR"));
+        Assert.Throws<ArgumentNullException>(() => PlayerPositionMatcher.HasPosition(new PlayerRecord(), null!));
+        Assert.Throws<ArgumentException>(() => PlayerPositionMatcher.HasPosition(new PlayerRecord(), "  "));
+    }
+
     [Fact]
     public void Bundled_team_history_is_normalized_and_school_university_club_ordered()
     {

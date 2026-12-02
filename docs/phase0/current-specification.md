@@ -1,0 +1,38 @@
+# OneRugbyNavi2 現行製品仕様（2026-12-02）
+
+この文書はコード、Android manifest、Release build設定、試験記録から確認した実装仕様をまとめる。古い提案との優先関係はこの文書に従う。確認不能な実機動作や外部公開状況は仕様上の事実とみなさない。
+
+## 実行基盤
+
+- .NET SDK 11.0.100、.NET MAUI 11.0.10、Androidのみを対象とする。`global.json` はSDK 11.0.100を固定。
+- application id `com.tksapec.onerugbynavi2`、version 1.0.0 / 10000。Android min API 24、target/compile API 37。Release構成はarm64-v8aとx86_64。
+- メイン画面、日程、チーム、選手検索、選手詳細、ランキングWebView、その他メニューは実装されている。Android通知は未実装。
+
+## 日程・観戦予定
+
+- 日程は公式League Oneページから取得する。季節、Division、試合区分等で分けたSQLite cacheに保存し、取得失敗時は前回保存データを維持する。partial成功もpartialとして記録する。保存値と表示日時の実機動作は別途受入確認が必要。
+- 観戦予定はschedule databaseと分離されたユーザーSQLiteに保存する。照合はseason/categoryと安定キー等で曖昧一致を避ける。バックアップ対象外設定があるが、実端末で復元挙動は未確認。
+- 公式試合IDがない試合にIDを推測生成しない。得点と終了状態の判定等、詳細は`MatchItem`/`ScheduleSemantics`とテストを参照する。
+
+## チームと選手
+
+- 2026-27のチーム・選手カタログを同梱する。検索は名前、チーム、ポジション、登録区分、学校/チーム歴等のカタログ項目を使う。写真キャッシュはサイズ・署名検証を行う。
+- 選手データはv2 manifest + immutable shardsでアプリ本体から独立して配信できる。固定HTTPS配信先のmanifest revision、shard hash/byte/count/schemaを検証し、完全世代だけを採用する。更新失敗では最後に有効だった世代を維持する。v1同梱/キャッシュは初回・offline fallback。
+- 2026-12-02時点のrevision 11は別ブランチ候補であり、アプリ製品データへの取り込みや正式公開を意味しない。事実編集・公開手順は[`../player-data-maintenance.md`](../player-data-maintenance.md)に従う。
+- 公式ランキングは許可済みLeague One WebViewで表示する。選手比較、学校別統計、選手スタッツ管理、独自ランキング/集計、プロフィール全件の自動クローリングは現行機能ではない。
+
+## オフライン、ネットワーク、エラー状態
+
+- 最後に正常保存された日程、チーム情報、選手カタログは通信失敗時の表示候補となる。失敗応答で正常キャッシュを空に置き換えない。
+- キャッシュサイズ/破損/未対応状態を区別する実装がある。日程・チーム取得サイズ、画像、選手v1/v2データには上限と入力検証がある。すべてのAndroid端末上での復旧動作は未確認。
+- Android source manifestの権限はINTERNETとACCESS_NETWORK_STATE。依存AAR由来の未使用biometric権限はmerge後に除外する。Release artifactはdebug署名であり、配布用署名ではない。
+
+## 画面と操作
+
+現行画面一覧・静的な操作フロー・既知の画面状態は[`batch-08.md`](batch-08.md)を参照する。画面設計の歴史案は[`../superpowers/specs/`](../superpowers/specs/)にあり、現行実装との不一致箇所はspec review ledgerに記録する。実機レイアウト、TalkBack、文字倍率、コントラスト、起動/描画時間はCloudで検証していない。
+
+## 根拠と変更手順
+
+- 製品の構成根拠: `OneRugbyNavi2.csproj`, `global.json`, `MauiProgram.cs`, `Platforms/Android/AndroidManifest.xml`, Core/Infrastructureの実装とテスト。
+- 詳細な品質・ライセンス・性能の測定値: [`batch-11.md`](batch-11.md), [`performance-batch-11.md`](performance-batch-11.md), [`license-audit-batch-11.md`](license-audit-batch-11.md), [`coverage-batch-11.md`](coverage-batch-11.md)。
+- 古い要望/採否/変更履歴は[`../../OneRugbyNavi2_SPECIFICATION_UPDATED.md`](../../OneRugbyNavi2_SPECIFICATION_UPDATED.md)に保持する。古い章だけに書かれた将来案は現行機能ではない。

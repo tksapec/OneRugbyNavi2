@@ -8,6 +8,8 @@
 
 > **現行実装スナップショット (2026-12-02):** 製品は.NET 11 / .NET MAUI 11のAndroidアプリで、minSdk API 24、target/compile API 37、ABIはarm64-v8aとx86_64。ApplicationIdとバージョンは下記の値を維持する。試合日程は公式ページから取得し、SQLiteキャッシュでオフライン表示する。選手カタログはrevision・ハッシュ検証を持つ独立v2配信で、試合日程/アプリAPKの更新とは独立している。チーム一覧は同一シーズンかつ完全検証済みの選手manifestにある27チーム定義を利用できる。新しいシーズンの公式編成が未確認なら一覧を完全データとして扱わずpartialとし、チームや移籍を推測しない。観戦予定は端末内に保存する。Android通知は未対応。画面、受入試験、既知制約は `docs/phase0/batch-08.md` に記録する。
 
+> **文書の現行性:** 以下の章は旧来の計画・要求を含み、実装済み機能の保証や現行DB設計としては使わない。実装と一致する現行仕様は [`docs/phase0/current-specification.md`](docs/phase0/current-specification.md)、選手データ保守は [`docs/player-data-maintenance.md`](docs/player-data-maintenance.md) を正とする。旧章には現在未実装の選手比較・学校集計・選手スタッツ・検索履歴・学校候補や、廃止したアプリ独自SQLite名鑑スキーマの案が残る。これらを現行実装済みと解釈しない。
+
 
 ## 1. 文書の目的
 
