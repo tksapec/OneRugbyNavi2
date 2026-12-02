@@ -256,6 +256,63 @@ public sealed class ScheduleSqliteRepositoryTests
     }
 
     [Fact]
+    public async Task Attendance_plan_details_update_is_atomic_validated_and_preserves_other_fields()
+    {
+        var repository = CreateRepository();
+        var created = Plan(AttendancePlanIdentity.Create("2026", "D1", "official-atomic", "M-1", "12月2日", "14:00", "A", "B"), officialId: "official-atomic");
+        await repository.SaveAttendancePlanAsync(created);
+        await repository.UpdateAttendancePlanAttendedAsync(created.PlanKey, true, DateTimeOffset.UtcNow);
+        await repository.UpdateAttendancePlanSeasonTicketAsync(created.PlanKey, true, DateTimeOffset.UtcNow);
+        var updatedAt = DateTimeOffset.UtcNow;
+
+        await repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "指定席", "家族と観戦", updatedAt);
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("指定席", saved.Seat);
+        Assert.Equal("家族と観戦", saved.Note);
+        Assert.True(saved.Attended);
+        Assert.True(saved.SeasonTicketUsed);
+        Assert.Equal(created.AddedAtUtc, saved.AddedAtUtc);
+        Assert.Equal(created.MatchDate, saved.MatchDate);
+        Assert.Equal(created.OfficialMatchId, saved.OfficialMatchId);
+
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER reject_plan_details BEFORE UPDATE OF seat,note ON attendance_plans BEGIN SELECT RAISE(ABORT,'simulated write failure'); END;";
+            await command.ExecuteNonQueryAsync();
+        }
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "別席", "別メモ", DateTimeOffset.UtcNow));
+        saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("指定席", saved.Seat);
+        Assert.Equal("家族と観戦", saved.Note);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "x", new string('n', 2001), DateTimeOffset.UtcNow));
+        await Assert.ThrowsAsync<ArgumentException>(() => repository.UpdateAttendancePlanDetailsAsync(created.PlanKey, "x", "y", DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(1))));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => repository.UpdateAttendancePlanDetailsAsync("missing-key", null, null, DateTimeOffset.UtcNow));
+        saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("指定席", saved.Seat);
+        Assert.Equal("家族と観戦", saved.Note);
+    }
+
+    [Fact]
+    public async Task Cancelled_old_schedule_write_cannot_replace_a_newer_committed_snapshot()
+    {
+        var repository = CreateRepository();
+        var current = DateTimeOffset.UtcNow;
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("new-generation")])], current, current);
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => repository.CommitFetchAsync(
+            "2026", "2026-27", [Write("D1", [Match("stale-generation")])], current.AddMinutes(-1), current.AddMinutes(-1), cancelled.Token));
+
+        var snapshot = await repository.LoadSeasonAsync("2026");
+        Assert.Equal("new-generation", ReadMatch(snapshot!.Categories["D1"].PayloadJson));
+        Assert.Equal(current, snapshot.Categories["D1"].LastSuccessAtUtc);
+    }
+
+    [Fact]
     public async Task Different_official_match_ids_never_merge_and_missing_ids_use_existing_schedule_key()
     {
         var repository = CreateRepository();

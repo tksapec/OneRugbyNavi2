@@ -15,6 +15,7 @@ public sealed class LeagueOneDatabase
     public const string SeedDatabaseFileName = "leagueone_seed.db";
     private const string CacheManifestFileName = "cache_manifest.txt";
     private const string CacheVersionFileName = ".cache_seed_version";
+    private const string SupportedDatabaseSchemaVersion = "1";
 
     public string AppDataRoot { get; }
 
@@ -57,6 +58,7 @@ public sealed class LeagueOneDatabase
                 _ = ReadAndValidateDatabaseVersion(seedTempPath);
                 if (File.Exists(DatabasePath)) ClearDatabaseConnectionPool(DatabasePath);
                 ReplaceDatabase(seedTempPath, DatabasePath, _replacementFileOperations);
+                CleanupOldDatabaseBackups();
             }
             else if (File.Exists(seedTempPath))
             {
@@ -229,6 +231,8 @@ public sealed class LeagueOneDatabase
             // The validated seed and destination are both under AppDataRoot, so replacement stays on one
             // filesystem and does not delete the old path before the rename-style move.
             fileOperations.ReplaceDatabase(seedPath, databasePath);
+            if (!IsDatabaseUsable(databasePath))
+                throw new InvalidDataException("The replacement league-one database failed post-replacement validation.");
         }
         catch (Exception replacementException)
         {
@@ -291,6 +295,21 @@ public sealed class LeagueOneDatabase
                     $"A valid league-one database recovery backup could not be restored; the backup was retained at '{backupPath}'.", ex);
             }
         }
+    }
+
+    private void CleanupOldDatabaseBackups()
+    {
+        try
+        {
+            if (!IsDatabaseUsable(DatabasePath)) return;
+            var validBackups = Directory.EnumerateFiles(AppDataRoot, $"{DatabaseFileName}.backup-*.db")
+                .Where(IsDatabaseUsable)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ToArray();
+            foreach (var obsoletePath in validBackups.Skip(2)) TryDelete(obsoletePath);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private static void RestoreDatabaseFromBackup(string backupPath, string databasePath,
@@ -393,6 +412,14 @@ public sealed class LeagueOneDatabase
                 throw new InvalidDataException("SQLite quick_check did not report a complete database.");
         }
 
+        RequireColumns(connection, "app_settings", "key", "value");
+        RequireColumns(connection, "asset_files", "id");
+        RequireColumns(connection, "teams", "id", "team_name");
+        RequireColumns(connection, "divisions", "id", "division_code");
+        RequireColumns(connection, "matches", "id", "division_id", "stage_name", "round_name", "match_date", "kickoff_time",
+            "conference", "home_team_id", "away_team_id", "home_team_text", "away_team_text", "home_seed_text", "away_seed_text",
+            "pref", "venue", "home_score", "away_score", "status", "match_info_url", "report_url");
+
         string Setting(string key)
         {
             using var command = connection.CreateCommand();
@@ -401,10 +428,31 @@ public sealed class LeagueOneDatabase
             return command.ExecuteScalar() as string ?? "";
         }
 
-        return new DatabaseVersion(
-            Setting("last_full_build_at"),
-            Setting("builder_version"),
-            Setting("database_schema_version"));
+        var builtAt = Setting("last_full_build_at");
+        var builderVersion = Setting("builder_version");
+        var schemaVersion = Setting("database_schema_version");
+        if (!DateTimeOffset.TryParse(builtAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _) ||
+            !IsDottedVersion(builderVersion) || !string.Equals(schemaVersion, SupportedDatabaseSchemaVersion, StringComparison.Ordinal))
+            throw new InvalidDataException("The database build/version metadata is missing, malformed, or unsupported.");
+        return new DatabaseVersion(builtAt, builderVersion, schemaVersion);
+    }
+
+    private static void RequireColumns(SqliteConnection connection, string table, params string[] requiredColumns)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{table}\");";
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) columns.Add(reader.GetString(1));
+        if (requiredColumns.Any(column => !columns.Contains(column)))
+            throw new InvalidDataException($"The database is missing required columns in table '{table}'.");
+    }
+
+    private static bool IsDottedVersion(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var parts = value.Split('.');
+        return parts.Length >= 2 && parts.All(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _));
     }
 
     private async Task EnsureCacheAsync(bool force)

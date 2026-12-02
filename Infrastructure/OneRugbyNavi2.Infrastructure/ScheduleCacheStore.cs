@@ -110,7 +110,8 @@ namespace OneRugbyNavi2
             IReadOnlyCollection<ScheduleFetcher.Item> other,
             DateTimeOffset savedAt,
             bool isPartial = false,
-            IReadOnlyDictionary<string, string?>? categoryErrors = null)
+            IReadOnlyDictionary<string, string?>? categoryErrors = null,
+            CancellationToken cancellationToken = default)
         {
             ValidateSeasonIdentity(seasonKey, seasonLabel);
             var categories = new[]
@@ -118,7 +119,7 @@ namespace OneRugbyNavi2
                 MakeWrite("D1", div1), MakeWrite("D2", div2), MakeWrite("D3", div3),
                 MakeWrite("Replacement", replacement), MakeWrite("Other", other)
             };
-            await Repository.CommitFetchAsync(seasonKey, seasonLabel, categories, DateTimeOffset.UtcNow, savedAt);
+            await Repository.CommitFetchAsync(seasonKey, seasonLabel, categories, DateTimeOffset.UtcNow, savedAt, cancellationToken);
 
             ScheduleCategoryWrite MakeWrite(string code, IReadOnlyCollection<ScheduleFetcher.Item> items)
             {

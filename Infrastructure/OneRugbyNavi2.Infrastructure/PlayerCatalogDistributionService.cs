@@ -350,8 +350,10 @@ public sealed class PlayerCatalogDistributionService
     private static CacheEnvelope CreateEnvelope(string manifestJson, string catalogJson)
         => new(manifestJson, catalogJson, Sha256(Encoding.UTF8.GetBytes(manifestJson)), Sha256(Encoding.UTF8.GetBytes(catalogJson)));
 
-    private async Task ActivateEnvelopeAsync(byte[] envelopeJson, CancellationToken cancellationToken)
+    internal async Task ActivateEnvelopeAsync(byte[] envelopeJson, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(envelopeJson);
+        ValidateSerializedEnvelopeSize(envelopeJson.Length);
         Directory.CreateDirectory(_cacheDirectory);
         var current = Path.Combine(_cacheDirectory, CacheEnvelopeName);
         var next = current + ".next";
@@ -368,6 +370,12 @@ public sealed class PlayerCatalogDistributionService
             File.Move(next, current, overwrite: true);
         }
         finally { try { if (File.Exists(next)) File.Delete(next); } catch (IOException) { } }
+    }
+
+    internal static void ValidateSerializedEnvelopeSize(int byteCount)
+    {
+        if (byteCount < 0 || byteCount > MaximumEnvelopeBytes)
+            throw new InvalidDataException($"The serialized player-data envelope exceeds the {MaximumEnvelopeBytes}-byte cache limit.");
     }
 
     private async Task WriteMarkerAsync(CancellationToken cancellationToken)

@@ -8,6 +8,48 @@ namespace OneRugbyNavi2.Core.Tests;
 
 public sealed class PlayerCatalogDistributionTests
 {
+    [Fact]
+    public void Serialized_envelope_size_uses_final_utf8_byte_count_and_accepts_exact_limit()
+    {
+        const int maximum = 32 * 1024 * 1024;
+        var multibyteAndEscapedJson = JsonSerializer.SerializeToUtf8Bytes(new { value = "日本語\n\\\"" });
+        Assert.True(Encoding.UTF8.GetByteCount("日本語") > "日本語".Length);
+        Assert.True(multibyteAndEscapedJson.Length > Encoding.UTF8.GetByteCount("日本語\n\\\""));
+        PlayerCatalogDistributionService.ValidateSerializedEnvelopeSize(maximum);
+        PlayerCatalogDistributionService.ValidateSerializedEnvelopeSize(multibyteAndEscapedJson.Length);
+        Assert.Throws<InvalidDataException>(() => PlayerCatalogDistributionService.ValidateSerializedEnvelopeSize(maximum + 1));
+    }
+
+    [Fact]
+    public async Task Oversized_envelope_activation_preserves_current_previous_marker_and_allows_retry()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            var currentPath = Path.Combine(directory, "player-data-v2-current.json");
+            var previousPath = Path.Combine(directory, "player-data-v2-previous.json");
+            var markerPath = Path.Combine(directory, "player-data-v2-installed");
+            var currentBefore = await File.ReadAllBytesAsync(currentPath);
+            var markerBefore = await File.ReadAllBytesAsync(markerPath);
+            var oversized = new byte[32 * 1024 * 1024 + 1];
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.ActivateEnvelopeAsync(oversized, CancellationToken.None));
+
+            Assert.Equal(currentBefore, await File.ReadAllBytesAsync(currentPath));
+            Assert.Equal(markerBefore, await File.ReadAllBytesAsync(markerPath));
+            Assert.False(File.Exists(previousPath));
+            Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
+            handler.Revision = 8;
+            Assert.Equal(8, (await service.UpdateAsync()).Catalog.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
     [CandidatePlayerDataFact]
     public async Task Candidate_player_data_passes_the_production_distribution_validator()
     {

@@ -216,6 +216,65 @@ namespace OneRugbyNavi2.Core.Tests
             finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
         }
 
+        [Theory]
+        [InlineData("DROP TABLE matches;")]
+        [InlineData("ALTER TABLE matches RENAME COLUMN home_team_text TO home_text;")]
+        [InlineData("UPDATE app_settings SET value='2' WHERE key='database_schema_version';")]
+        [InlineData("DELETE FROM app_settings WHERE key='builder_version';")]
+        public async Task Physically_valid_but_logically_incompatible_seed_is_rejected(string mutation)
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-invalid-schema-" + Guid.NewGuid().ToString("N"));
+            var seed = Path.Combine(Path.GetTempPath(), "leagueone-invalid-schema-seed-" + Guid.NewGuid().ToString("N") + ".db");
+            File.Copy(Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName), seed);
+            try
+            {
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={seed};Pooling=False"))
+                {
+                    await connection.OpenAsync();
+                    await using var command = connection.CreateCommand();
+                    command.CommandText = mutation;
+                    await command.ExecuteNonQueryAsync();
+                }
+                Task<Stream> OpenPackage(string path) => Task.FromResult<Stream>(path == "cache_manifest.txt"
+                    ? new MemoryStream()
+                    : File.OpenRead(seed));
+
+                await Assert.ThrowsAsync<InvalidDataException>(() => new LeagueOneDatabase(root, OpenPackage).InitializeAsync());
+                Assert.False(File.Exists(Path.Combine(root, LeagueOneDatabase.DatabaseFileName)));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                if (File.Exists(seed)) File.Delete(seed);
+            }
+        }
+
+        [Fact]
+        public async Task Invalid_backup_is_not_restored_when_database_file_is_missing()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-invalid-backup-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            var backup = Path.Combine(root, "leagueone.db.backup-20261203000000000-invalid.db");
+            File.Copy(Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName), backup);
+            try
+            {
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={backup};Pooling=False"))
+                {
+                    await connection.OpenAsync();
+                    await using var command = connection.CreateCommand();
+                    command.CommandText = "DROP TABLE matches;";
+                    await command.ExecuteNonQueryAsync();
+                }
+                var backupHash = await FileHashAsync(backup);
+                var database = new LeagueOneDatabase(root, OpenFixturePackage);
+                await database.InitializeAsync();
+                Assert.True((await database.GetSummaryAsync()).Teams > 0);
+                Assert.True(File.Exists(backup));
+                Assert.Equal(backupHash, await FileHashAsync(backup));
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+        }
+
         [Fact]
         public async Task Backup_copy_failure_keeps_old_database_and_retryable_seed()
         {
@@ -315,6 +374,7 @@ namespace OneRugbyNavi2.Core.Tests
             var root = Path.Combine(Path.GetTempPath(), "leagueone-version-replacements-" + Guid.NewGuid().ToString("N"));
             var firstUpdatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-seed-one-" + Guid.NewGuid().ToString("N") + ".db");
             var secondUpdatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-seed-two-" + Guid.NewGuid().ToString("N") + ".db");
+            var thirdUpdatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-seed-three-" + Guid.NewGuid().ToString("N") + ".db");
             var packageSeed = Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName);
             var activeSeed = packageSeed;
             try
@@ -352,13 +412,21 @@ namespace OneRugbyNavi2.Core.Tests
                 var firstGenerationMatches = await Task.WhenAll(backups.Select(path => BackupContainsProbeAsync(path, "first-updated-generation")));
                 Assert.Contains(true, originalGenerationMatches);
                 Assert.Contains(true, firstGenerationMatches);
+                await CreateNewerSeedAsync(secondUpdatedSeed, thirdUpdatedSeed, "2026-08-01T00:00:00+00:00");
+                await AddPreservationProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "second-updated-generation");
+                activeSeed = thirdUpdatedSeed;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                backups = Directory.EnumerateFiles(root, "leagueone.db.backup-*.db").ToArray();
+                Assert.Equal(2, backups.Length);
+                Assert.Contains(true, await Task.WhenAll(backups.Select(path => BackupContainsProbeAsync(path, "first-updated-generation"))));
+                Assert.Contains(true, await Task.WhenAll(backups.Select(path => BackupContainsProbeAsync(path, "second-updated-generation"))));
                 await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
                 await using var currentReader = new Microsoft.Data.Sqlite.SqliteConnection(
                     $"Data Source={Path.Combine(root, LeagueOneDatabase.DatabaseFileName)}");
                 await currentReader.OpenAsync();
                 await using var currentCommand = currentReader.CreateCommand();
                 currentCommand.CommandText = "SELECT value FROM app_settings WHERE key='last_full_build_at'";
-                Assert.Equal("2026-07-01T00:00:00+00:00", await currentCommand.ExecuteScalarAsync());
+                Assert.Equal("2026-08-01T00:00:00+00:00", await currentCommand.ExecuteScalarAsync());
                 Assert.False(File.Exists(Path.Combine(root, "leagueone.db-wal")));
                 Assert.False(File.Exists(Path.Combine(root, "leagueone.db-shm")));
             }
@@ -367,6 +435,7 @@ namespace OneRugbyNavi2.Core.Tests
                 if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
                 if (File.Exists(firstUpdatedSeed)) File.Delete(firstUpdatedSeed);
                 if (File.Exists(secondUpdatedSeed)) File.Delete(secondUpdatedSeed);
+                if (File.Exists(thirdUpdatedSeed)) File.Delete(thirdUpdatedSeed);
             }
         }
 

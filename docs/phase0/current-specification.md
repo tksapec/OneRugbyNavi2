@@ -11,7 +11,7 @@
 ## 日程・観戦予定
 
 - 日程は公式League Oneページから取得する。季節、Division、試合区分等で分けたSQLite cacheに保存し、取得失敗時は前回保存データを維持する。partial成功もpartialとして記録する。保存値と表示日時の実機動作は別途受入確認が必要。
-- 観戦予定はschedule databaseと分離されたユーザーSQLiteに保存する。照合はseason/categoryと安定キー等で曖昧一致を避ける。バックアップ対象外設定があるが、実端末で復元挙動は未確認。
+- `leagueone.db`はアプリに同梱する公式日程参照seed由来のデータベースで、seed更新時のみ保全付きで置換する。`schedule-user-v1.db`は別ファイルのユーザーデータベースで、日程cache（`schedule_snapshots`/`schedule_fixtures`）と観戦予定（`attendance_plans`）を別テーブルに保存する。cache削除は日程テーブルだけが対象で、観戦予定を維持する。ユーザーデータDBとsidecarはAndroid backup対象外設定だが、実端末の復元挙動は未確認。
 - 公式試合IDがない試合にIDを推測生成しない。得点と終了状態の判定等、詳細は`MatchItem`/`ScheduleSemantics`とテストを参照する。
 
 ## チームと選手
@@ -37,3 +37,4 @@
 - 詳細な品質・ライセンス・性能の測定値: [`batch-11.md`](batch-11.md), [`performance-batch-11.md`](performance-batch-11.md), [`license-audit-batch-11.md`](license-audit-batch-11.md), [`coverage-batch-11.md`](coverage-batch-11.md)。Batch15のDB置換・異常系保全は[`batch-15.md`](batch-15.md)、最終SHA再検証とAPK反映は[`batch-16.md`](batch-16.md)、[`coverage-batch-16.md`](coverage-batch-16.md)、[`apk-artifact-license-batch-16.md`](apk-artifact-license-batch-16.md)、Cloud終了判定は[`cloud-completion-assessment.md`](cloud-completion-assessment.md)。
 - Batch14の隔離DB/キャッシュ保全・異常系証拠、現行coverage、fixed-input性能反復、APK artifact hashの再確認は[`batch-14.md`](batch-14.md)と[`coverage-batch-14.md`](coverage-batch-14.md)、[`performance-batch-14.md`](performance-batch-14.md)、[`apk-artifact-license-batch-14.md`](apk-artifact-license-batch-14.md)を参照。これらのCloud結果は実機/restore/release受入の事実を追加しない。
 - 古い要望/採否/変更履歴は[`../../OneRugbyNavi2_SPECIFICATION_UPDATED.md`](../../OneRugbyNavi2_SPECIFICATION_UPDATED.md)に保持する。古い章だけに書かれた将来案は現行機能ではない。
+- DBファイルとcache削除範囲の訂正・Batch17確認は[`batch-17.md`](batch-17.md)を参照。過去Batch記録は当時の履歴として保持する。

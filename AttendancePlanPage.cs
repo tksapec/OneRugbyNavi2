@@ -130,8 +130,7 @@ public sealed class AttendancePlanPage : ContentPage
         if (note is null) return;
         try
         {
-            await AttendancePlanStore.Repository.UpdateAttendancePlanSeatAsync(plan.PlanKey, EmptyToNull(seat), DateTimeOffset.UtcNow);
-            await AttendancePlanStore.Repository.UpdateAttendancePlanNoteAsync(plan.PlanKey, EmptyToNull(note), DateTimeOffset.UtcNow);
+            await AttendancePlanStore.Repository.UpdateAttendancePlanDetailsAsync(plan.PlanKey, EmptyToNull(seat), EmptyToNull(note), DateTimeOffset.UtcNow);
             await LoadAsync();
         }
         catch (Exception ex) { await DisplayAlertAsync("保存できません", "座席・メモを保存できませんでした。", "OK"); System.Diagnostics.Debug.WriteLine(ex); }

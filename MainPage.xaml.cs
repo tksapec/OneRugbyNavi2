@@ -149,6 +149,8 @@ namespace OneRugbyNavi2
             _refreshCts = new CancellationTokenSource();
             var cancellationToken = _refreshCts.Token;
             var generation = Interlocked.Increment(ref _refreshGeneration);
+            var requestedSeasonKey = _selectedSeasonKey;
+            var requestedSeasonLabel = _selectedSeasonLabel;
             _isRefreshing = true;
             SetLoading(true);
             SetMessage("", false);
@@ -161,7 +163,7 @@ namespace OneRugbyNavi2
                 string? cacheReadNotice = null;
                 try
                 {
-                    fetchResult = await ScheduleFetcher.FetchSeasonAsync(string.IsNullOrWhiteSpace(_selectedSeasonKey) ? null : _selectedSeasonKey, cancellationToken);
+                    fetchResult = await ScheduleFetcher.FetchSeasonAsync(string.IsNullOrWhiteSpace(requestedSeasonKey) ? null : requestedSeasonKey, cancellationToken);
                 }
                 catch
                 {
@@ -221,11 +223,13 @@ namespace OneRugbyNavi2
                             ["D1"] = fetchResult.Div1Error, ["D2"] = fetchResult.Div2Error, ["D3"] = fetchResult.Div3Error,
                             ["Replacement"] = fetchResult.ReplacementError, ["Other"] = fetchResult.OtherError
                         };
-                        await ScheduleCacheStore.SaveAsync(_selectedSeasonKey, _selectedSeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial, categoryErrors);
+                        await ScheduleCacheStore.SaveAsync(fetchResult.SeasonKey, fetchResult.SeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial, categoryErrors, cancellationToken);
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     }
                     catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
                     {
+                        if (generation != Volatile.Read(ref _refreshGeneration)) return;
+                        cancellationToken.ThrowIfCancellationRequested();
                         warnings.Add("日程は取得できましたが、端末への保存に失敗しました。");
                     }
                     _dataConsistencyWarning = warnings.Count == 0 ? null : string.Join("\n", warnings);
@@ -238,7 +242,9 @@ namespace OneRugbyNavi2
                 else
                 {
                     EnsureDefaultSeasonSelection();
-                    var cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                    var fallbackSeasonKey = _selectedSeasonKey;
+                    var fallbackSeasonLabel = _selectedSeasonLabel;
+                    var cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(fallbackSeasonKey, fallbackSeasonLabel);
                     var cache = cacheLoad.Data;
                     cacheReadNotice = GetCacheReadNotice(cacheLoad);
                     if (generation != Volatile.Read(ref _refreshGeneration)) return;
@@ -249,15 +255,15 @@ namespace OneRugbyNavi2
                             ["D1"] = fetchResult.Div1Error, ["D2"] = fetchResult.Div2Error, ["D3"] = fetchResult.Div3Error,
                             ["Replacement"] = fetchResult.ReplacementError, ["Other"] = fetchResult.OtherError
                         };
-                        await ScheduleCacheStore.SaveAsync(_selectedSeasonKey, _selectedSeasonLabel,
+                        await ScheduleCacheStore.SaveAsync(fallbackSeasonKey, fallbackSeasonLabel,
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div1 ?? Array.Empty<ScheduleFetcher.Item>(),
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div2 ?? Array.Empty<ScheduleFetcher.Item>(),
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Div3 ?? Array.Empty<ScheduleFetcher.Item>(),
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Replacement ?? Array.Empty<ScheduleFetcher.Item>(),
                             (System.Collections.Generic.IReadOnlyCollection<ScheduleFetcher.Item>?)cache?.Other ?? Array.Empty<ScheduleFetcher.Item>(),
-                            DateTimeOffset.UtcNow, isPartial: true, categoryErrors: failedCategories);
+                            DateTimeOffset.UtcNow, isPartial: true, categoryErrors: failedCategories, cancellationToken: cancellationToken);
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
-                        cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(_selectedSeasonKey, _selectedSeasonLabel);
+                        cacheLoad = await ScheduleCacheStore.LoadWithStatusAsync(fallbackSeasonKey, fallbackSeasonLabel);
                         cache = cacheLoad.Data;
                         cacheReadNotice = GetCacheReadNotice(cacheLoad) ?? cacheReadNotice;
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
@@ -370,6 +376,7 @@ namespace OneRugbyNavi2
             catch
             {
                 if (generation != Volatile.Read(ref _refreshGeneration)) return;
+                cancellationToken.ThrowIfCancellationRequested();
                 SetMessage(FetchFailedMessage, true, autoHide: false);
                 UpdateEmptyState();
                 UpdateFavoriteUi();

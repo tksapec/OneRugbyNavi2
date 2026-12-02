@@ -1,6 +1,6 @@
-# Android実機確認 引継ぎ案（Batch 16、ローカル移行前）
+# Android実機確認 引継ぎ案（Batch 17、ローカル移行前）
 
-この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch16ではCloud環境を再有効化し、最終Batch15 SHAのC#全suite、Debug/Release、APK内Infrastructure assembly storeへの反映まで確認した。ローカル移行やAndroid端末試験は開始していない。Cloud結果は実機upgrade/backup/restore受入の代替ではない。Batch15の異常系は[`batch-15.md`](batch-15.md)、最終検証とAPK lineageは[`batch-16.md`](batch-16.md)。
+この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch17ではレビュー指摘R01〜R08の対象限定修正後、Cloudで全suite、Debug/Release、APK反映を検証する。ローカル移行やAndroid端末試験は開始していない。Cloud結果は実機upgrade/backup/restore受入の代替ではない。Batch17の証跡は[`batch-17.md`](batch-17.md)と関連記録を参照する。
 
 ## 端末・証跡
 
@@ -20,6 +20,8 @@
 8. Debug/検証APKで問題がなければ、正式署名鍵の管理者が別途Release署名。APK SHA、署名証明書、min/target API、ABI、permissions、LICENSES、配布権利を最終APKで再確認。
 
 ## Cloudで確認済みの保全契約
+
+- ファイルの役割: `leagueone.db`は同梱公式日程seed由来の参照DB。`schedule-user-v1.db`は日程cacheと観戦予定がテーブル分離されて同居するDB。cache削除は日程テーブルだけに限定し、予定を含むDB全体の削除・復元はしない。バックアップ除外設定は維持されている。実端末のOSバックアップ/復元は未確認。
 
 - Batch16で最終SHA `6df50195751846a30ce1730723ab238071b88bd5`を検証。C# 422件成功/skip0、clean Debug buildとRelease publish成功。APKのID/API/ABI/権限/署名/noticeを確認し、linked Infrastructure DLLとAPK assembly-store manifestにBatch15置換処理が含まれることを確認した。APK SHA/sizeは`54b71220cfcf24f86b91adf268b05939233e8ec73238111f45d6861e770b6cbb` / 31,908,132 bytes。Cloud Debug署名の検証用artifactである。
 

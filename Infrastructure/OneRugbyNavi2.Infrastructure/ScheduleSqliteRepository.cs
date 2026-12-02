@@ -140,6 +140,29 @@ public sealed class ScheduleSqliteRepository
     public Task UpdateAttendancePlanSeatAsync(string planKey, string? seat, DateTimeOffset updatedAtUtc, CancellationToken cancellationToken = default)
         => UpdateAttendancePlanFieldAsync(planKey, "seat", seat, 200, updatedAtUtc, cancellationToken);
 
+    public Task UpdateAttendancePlanDetailsAsync(string planKey, string? seat, string? note, DateTimeOffset updatedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePlanKey(planKey);
+        if (seat?.Length > 200) throw new ArgumentException("Seat must be 200 characters or fewer.", nameof(seat));
+        if (note?.Length > 2000) throw new ArgumentException("Note must be 2,000 characters or fewer.", nameof(note));
+        if (updatedAtUtc.Offset != TimeSpan.Zero) throw new ArgumentException("Update timestamp must be UTC.", nameof(updatedAtUtc));
+        seat = string.IsNullOrEmpty(seat) ? null : seat;
+        note = string.IsNullOrEmpty(note) ? null : note;
+        return WithGateAsync(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE attendance_plans SET seat=$seat,note=$note,updated_at_utc=$updated WHERE plan_key=$key;";
+            command.Parameters.AddWithValue("$seat", (object?)seat ?? DBNull.Value);
+            command.Parameters.AddWithValue("$note", (object?)note ?? DBNull.Value);
+            command.Parameters.AddWithValue("$updated", updatedAtUtc.ToString("O"));
+            command.Parameters.AddWithValue("$key", planKey);
+            if (command.ExecuteNonQuery() != 1) throw new KeyNotFoundException("Attendance plan was not found.");
+        }, cancellationToken);
+    }
+
     public Task UpdateAttendancePlanNoteAsync(string planKey, string? note, DateTimeOffset updatedAtUtc, CancellationToken cancellationToken = default)
         => UpdateAttendancePlanFieldAsync(planKey, "note", note, 2000, updatedAtUtc, cancellationToken);
 
@@ -264,8 +287,10 @@ public sealed class ScheduleSqliteRepository
             using var connection = Open();
             EnsureSchema(connection);
             using var transaction = connection.BeginTransaction();
+            cancellationToken.ThrowIfCancellationRequested();
             foreach (var row in updates)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 using var command = connection.CreateCommand();
                 command.Transaction = transaction;
                 command.Parameters.AddWithValue("$season", seasonKey);
@@ -306,6 +331,7 @@ public sealed class ScheduleSqliteRepository
                 command.ExecuteNonQuery();
                 if (row.Succeeded) InsertFixtureRows(connection, transaction, seasonKey, row.Category, row.PayloadJson);
             }
+            cancellationToken.ThrowIfCancellationRequested();
             transaction.Commit();
         }, cancellationToken);
     }

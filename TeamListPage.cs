@@ -119,7 +119,7 @@ public sealed class TeamListPage : ContentPage
                 }
                 catch (OperationCanceledException) when (timeout.IsCancellationRequested)
                 {
-                    // Keep the URL-backed image or initials badge if the batch
+                    // Keep the verified cached image or initials badge if the batch
                     // cache exceeds the page-load budget.
                     imagePath = cachedFallback;
                 }

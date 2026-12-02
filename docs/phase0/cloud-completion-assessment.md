@@ -1,6 +1,6 @@
-# Cloud対応完了判定（Batch 16時点）
+# Cloud対応完了判定（Batch 17時点）
 
-対象はBatch1–15の記録、Batch15最終SHAの再検証とAPK由来確認。Batch16は最終検証専用で、ソース変更なし。既往のコードレビュー結果は各Batch記録とBatch10 review ledgerを再利用し、全面再レビューは繰り返していない。詳細は[`batch-15.md`](batch-15.md)、[`batch-16.md`](batch-16.md)、[`coverage-batch-16.md`](coverage-batch-16.md)、[`apk-artifact-license-batch-16.md`](apk-artifact-license-batch-16.md)。
+対象はBatch1–16の記録とBatch17での限定レビュー指摘R01〜R08修正・最終Cloud検証。全体静的監査は再実施せず、変更箇所と呼出影響だけを再確認。詳細は[`batch-17.md`](batch-17.md)、[`coverage-batch-17.md`](coverage-batch-17.md)、[`apk-artifact-license-batch-17.md`](apk-artifact-license-batch-17.md)。
 
 | 区分 | 残件・根拠 | 次の受入条件 |
 |---|---|---|

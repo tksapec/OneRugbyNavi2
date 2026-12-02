@@ -73,6 +73,7 @@ public sealed class PlayersPage : ContentPage
     private IReadOnlyList<PlayerRecord> _players = [];
     private PlayerSearch.SearchIndex? _searchIndex;
     private CancellationTokenSource? _searchCts;
+    private bool _searchInterrupted;
     private int _searchGeneration;
     private string _selectedDivision = "";
     private string _selectedAffiliationType = "";
@@ -186,6 +187,11 @@ public sealed class PlayersPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_loaded && _searchInterrupted)
+        {
+            _searchInterrupted = false;
+            RefreshResults();
+        }
         if (!_loaded && !_loading) await LoadAsync();
         if (_loaded && _updateButton.IsEnabled && ShouldCheckCatalogAutomatically())
         {
@@ -202,6 +208,7 @@ public sealed class PlayersPage : ContentPage
             _loaded ? _positionPicker.SelectedItem as string ?? "" : _savedSearch.Position,
             _selectedAffiliationType, _selectedRegistrationSeason, _selectedRegistrationCategory, _includeFormerPlayers);
         _searchCts?.Cancel();
+        _searchInterrupted = true;
         base.OnDisappearing();
     }
 
@@ -237,6 +244,7 @@ public sealed class PlayersPage : ContentPage
             if (_savedSearch.Position.Length > 0)
                 _positionPicker.SelectedIndex = Math.Max(Array.IndexOf(_positionPicker.ItemsSource.Cast<string>().ToArray(), _savedSearch.Position), 0);
             _updatingFilters = false;
+            _searchInterrupted = false;
             RefreshResults();
             _catalogStatus.Text = BuildCatalogStatus(catalog);
         }
@@ -397,9 +405,10 @@ public sealed class PlayersPage : ContentPage
 
     private async Task RefreshResultsAsync(CancellationToken cancellationToken, int generation)
     {
-        _results.Clear();
+        if (cancellationToken.IsCancellationRequested || generation != Volatile.Read(ref _searchGeneration)) return;
         if (_players.Count == 0)
         {
+            _results.Clear();
             _resultCount.Text = "";
             _empty.Text = _loaded
                 ? "このシーズンの選手データはまだありません。"
@@ -409,7 +418,6 @@ public sealed class PlayersPage : ContentPage
             return;
         }
 
-        _empty.Text = "条件に合う選手はいません。\n検索語や絞り込み条件を変えてみてください。";
         var team = _teamPicker.SelectedItem as string;
         var position = _positionPicker.SelectedItem as string;
         var registrationSeason = string.IsNullOrWhiteSpace(_selectedRegistrationSeason) ? _catalogSeason : _selectedRegistrationSeason;
@@ -420,21 +428,35 @@ public sealed class PlayersPage : ContentPage
         var category = _selectedRegistrationCategory;
         var includeFormer = _includeFormerPlayers;
         var catalog = _catalog;
-        var matches = await Task.Run(() => PlayerSearch.Search(index, query)
-            .Where(player => includeFormer || player.LifecycleStatus == "active")
-            .Where(player => division.Length == 0 || player.Division == division)
-            .Where(player => string.IsNullOrWhiteSpace(team) || team == AllTeams || player.CurrentTeamDisplayName == team)
-            .Where(player => string.IsNullOrWhiteSpace(position) || position == AllPositions || HasPosition(player, position))
-            .Where(player => string.IsNullOrEmpty(affiliation) ||
-                (player.TeamHistory ?? []).Any(history => history is not null && history.Type == affiliation))
-            .Where(player => category.Length == 0 ||
-                (catalog is null
-                    ? PlayerRegistrationCategoryLogic.Matches(player, registrationSeason, category)
-                    : PlayerRegistrationCategoryLogic.Matches(player, catalog, registrationSeason, category)))
-            .OrderBy(player => string.IsNullOrWhiteSpace(player.NameJa) ? player.NameEn : player.NameJa, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray(), cancellationToken);
+        PlayerRecord[] matches;
+        try
+        {
+            matches = await Task.Run(() => PlayerSearch.Search(index, query)
+                .Where(player => includeFormer || player.LifecycleStatus == "active")
+                .Where(player => division.Length == 0 || player.Division == division)
+                .Where(player => string.IsNullOrWhiteSpace(team) || team == AllTeams || player.CurrentTeamDisplayName == team)
+                .Where(player => string.IsNullOrWhiteSpace(position) || position == AllPositions || HasPosition(player, position))
+                .Where(player => string.IsNullOrEmpty(affiliation) ||
+                    (player.TeamHistory ?? []).Any(history => history is not null && history.Type == affiliation))
+                .Where(player => category.Length == 0 ||
+                    (catalog is null
+                        ? PlayerRegistrationCategoryLogic.Matches(player, registrationSeason, category)
+                        : PlayerRegistrationCategoryLogic.Matches(player, catalog, registrationSeason, category)))
+                .OrderBy(player => string.IsNullOrWhiteSpace(player.NameJa) ? player.NameEn : player.NameJa, StringComparer.CurrentCultureIgnoreCase)
+                .ToArray(), cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
+        catch (Exception ex)
+        {
+            if (!cancellationToken.IsCancellationRequested && generation == Volatile.Read(ref _searchGeneration))
+                _catalogStatus.Text = "検索を更新できませんでした。条件を変えて再試行してください。";
+            System.Diagnostics.Debug.WriteLine(ex);
+            return;
+        }
         if (cancellationToken.IsCancellationRequested || generation != Volatile.Read(ref _searchGeneration)) return;
 
+        _empty.Text = "条件に合う選手はいません。\n検索語や絞り込み条件を変えてみてください。";
+        _results.Clear();
         foreach (var player in matches) _results.Add(player);
         _resultCount.Text = $"{matches.Length:N0}人を表示";
         var activeFilters = ActiveFilterCount();
