@@ -27,6 +27,24 @@ public sealed class ScheduleSqliteRepositoryTests
     }
 
     [Fact]
+    public async Task Successful_partial_refresh_remains_marked_partial()
+    {
+        var repository = CreateRepository();
+        var first = DateTimeOffset.Parse("2026-12-01T10:00:00Z");
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("old")])], first);
+
+        var attempted = first.AddHours(1);
+        await repository.CommitFetchAsync("2026", "2026-27", [
+            new ScheduleCategoryWrite("D1", JsonSerializer.Serialize(new[] { Match("partial") }), 1, true, IsPartial: true)
+        ], attempted);
+
+        var snapshot = await repository.LoadSeasonAsync("2026");
+        Assert.NotNull(snapshot);
+        Assert.True(snapshot.Categories["D1"].IsPartial);
+        Assert.Equal("partial", ReadMatch(snapshot.Categories["D1"].PayloadJson));
+    }
+
+    [Fact]
     public async Task Successful_empty_category_is_distinct_from_missing_data()
     {
         var repository = CreateRepository();

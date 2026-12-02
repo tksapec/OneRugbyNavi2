@@ -197,6 +197,22 @@ public sealed class PlayerCatalogUpdateServiceTests
     }
 
     [Fact]
+    public async Task Update_replaces_oversized_local_cache_without_reading_it_unbounded()
+    {
+        var catalogJson = await File.ReadAllTextAsync(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        using var temp = new TemporaryDirectory();
+        var cachePath = Path.Combine(temp.Path, "players.json");
+        await using (var cache = new FileStream(cachePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            cache.SetLength(32L * 1024 * 1024 + 1);
+        var handler = new QueueHandler(Reply(HttpStatusCode.OK, ManifestJson), Reply(HttpStatusCode.OK, catalogJson));
+
+        var result = await CreateService(handler, cachePath).UpdateAsync();
+
+        Assert.True(result.Changed);
+        Assert.Equal(catalogJson, await File.ReadAllTextAsync(cachePath));
+    }
+
+    [Fact]
     public async Task Update_failure_to_fetch_manifest_preserves_existing_cache()
     {
         var original = await File.ReadAllTextAsync(Path.Combine("Fixtures", "league-one-players-2026-27.json"));

@@ -204,6 +204,7 @@ public sealed class PlayerCatalogDistributionService
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+        catch (InvalidDataException) { }
 
         var relative = string.Join('/', shard.Path.Split('/').Select(Uri.EscapeDataString));
         var bytes = await FetchAsync(new Uri(RawBase, relative), MaximumShardBytes, cancellationToken).ConfigureAwait(false);

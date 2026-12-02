@@ -6,12 +6,14 @@ Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実
 
 ## その他設定 (4)
 
+
+
 | Path | SHA-256 (開始時) | Batch 09確認区分 |
 |---|---|---|
-| `.gitignore` | `00720eb8788a` | 未確認 |
-| `LICENSES.txt` | `74a9ad9e3b91` | 未確認 |
-| `Properties/launchSettings.json` | `12e54b598f07` | 未確認 |
-| `global.json` | `d47ed17fe56b` | 部分確認（未読範囲あり） |
+| `.gitignore` | `00720eb8788a` | 全体確認（Batch 10） |
+| `LICENSES.txt` | `74a9ad9e3b91` | 全体確認（Batch 10） |
+| `Properties/launchSettings.json` | `12e54b598f07` | 全体確認（Batch 10） |
+| `global.json` | `d47ed17fe56b` | 全体確認（Batch 10） |
 
 ## 製品C#/XAML (75)
 
@@ -29,30 +31,30 @@ Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実
 | `Core/OneRugbyNavi2.Core/BottomNavigationRoute.cs` | `cc4b7a3155ee` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/DivisionSwipeGesture.cs` | `63a4c156a107` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/DivisionSwipeNavigation.cs` | `13db843f3373` | 全体確認（Batch 09） |
-| `Core/OneRugbyNavi2.Core/FavoriteTeamLogic.cs` | `fb61c3ae0ff7` | 部分確認（未読範囲あり） |
+| `Core/OneRugbyNavi2.Core/FavoriteTeamLogic.cs` | `fb61c3ae0ff7` | 全体確認（Batch 10） |
 | `Core/OneRugbyNavi2.Core/ImageBoundsValidator.cs` | `311931849405` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/ImageSignatureValidator.cs` | `0fe74c402fb1` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/LeagueOneSyncModels.cs` | `95e632636277` | 全体確認（Batch 09） |
-| `Core/OneRugbyNavi2.Core/MatchItem.cs` | `b44252ddf2b9` | 部分確認（未読範囲あり） |
+| `Core/OneRugbyNavi2.Core/MatchItem.cs` | `b44252ddf2b9` | 全体確認（Batch 10） |
 | `Core/OneRugbyNavi2.Core/OfficialRankingUrl.cs` | `33be7a309b63` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/PlayerCatalogCache.cs` | `de7872fcc39d` | 全体確認（Batch 09） |
-| `Core/OneRugbyNavi2.Core/PlayerCatalogDuplicateDetector.cs` | `894288911c7b` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerCatalogModels.cs` | `4d3ecd3bf8df` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerCatalogParser.cs` | `e9f5ad2db669` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerCatalogUpdateModels.cs` | `ec211f418dd7` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerPositionMatcher.cs` | `d333e22c3ef2` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerRegistrationCategoryLogic.cs` | `3a92d9e6f36e` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerSearch.cs` | `7e2ecc4dfd9a` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerTeamHistoryDeduplicator.cs` | `d46c88cf11fb` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/PlayerTeamHistoryDisplayGroup.cs` | `f609a99b4418` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/RegistrationCategoryRules.cs` | `bdd5720dac97` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/ScheduleDateGroup.cs` | `519a57f818cd` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/ScheduleDisplayOrder.cs` | `e27c2a43f48d` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/ScheduleSemantics.cs` | `953024f8d14a` | 部分確認（未読範囲あり） |
-| `Core/OneRugbyNavi2.Core/SeasonCatalog.cs` | `568286298c50` | 部分確認（未読範囲あり） |
+| `Core/OneRugbyNavi2.Core/PlayerCatalogDuplicateDetector.cs` | `894288911c7b` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerCatalogModels.cs` | `4d3ecd3bf8df` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerCatalogParser.cs` | `e9f5ad2db669` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerCatalogUpdateModels.cs` | `ec211f418dd7` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerPositionMatcher.cs` | `d333e22c3ef2` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerRegistrationCategoryLogic.cs` | `3a92d9e6f36e` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerSearch.cs` | `7e2ecc4dfd9a` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerTeamHistoryDeduplicator.cs` | `d46c88cf11fb` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/PlayerTeamHistoryDisplayGroup.cs` | `f609a99b4418` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/RegistrationCategoryRules.cs` | `bdd5720dac97` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/ScheduleDateGroup.cs` | `519a57f818cd` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/ScheduleDisplayOrder.cs` | `e27c2a43f48d` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/ScheduleSemantics.cs` | `953024f8d14a` | 全体確認（Batch 10） |
+| `Core/OneRugbyNavi2.Core/SeasonCatalog.cs` | `568286298c50` | 全体確認（Batch 10） |
 | `Core/OneRugbyNavi2.Core/SecondaryNavigationMenu.cs` | `98883aaea0dd` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/TeamClubPageLink.cs` | `64e50ce1185f` | 全体確認（Batch 09） |
-| `Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs` | `9b3507412ebc` | 部分確認（未読範囲あり） |
+| `Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs` | `9b3507412ebc` | 全体確認（Batch 10） |
 | `Core/OneRugbyNavi2.Core/TeamOfficialPageLink.cs` | `5dbf8448ef02` | 全体確認（Batch 09） |
 | `Core/OneRugbyNavi2.Core/VenueNameResolver.cs` | `da4d212486d3` | 全体確認（Batch 09） |
 | `DataModels.cs` | `0136caed1c76` | 全体確認（Batch 09） |
@@ -61,15 +63,15 @@ Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実
 | `InfoPage.cs` | `7d77e1ef1661` | 全体確認（Batch 09） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs` | `a20795b5f4c9` | 全体確認（Batch 09） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs` | `4d7e9fb3d9a9` | 全体確認（Batch 09） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs` | `c29eb45feb4b` | 部分確認（未読範囲あり） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs` | `c29eb45feb4b` | 全体確認（Batch 10） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneSeasonDetector.cs` | `f6e9ee49dd50` | 全体確認（Batch 09） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs` | `46369525b200` | 部分確認（未読範囲あり） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs` | `6fb1aae10da2` | 部分確認（未読範囲あり） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs` | `46369525b200` | 全体確認（Batch 10） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs` | `6fb1aae10da2` | 全体確認（Batch 10） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs` | `8f778ccc86d0` | 全体確認（Batch 09） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleFetcher.cs` | `d12a11db85b4` | 全体確認（Batch 09） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs` | `b27425fdb19f` | 部分確認（未読範囲あり） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleTableParser.cs` | `0cfe65c59f5b` | 部分確認（未読範囲あり） |
-| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs` | `ed1b311c4923` | 部分確認（未読範囲あり） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs` | `b27425fdb19f` | 全体確認（Batch 10） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleTableParser.cs` | `0cfe65c59f5b` | 全体確認（Batch 10） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs` | `ed1b311c4923` | 全体確認（Batch 10） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs` | `8ff917e8d81e` | 全体確認（Batch 09） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogParser.cs` | `6517d9b0e8c8` | 全体確認（Batch 09） |
 | `Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs` | `c452e2c7f9cd` | 全体確認（Batch 09） |
@@ -87,7 +89,7 @@ Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実
 | `RankingPage.cs` | `d1a1ff84968b` | 全体確認（Batch 09） |
 | `Resources/Styles/Colors.xaml` | `af20fca7d1e8` | 全体確認（Batch 09） |
 | `Resources/Styles/Styles.xaml` | `18a3d054dfd1` | 全体確認（Batch 09） |
-| `TeamListPage.cs` | `d61fd125161a` | 部分確認（未読範囲あり） |
+| `TeamListPage.cs` | `d61fd125161a` | 全体確認（Batch 10） |
 | `TeamLogoResolver.cs` | `1816313d5722` | 全体確認（Batch 09） |
 | `TeamOfficialPageNavigator.cs` | `848ee46e2ac9` | 全体確認（Batch 09） |
 | `TextHelpers.cs` | `6243a891f82a` | 全体確認（Batch 09） |
@@ -376,3 +378,9 @@ Tracked files: **304**. Batch 08の318行の一覧は重複を含み、Gitの実
 | `tests/OneRugbyNavi2.Core.Tests/ExternalWebLinkTests.cs` | 全体確認（Batch 09） |
 | `tests/OneRugbyNavi2.Core.Tests/TeamLogoSourceUrlTests.cs` | 全体確認（Batch 09） |
 | `tools/cloud/coverage-maui11.sh` | 全体確認（Batch 09） |
+
+## Batch 10 レビュー追記
+
+基準ツリー: Batch 10開始SHA `ebad0e6b65274896a19e497ef55e45277974e2a4`。対象本文はGit blob SHAで識別し、詳細な確認状態は[`batch-10-review-ledger.md`](batch-10-review-ledger.md)を参照。Batch 09で部分確認だった製品コード24件はすべて本文を再確認し、レビュー完了。別枠「その他設定」4件も本文を確認。従来の89件（部分確認30件+未確認59件）と別枠「その他設定」4件（部分確認1件+未確認3件）を合わせて93件。未完了区分の内訳は製品コード24件、既存テスト35件（5部分+30未確認）、Python/shellツール16件（1部分+15未確認）、他OS platform設定14件、その他設定4件。製品コード24件、テスト35件、ツール16件、他OS設定14件、その他設定4件の本文を確認し、2件の修正テストも追加レビューした。従って93件の残存レビューを完了。
+
+仕様文書は42件あり、全件逐条確認はしていない。コード/テスト/設定/スクリプトのレビュー完了と、仕様書全体の一括レビュー完了は区別する。過去のBatch別状態は履歴として維持する。

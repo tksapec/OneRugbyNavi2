@@ -5,7 +5,7 @@ namespace OneRugbyNavi2;
 public static class PlayerCatalogCache
 {
     public const string CacheFileName = "player-catalog-cache.json";
-    private const long MaximumCacheBytes = 32L * 1024 * 1024;
+    internal const long MaximumCacheBytes = 32L * 1024 * 1024;
 
     public static async Task<PlayerCatalogDocument> LoadCachedOrFallbackAsync(
         string cachePath,

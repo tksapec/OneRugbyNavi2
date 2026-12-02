@@ -129,3 +129,10 @@
 | `Xamarin.KotlinX.Coroutines.Core.Jvm` | `1.11.0.1` | expression: MIT AND Apache-2.0 |
 | `Xamarin.KotlinX.Serialization.Core` | `1.11.0.1` | expression: MIT AND Apache-2.0 |
 | `Xamarin.KotlinX.Serialization.Core.Jvm` | `1.11.0.1` | expression: MIT AND Apache-2.0 |
+
+
+## Batch 10: 2026-12-02 actual package and APK spot-check
+
+`Xamarin.AndroidX.Biometric` 1.1.0.33 and `Xamarin.AndroidX.Credentials` 1.6.0.1 were compared against their restored NuGet nuspec, `LICENSE.md`, `THIRD-PARTY-NOTICES.txt`, Android AAR manifest, and the Release merged manifest. Biometric declares MIT for Microsoft bindings and Apache-2.0 upstream; the biometric AAR is the source of `USE_BIOMETRIC` and deprecated `USE_FINGERPRINT`. Credentials AAR declares no permissions. `LICENSES.txt` already contains the MIT and Apache-2.0 texts, but package-level third-party notices are not individually identified in the notice index.
+
+The Batch 10 manifest merge removes the two unused permission declarations from the APK merged manifest. The AAR/API remains transitively present because MAUI Essentials depends on Credentials, which depends on Biometric; this is a permission minimization only, not a package removal. Final APK audit found `assets/LICENSES.txt` plus nine AndroidX `META-INF/**/LICENSE.txt` copies (all Apache 2.0, same 10,175-byte license text). The embedded project notice covers the MIT and Apache license texts but does not identify the AndroidX component names or reproduce each upstream notice set. The exact transitive attribution mapping remains incomplete and should be completed before public distribution; this static check does not certify a legal license interpretation.

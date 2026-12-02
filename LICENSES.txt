@@ -26,6 +26,12 @@ This app bundles or references the third-party components listed below.
 - Reference: https://scripts.sil.org/OFL
 - License text: See "SIL Open Font License 1.1 Text" below.
 
+5. Xamarin.AndroidX.Biometric 1.1.0.33 and Xamarin.AndroidX.Credentials 1.6.0.1
+- License metadata: MIT AND Apache-2.0 (NuGet nuspecs).
+- Binding license: .NET Foundation Contributors, MIT; see the MIT License Text below.
+- Upstream AndroidX license/notices: Apache License 2.0, reproduced below and in package THIRD-PARTY-NOTICES.txt.
+- Package references: https://www.nuget.org/packages/Xamarin.AndroidX.Biometric/1.1.0.33 and https://www.nuget.org/packages/Xamarin.AndroidX.Credentials/1.6.0.1
+- The Release APK contains AndroidX LICENSE.txt assets for annotation, collection, collection-ktx, compose runtime-annotation, concurrent-futures, constraintlayout-core, emoji2, lifecycle-common, and window-core. The APK's assets/LICENSES.txt provides the MIT and Apache license texts. This package list is a build-time observation; re-audit it after dependency changes.
 
 MIT License Text
 

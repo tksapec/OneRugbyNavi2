@@ -59,6 +59,29 @@ public sealed class PlayerCatalogDistributionTests
     }
 
     [Fact]
+    public async Task Oversized_cached_shard_is_refetched_and_replaced()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var shardCache = Path.Combine(directory, "shards");
+            Directory.CreateDirectory(shardCache);
+            var hash = Convert.ToHexString(SHA256.HashData(shardBytes)).ToLowerInvariant();
+            await File.WriteAllBytesAsync(Path.Combine(shardCache, hash + ".json"), new byte[512 * 1024 + 1]);
+
+            var result = await new PlayerCatalogDistributionService(http, directory).UpdateAsync();
+
+            Assert.Equal(7, result.Catalog.DistributionRevision);
+            Assert.Equal(1, handler.ShardRequests);
+            Assert.Equal(shardBytes, await File.ReadAllBytesAsync(Path.Combine(shardCache, hash + ".json")));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task RejectsTamperedShardAndKeepsPreviouslyCommittedGeneration()
     {
         var (manifest, shardPath, shardBytes) = Fixture();

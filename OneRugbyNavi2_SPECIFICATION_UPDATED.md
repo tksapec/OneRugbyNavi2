@@ -1228,3 +1228,25 @@ Codexは以下を守ること。
 - Coverageは.NET Core/Infrastructureのみを測定し、MAUI UI・Androidコードを含まない。
 
 この時点で全製品・テスト・保守スクリプトのレビューは完了していない。確認済み範囲と未確認パスは`docs/phase0/file-inventory.md`および`docs/phase0/batch-09.md`を正とする。旧章との逐条要件突合せ、実機UI/バックアップ試験、署名済み配布物の確認も未実施。
+
+
+## 付録: 2026-12-02 Batch 10 current / pending specification
+
+この項目は現行コード・Release manifest・ローカルテストからの静的確認であり、過去章の要件履歴を削除/上書きしない。
+
+### 現行仕様として確認した内容
+
+- Android source manifestはINTERNETとACCESS_NETWORK_STATEだけを要求する。MAUI推移依存のAndroidX.Biometric AARが宣言するUSE_BIOMETRIC/USE_FINGERPRINTはアプリで使っていないためmanifest merger remove ruleで除去する。Cloud Release merged manifestには両権限がない。
+- オフライン日程データと観戦予定はSQLiteで管理し、日程カテゴリの部分取得状態、最後の成功時刻、失敗記録を保存する。成功した部分データも`is_partial`を保持する。
+- legacy選手カタログcacheは読込・比較とも32MiB以下、revision別v2 shardは512KiB以下で、oversizedなローカルcacheは破損/無効cacheとしてオンライン再取得する。
+- 選手データ配信はmanifest/shard revisionとchecksumを確認した後に完全generationを有効化する。2026-12-02のrevision 11候補は構造validatorで1451名/27 shard、有効。候補は製品データとして採用していない。
+- Android targetSdkは37、minSdk24。Release APKはCloud debug署名であり、配布署名済みではない。
+
+### 未完了仕様・受け入れ条件
+
+- 仕様文書42件の逐条レビューと旧仕様章の現行実装との差分解消は未完。旧章は歴史として保持し、次工程で現行/廃止/未実装を段落ごとに分類する。
+- SQLite初期化、legacy migration、v2同期のp50/ばらつき・network bytes・alloc/memory・I/O指標を定量測定する必要がある。Cloudではcandidate fixtureを使った機能検証は可能だが、このBatchで信頼できる性能ベンチ数値は取得していない。
+- APKにAndroidXの9 LICENSE.txtとassets/LICENSES.txtが含まれる。MIT/Apache本文は含む一方、全123 transitive package/native assetごとの完全なattribution/notices対応表が揃っていない。一般配布前に機械生成SBOMと配布文面を照合する。ロゴ/画像の配布権利も未確定。
+- 実端末でフォント拡大、TalkBack、色コントラスト、画面サイズ/回転、バックアップ復元、起動/描画性能を確認する。
+
+詳細根拠: `docs/phase0/batch-10.md`、`batch-10-review-ledger.md`、`coverage-batch-10.md`、`performance-batch-10.md`。

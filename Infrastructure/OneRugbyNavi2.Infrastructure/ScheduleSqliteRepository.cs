@@ -290,7 +290,7 @@ public sealed class ScheduleSqliteRepository
                     command.CommandText = """
                         INSERT INTO schedule_snapshots(season_key,season_label,category,payload_json,item_count,is_partial,schema_version,last_attempt_utc,last_success_utc,last_failure)
                         VALUES($season,$label,$category,$payload,$count,$partial,$schema,$attempt,$success,NULL)
-                        ON CONFLICT(season_key,category) DO UPDATE SET season_label=excluded.season_label,payload_json=excluded.payload_json,item_count=excluded.item_count,is_partial=0,schema_version=excluded.schema_version,last_attempt_utc=excluded.last_attempt_utc,last_success_utc=excluded.last_success_utc,last_failure=NULL;
+                        ON CONFLICT(season_key,category) DO UPDATE SET season_label=excluded.season_label,payload_json=excluded.payload_json,item_count=excluded.item_count,is_partial=excluded.is_partial,schema_version=excluded.schema_version,last_attempt_utc=excluded.last_attempt_utc,last_success_utc=excluded.last_success_utc,last_failure=NULL;
                         """;
                     command.Parameters.AddWithValue("$schema", CurrentScheduleDataVersion);
                 }

@@ -86,7 +86,7 @@ public sealed class PlayerCatalogUpdateService
         if (reference is not null && PlayerCatalogCache.CompareCatalogs(catalog, reference) < 0)
             throw new InvalidDataException("The downloaded player catalog is older or less complete than the current catalog.");
 
-        var previousJson = File.Exists(_cachePath)
+        var previousJson = File.Exists(_cachePath) && new FileInfo(_cachePath).Length <= PlayerCatalogCache.MaximumCacheBytes
             ? await File.ReadAllTextAsync(_cachePath, Encoding.UTF8, timeout.Token).ConfigureAwait(false)
             : null;
         var changed = !string.Equals(previousJson, catalogJson, StringComparison.Ordinal);
