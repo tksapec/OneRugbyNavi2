@@ -1,6 +1,6 @@
-# Android実機確認 引継ぎ案（Batch 15、ローカル移行前）
+# Android実機確認 引継ぎ案（Batch 16、ローカル移行前）
 
-この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch15でもローカル移行やAndroid端末試験は開始していない。Cloud隔離fixtureでLeagueOneDatabase置換失敗・backupからの新instance復旧と、schedule SQLite snapshot/観戦予定保全を確認した。これらは実機upgrade/backup/restore受入の代替ではない。Batch15の記録は[`batch-15.md`](batch-15.md)、最終assertion後にSDKがなく再実行できなかった範囲は[`coverage-batch-15.md`](coverage-batch-15.md)。
+この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch16ではCloud環境を再有効化し、最終Batch15 SHAのC#全suite、Debug/Release、APK内Infrastructure assembly storeへの反映まで確認した。ローカル移行やAndroid端末試験は開始していない。Cloud結果は実機upgrade/backup/restore受入の代替ではない。Batch15の異常系は[`batch-15.md`](batch-15.md)、最終検証とAPK lineageは[`batch-16.md`](batch-16.md)。
 
 ## 端末・証跡
 
@@ -20,6 +20,8 @@
 8. Debug/検証APKで問題がなければ、正式署名鍵の管理者が別途Release署名。APK SHA、署名証明書、min/target API、ABI、permissions、LICENSES、配布権利を最終APKで再確認。
 
 ## Cloudで確認済みの保全契約
+
+- Batch16で最終SHA `6df50195751846a30ce1730723ab238071b88bd5`を検証。C# 422件成功/skip0、clean Debug buildとRelease publish成功。APKのID/API/ABI/権限/署名/noticeを確認し、linked Infrastructure DLLとAPK assembly-store manifestにBatch15置換処理が含まれることを確認した。APK SHA/sizeは`54b71220cfcf24f86b91adf268b05939233e8ec73238111f45d6861e770b6cbb` / 31,908,132 bytes。Cloud Debug署名の検証用artifactである。
 
 - Batch15 `Backup_copy_failure_keeps_old_database_and_retryable_seed`, `Failed_replace_and_restore_keep_valid_backup_for_new_instance_recovery`, `Newer_seed_replacements_keep_distinct_valid_backups`: seed置換のbackup/restore保全、probe/version/hashとcache marker、複数世代backupを確認。active reader、電源断、Android固有filesystemは別途実機確認。
 - Batch15 `Malformed_snapshot_count_is_classified_without_erasing_snapshot_or_attendance_data`: malformed snapshotで旧payload/時刻、seat/noteを残し、通常fetch retryできる。

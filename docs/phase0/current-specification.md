@@ -34,6 +34,6 @@
 ## 根拠と変更手順
 
 - 製品の構成根拠: `OneRugbyNavi2.csproj`, `global.json`, `MauiProgram.cs`, `Platforms/Android/AndroidManifest.xml`, Core/Infrastructureの実装とテスト。
-- 詳細な品質・ライセンス・性能の測定値: [`batch-11.md`](batch-11.md), [`performance-batch-11.md`](performance-batch-11.md), [`license-audit-batch-11.md`](license-audit-batch-11.md), [`coverage-batch-11.md`](coverage-batch-11.md)。Batch15のDB置換・異常系保全、限定性能値、未再実行制約は[`batch-15.md`](batch-15.md)、[`coverage-batch-15.md`](coverage-batch-15.md)、[`performance-batch-15.md`](performance-batch-15.md)、Cloud終了判定は[`cloud-completion-assessment.md`](cloud-completion-assessment.md)。
+- 詳細な品質・ライセンス・性能の測定値: [`batch-11.md`](batch-11.md), [`performance-batch-11.md`](performance-batch-11.md), [`license-audit-batch-11.md`](license-audit-batch-11.md), [`coverage-batch-11.md`](coverage-batch-11.md)。Batch15のDB置換・異常系保全は[`batch-15.md`](batch-15.md)、最終SHA再検証とAPK反映は[`batch-16.md`](batch-16.md)、[`coverage-batch-16.md`](coverage-batch-16.md)、[`apk-artifact-license-batch-16.md`](apk-artifact-license-batch-16.md)、Cloud終了判定は[`cloud-completion-assessment.md`](cloud-completion-assessment.md)。
 - Batch14の隔離DB/キャッシュ保全・異常系証拠、現行coverage、fixed-input性能反復、APK artifact hashの再確認は[`batch-14.md`](batch-14.md)と[`coverage-batch-14.md`](coverage-batch-14.md)、[`performance-batch-14.md`](performance-batch-14.md)、[`apk-artifact-license-batch-14.md`](apk-artifact-license-batch-14.md)を参照。これらのCloud結果は実機/restore/release受入の事実を追加しない。
 - 古い要望/採否/変更履歴は[`../../OneRugbyNavi2_SPECIFICATION_UPDATED.md`](../../OneRugbyNavi2_SPECIFICATION_UPDATED.md)に保持する。古い章だけに書かれた将来案は現行機能ではない。
