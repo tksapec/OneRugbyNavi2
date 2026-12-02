@@ -8,6 +8,7 @@ public sealed class LeagueOneDatabase
     private static readonly SemaphoreSlim InitializationGate = new(1, 1);
     private bool _initialized;
     private readonly Func<string, Task<Stream>> _openPackageFileAsync;
+    private readonly ReplacementFileOperations _replacementFileOperations;
     private long _initializedDatabaseLength;
     private DateTime _initializedDatabaseWriteTimeUtc;
     public const string DatabaseFileName = "leagueone.db";
@@ -21,10 +22,17 @@ public sealed class LeagueOneDatabase
     private string CacheRoot => Path.Combine(AppDataRoot, "cache");
 
     public LeagueOneDatabase(string appDataRoot, Func<string, Task<Stream>> openPackageFileAsync)
+        : this(appDataRoot, openPackageFileAsync, ReplacementFileOperations.Default)
+    {
+    }
+
+    internal LeagueOneDatabase(string appDataRoot, Func<string, Task<Stream>> openPackageFileAsync,
+        ReplacementFileOperations replacementFileOperations)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDataRoot);
         AppDataRoot = Path.GetFullPath(appDataRoot);
         _openPackageFileAsync = openPackageFileAsync ?? throw new ArgumentNullException(nameof(openPackageFileAsync));
+        _replacementFileOperations = replacementFileOperations ?? throw new ArgumentNullException(nameof(replacementFileOperations));
     }
 
     public async Task InitializeAsync()
@@ -38,13 +46,17 @@ public sealed class LeagueOneDatabase
                 if (current.Length == _initializedDatabaseLength && current.LastWriteTimeUtc == _initializedDatabaseWriteTimeUtc) return;
             }
             Directory.CreateDirectory(AppDataRoot);
+            RestoreDatabaseFromBackupIfMissing();
             var seedTempPath = Path.Combine(AppDataRoot, "leagueone_seed_compare.tmp.db");
             await CopyPackageFileAsync(SeedDatabaseFileName, seedTempPath);
 
-            var shouldReplace = !File.Exists(DatabasePath) || IsSeedNewer(seedTempPath, DatabasePath);
+            var seedVersion = ReadSeedDatabaseVersion(seedTempPath);
+            var shouldReplace = !File.Exists(DatabasePath) || IsSeedNewer(seedVersion, DatabasePath);
             if (shouldReplace)
             {
-                ReplaceDatabase(seedTempPath, DatabasePath);
+                _ = ReadAndValidateDatabaseVersion(seedTempPath);
+                if (File.Exists(DatabasePath)) ClearDatabaseConnectionPool(DatabasePath);
+                ReplaceDatabase(seedTempPath, DatabasePath, _replacementFileOperations);
             }
             else if (File.Exists(seedTempPath))
             {
@@ -209,38 +221,153 @@ public sealed class LeagueOneDatabase
         await source.CopyToAsync(destination);
     }
 
-    private static void ReplaceDatabase(string seedPath, string databasePath)
+    private static void ReplaceDatabase(string seedPath, string databasePath, ReplacementFileOperations fileOperations)
     {
-        var backupPath = $"{databasePath}.backup-{DateTime.Now:yyyyMMddHHmmss}";
+        var backupPath = File.Exists(databasePath) ? CreateDatabaseBackup(databasePath, fileOperations) : null;
         try
         {
-            if (File.Exists(databasePath))
-            {
-                File.Copy(databasePath, backupPath, overwrite: true);
-                File.Delete(databasePath);
-            }
-
-            File.Move(seedPath, databasePath);
+            // The validated seed and destination are both under AppDataRoot, so replacement stays on one
+            // filesystem and does not delete the old path before the rename-style move.
+            fileOperations.ReplaceDatabase(seedPath, databasePath);
         }
-        catch
+        catch (Exception replacementException)
         {
-            if (!File.Exists(databasePath) && File.Exists(backupPath))
+            if (backupPath is not null && !IsDatabaseUsable(databasePath))
             {
-                File.Copy(backupPath, databasePath, overwrite: true);
-            }
-
-            if (File.Exists(seedPath))
-            {
-                File.Delete(seedPath);
+                try
+                {
+                    RestoreDatabaseFromBackup(backupPath, databasePath, fileOperations);
+                }
+                catch (Exception restoreException)
+                {
+                    throw new IOException(
+                        $"The league-one database replacement failed and recovery failed; the recovery backup was retained at '{backupPath}'.",
+                        new AggregateException(replacementException, restoreException));
+                }
             }
 
             throw;
         }
     }
 
-    private static bool IsSeedNewer(string seedPath, string databasePath)
+    private static string CreateDatabaseBackup(string databasePath, ReplacementFileOperations fileOperations)
     {
-        var seedVersion = ReadDatabaseVersion(seedPath);
+        var backupPath = $"{databasePath}.backup-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}.db";
+        var temporaryPath = $"{backupPath}.tmp-{Guid.NewGuid():N}";
+        try
+        {
+            fileOperations.CopyBackup(databasePath, temporaryPath);
+            if (new FileInfo(databasePath).Length != new FileInfo(temporaryPath).Length ||
+                !string.Equals(ComputeFileSha256(databasePath), ComputeFileSha256(temporaryPath), StringComparison.Ordinal))
+                throw new InvalidDataException("The league-one database backup does not match the source database.");
+
+            File.Move(temporaryPath, backupPath);
+            return backupPath;
+        }
+        catch
+        {
+            TryDelete(temporaryPath);
+            throw;
+        }
+    }
+
+    private void RestoreDatabaseFromBackupIfMissing()
+    {
+        if (File.Exists(DatabasePath)) return;
+
+        var backupPaths = Directory.EnumerateFiles(AppDataRoot, $"{DatabaseFileName}.backup-*.db")
+            .OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
+        foreach (var backupPath in backupPaths)
+        {
+            if (!IsDatabaseUsable(backupPath)) continue;
+            try
+            {
+                RestoreDatabaseFromBackup(backupPath, DatabasePath, _replacementFileOperations);
+                return;
+            }
+            catch (Exception ex)
+            {
+                throw new IOException(
+                    $"A valid league-one database recovery backup could not be restored; the backup was retained at '{backupPath}'.", ex);
+            }
+        }
+    }
+
+    private static void RestoreDatabaseFromBackup(string backupPath, string databasePath,
+        ReplacementFileOperations fileOperations)
+    {
+        var restoreTempPath = $"{databasePath}.restore-{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.Copy(backupPath, restoreTempPath);
+            _ = ReadAndValidateDatabaseVersion(restoreTempPath);
+            fileOperations.RestoreDatabase(restoreTempPath, databasePath);
+        }
+        finally
+        {
+            TryDelete(restoreTempPath);
+        }
+    }
+
+    private static bool IsDatabaseUsable(string path)
+    {
+        if (!File.Exists(path)) return false;
+        try
+        {
+            _ = ReadAndValidateDatabaseVersion(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is SqliteException or InvalidDataException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static string ComputeFileSha256(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    private static void ClearDatabaseConnectionPool(string databasePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={databasePath}");
+        SqliteConnection.ClearPool(connection);
+    }
+
+    private static DatabaseVersion ReadAndValidateDatabaseVersion(string path)
+    {
+        try
+        {
+            return ReadDatabaseVersion(path, validateIntegrity: true);
+        }
+        catch (Exception ex) when (ex is SqliteException or InvalidDataException)
+        {
+            throw new InvalidDataException($"The database file is not a complete readable SQLite database: '{path}'.", ex);
+        }
+    }
+
+    private static DatabaseVersion ReadSeedDatabaseVersion(string path)
+    {
+        try
+        {
+            return ReadDatabaseVersion(path);
+        }
+        catch (SqliteException ex)
+        {
+            throw new InvalidDataException($"The packaged seed is not a readable SQLite database: '{path}'.", ex);
+        }
+    }
+
+    private static bool IsSeedNewer(DatabaseVersion seedVersion, string databasePath)
+    {
         DatabaseVersion currentVersion;
         try
         {
@@ -254,10 +381,17 @@ public sealed class LeagueOneDatabase
         return seedVersion.CompareTo(currentVersion) > 0;
     }
 
-    private static DatabaseVersion ReadDatabaseVersion(string path)
+    private static DatabaseVersion ReadDatabaseVersion(string path, bool validateIntegrity = false)
     {
         using var connection = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
         connection.Open();
+        if (validateIntegrity)
+        {
+            using var integrityCommand = connection.CreateCommand();
+            integrityCommand.CommandText = "PRAGMA quick_check(1)";
+            if (!string.Equals(integrityCommand.ExecuteScalar() as string, "ok", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("SQLite quick_check did not report a complete database.");
+        }
 
         string Setting(string key)
         {
@@ -316,6 +450,17 @@ public sealed class LeagueOneDatabase
 
         return value;
     }
+}
+
+internal sealed record ReplacementFileOperations(
+    Action<string, string> CopyBackup,
+    Action<string, string> ReplaceDatabase,
+    Action<string, string> RestoreDatabase)
+{
+    internal static ReplacementFileOperations Default { get; } = new(
+        (source, destination) => File.Copy(source, destination),
+        (source, destination) => File.Move(source, destination, overwrite: true),
+        (source, destination) => File.Move(source, destination, overwrite: true));
 }
 
 public sealed record DatabaseSummary(int Teams, int Matches, int Assets, string GeneratedAt);

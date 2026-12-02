@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Xunit;
 
 namespace OneRugbyNavi2.Core.Tests;
@@ -45,12 +46,91 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         finally { File.Delete(path); }
     }
 
+    [Theory]
+    [InlineData("https://attacker.example/content/team/2024")]
+    [InlineData("http://league-one.jp/content/team/2024")]
+    public async Task External_or_downgrade_redirect_keeps_the_last_valid_team_cache(string redirectedTo)
+    {
+        var cacheRoot = Path.Combine(Path.GetTempPath(), "team-redirect-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(cacheRoot);
+        var cachePath = Path.Combine(cacheRoot, "team-index-2024.json");
+        var cachedSnapshot = CachedSnapshot();
+        var originalBytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schemaVersion = 3,
+            snapshot = cachedSnapshot,
+            updatedAt = DateTimeOffset.UtcNow.AddDays(-2)
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await File.WriteAllBytesAsync(cachePath, originalBytes);
+        var handler = new RedirectingHandler(_ => new Uri(redirectedTo));
+        using var client = new HttpClient(handler);
+        try
+        {
+            var result = await new TeamCatalogFetcher(client, cacheRoot).GetAsync(2024);
+
+            Assert.True(result.UsedFallback);
+            Assert.Equal(new[] { "101", "201", "301" }, result.Snapshot.Teams.Select(team => team.LeagueOneTeamId));
+            Assert.Equal(2, handler.Requests.Count);
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(cachePath));
+        }
+        finally { if (Directory.Exists(cacheRoot)) Directory.Delete(cacheRoot, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Relative_same_origin_redirect_is_allowed_and_new_season_logo_host_is_not_trusted()
+    {
+        var redirectedHandler = new RedirectingHandler(uri => new Uri(uri, "/team-index/2027"), MaliciousLogoCatalogHtml);
+        using var client = new HttpClient(redirectedHandler);
+        var cacheRoot = Path.Combine(Path.GetTempPath(), "team-logo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var result = await new TeamCatalogFetcher(client, cacheRoot).GetAsync(2027);
+
+            Assert.False(result.UsedFallback);
+            Assert.Equal(SyncReadiness.Partial, result.Snapshot.Readiness);
+            Assert.Equal(3, result.Snapshot.Teams.Count);
+            Assert.All(result.Snapshot.Teams, team => Assert.False(TeamLogoSourceUrl.TryCreateUri(team.LogoUrl, out _)));
+            Assert.False(File.Exists(Path.Combine(cacheRoot, "team-index-2027.json")));
+            Assert.Single(redirectedHandler.Requests);
+        }
+        finally { if (Directory.Exists(cacheRoot)) Directory.Delete(cacheRoot, recursive: true); }
+    }
+
     private static string CacheRoot => Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "OneRugbyNavi2");
+
+    private static TeamIndexResult CachedSnapshot() => new(SyncReadiness.Ready, 2024,
+    [
+        new TeamIndexEntry("101", "Club A", "DIV1", "https://league-one.jp/team/101", ""),
+        new TeamIndexEntry("201", "Club B", "DIV2", "https://league-one.jp/team/201", ""),
+        new TeamIndexEntry("301", "Club C", "DIV3", "https://league-one.jp/team/301", "")
+    ]);
+
+    private const string MaliciousLogoCatalogHtml = "<html><body><h2>2027-28シーズン</h2>" +
+        "<section id='division-1'><h2>DIVISION 1</h2><a href='/team/501'><img src='https://attacker.example/logo.png' alt='Club A'></a></section>" +
+        "<section id='division-2'><h2>DIVISION 2</h2><a href='/team/502'><img src='https://attacker.example/logo.png' alt='Club B'></a></section>" +
+        "<section id='division-3'><h2>DIVISION 3</h2><a href='/team/503'><img src='https://attacker.example/logo.png' alt='Club C'></a></section></body></html>";
 
     private sealed class FailingHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             => throw new HttpRequestException("simulated offline");
+    }
+
+    private sealed class RedirectingHandler(Func<Uri, Uri> redirectTarget, string content = CompleteCatalogHtml)
+        : HttpMessageHandler
+    {
+        public List<Uri> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!);
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(content, Encoding.UTF8, "text/html"),
+                RequestMessage = new HttpRequestMessage(request.Method, redirectTarget(request.RequestUri!))
+            };
+            return Task.FromResult(response);
+        }
     }
 
     [Fact]

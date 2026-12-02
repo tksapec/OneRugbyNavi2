@@ -43,6 +43,17 @@ public sealed class TeamIndexParserTests
     }
 
     [Fact]
+    public void Team_index_rejects_an_invalid_source_uri_without_returning_entries()
+    {
+        const string html = "<html><body><h2>2026-27シーズン</h2><section id='division-1'><h2>DIVISION 1</h2><a href='/team/116'>Club A</a></section></body></html>";
+
+        var result = TeamIndexParser.Parse(html, 2026, "not a valid source URI");
+
+        Assert.Equal(SyncReadiness.Failed, result.Readiness);
+        Assert.Empty(result.Teams);
+    }
+
+    [Fact]
     public void Team_index_accepts_only_internal_team_links()
     {
         const string html = """

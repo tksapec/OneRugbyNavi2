@@ -27,6 +27,51 @@ public sealed class ScheduleSqliteRepositoryTests
     }
 
     [Fact]
+    public async Task Malformed_snapshot_count_is_classified_without_erasing_snapshot_or_attendance_data()
+    {
+        var repository = CreateRepository();
+        var savedAt = DateTimeOffset.Parse("2026-12-01T10:00:00Z");
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("preserved")])], savedAt);
+        var attendance = Plan("malformed-count-plan", "official-preserved") with { Seat = "Block A", Note = "keep this note" };
+        await repository.SaveAttendancePlanAsync(attendance);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE schedule_snapshots SET item_count='not-a-count' WHERE season_key='2026' AND category='D1'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync());
+        }
+
+        var corrupted = await repository.LoadSeasonAsync("2026");
+
+        Assert.NotNull(corrupted);
+        var invalidCategory = corrupted.Categories["D1"];
+        Assert.Equal(ScheduleCategoryValidationIssue.CorruptPayload, invalidCategory.ValidationIssue);
+        Assert.True(invalidCategory.IsPartial);
+        Assert.Equal(savedAt, invalidCategory.LastSuccessAtUtc);
+        Assert.Equal("[]", invalidCategory.PayloadJson);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT payload_json, typeof(item_count) FROM schedule_snapshots WHERE season_key='2026' AND category='D1'";
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Contains("preserved", reader.GetString(0), StringComparison.Ordinal);
+            Assert.Equal("text", reader.GetString(1));
+        }
+
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("recovered")])], savedAt.AddHours(1));
+
+        var recovered = await repository.LoadSeasonAsync("2026");
+        Assert.Equal("recovered", ReadMatch(recovered!.Categories["D1"].PayloadJson));
+        var preservedPlan = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("official-preserved", preservedPlan.OfficialMatchId);
+        Assert.Equal("Block A", preservedPlan.Seat);
+        Assert.Equal("keep this note", preservedPlan.Note);
+    }
+
+    [Fact]
     public async Task Successful_partial_refresh_remains_marked_partial()
     {
         var repository = CreateRepository();

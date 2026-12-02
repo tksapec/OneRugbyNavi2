@@ -175,7 +175,8 @@ namespace OneRugbyNavi2.Core.Tests
 
                 invalidSeed = true;
                 var failingReplacement = new LeagueOneDatabase(root, OpenPackage);
-                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => failingReplacement.InitializeAsync());
+                var invalidSeedError = await Assert.ThrowsAsync<InvalidDataException>(() => failingReplacement.InitializeAsync());
+                Assert.IsType<Microsoft.Data.Sqlite.SqliteException>(invalidSeedError.InnerException);
                 Assert.Equal(originalHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     await File.ReadAllBytesAsync(initial.GetDatabasePath()))));
 
@@ -190,6 +191,222 @@ namespace OneRugbyNavi2.Core.Tests
                 Assert.Equal("keep-me", await verifyCommand.ExecuteScalarAsync());
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+        }
+
+        [Fact]
+        public async Task Invalid_first_seed_is_not_installed_as_the_database()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-first-seed-" + Guid.NewGuid().ToString("N"));
+            var invalidSeed = true;
+            Task<Stream> OpenPackage(string path) => Task.FromResult<Stream>(path == "cache_manifest.txt"
+                ? new MemoryStream()
+                : invalidSeed ? new MemoryStream([0, 1, 2, 3]) : File.OpenRead(Path.Combine("Fixtures", path)));
+            try
+            {
+                var database = new LeagueOneDatabase(root, OpenPackage);
+
+                await Assert.ThrowsAsync<InvalidDataException>(() => database.InitializeAsync());
+
+                Assert.False(File.Exists(database.GetDatabasePath()));
+                invalidSeed = false;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                Assert.True(File.Exists(database.GetDatabasePath()));
+                Assert.True((await new LeagueOneDatabase(root, OpenPackage).GetSummaryAsync()).Teams > 0);
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+        }
+
+        [Fact]
+        public async Task Backup_copy_failure_keeps_old_database_and_retryable_seed()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-backup-failure-" + Guid.NewGuid().ToString("N"));
+            var updatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-new-seed-" + Guid.NewGuid().ToString("N") + ".db");
+            var packageSeed = Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName);
+            try
+            {
+                var initial = new LeagueOneDatabase(root, OpenFixturePackage);
+                await initial.InitializeAsync();
+                await AddPreservationProbeAsync(initial.GetDatabasePath(), "keep-on-backup-failure");
+                var originalHash = await FileHashAsync(initial.GetDatabasePath());
+                await CreateNewerSeedAsync(packageSeed, updatedSeed, "2026-06-01T00:00:00+00:00");
+                Task<Stream> OpenUpdatedPackage(string path) => path == "cache_manifest.txt"
+                    ? Task.FromResult<Stream>(new MemoryStream())
+                    : Task.FromResult<Stream>(File.OpenRead(updatedSeed));
+                var replacementOperations = new ReplacementFileOperations(
+                    (source, destination) =>
+                    {
+                        File.WriteAllBytes(destination, [0, 1, 2]);
+                        throw new IOException("Simulated interrupted backup copy.");
+                    },
+                    (source, destination) => File.Move(source, destination, overwrite: true),
+                    (source, destination) => File.Move(source, destination));
+                var failing = new LeagueOneDatabase(root, OpenUpdatedPackage, replacementOperations);
+
+                await Assert.ThrowsAsync<IOException>(() => failing.InitializeAsync());
+
+                Assert.Equal(originalHash, await FileHashAsync(initial.GetDatabasePath()));
+                Assert.Empty(Directory.EnumerateFiles(root, "leagueone.db.backup-*.db"));
+                Assert.Empty(Directory.EnumerateFiles(root, "leagueone.db.backup-*.tmp-*"));
+
+                await new LeagueOneDatabase(root, OpenUpdatedPackage).InitializeAsync();
+                Assert.True(await BackupContainsProbeAsync(Directory.EnumerateFiles(root, "leagueone.db.backup-*.db").Single(),
+                    "keep-on-backup-failure"));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                if (File.Exists(updatedSeed)) File.Delete(updatedSeed);
+            }
+        }
+
+        [Fact]
+        public async Task Failed_replace_and_restore_keep_valid_backup_for_new_instance_recovery()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-restore-failure-" + Guid.NewGuid().ToString("N"));
+            var updatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-new-seed-" + Guid.NewGuid().ToString("N") + ".db");
+            try
+            {
+                var initial = new LeagueOneDatabase(root, OpenFixturePackage);
+                await initial.InitializeAsync();
+                var markerPath = Path.Combine(root, "cache", ".cache_seed_version");
+                var markerValue = await File.ReadAllTextAsync(markerPath);
+                await AddPreservationProbeAsync(initial.GetDatabasePath(), "recover-after-restart");
+                var originalHash = await FileHashAsync(initial.GetDatabasePath());
+                await CreateNewerSeedAsync(Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName), updatedSeed,
+                    "2026-06-01T00:00:00+00:00");
+                Task<Stream> OpenUpdatedPackage(string path) => path == "cache_manifest.txt"
+                    ? Task.FromResult<Stream>(new MemoryStream())
+                    : Task.FromResult<Stream>(File.OpenRead(updatedSeed));
+                var destructiveReplaceOperations = ReplacementFileOperations.Default with
+                {
+                    ReplaceDatabase = (source, destination) =>
+                    {
+                        File.Delete(destination);
+                        throw new IOException("Simulated non-atomic replace interruption.");
+                    },
+                    RestoreDatabase = (_, _) => throw new IOException("Simulated restore failure.")
+                };
+                var failing = new LeagueOneDatabase(root, OpenUpdatedPackage, destructiveReplaceOperations);
+
+                var replacementError = await Assert.ThrowsAsync<IOException>(() => failing.InitializeAsync());
+
+                Assert.Contains("backup was retained", replacementError.Message, StringComparison.OrdinalIgnoreCase);
+                Assert.False(File.Exists(initial.GetDatabasePath()));
+                Assert.Equal(markerValue, await File.ReadAllTextAsync(markerPath));
+                var backupPath = Assert.Single(Directory.EnumerateFiles(root, "leagueone.db.backup-*.db"));
+                Assert.Equal(originalHash, await FileHashAsync(backupPath));
+                Assert.True(await BackupContainsProbeAsync(backupPath, "recover-after-restart"));
+
+                var recovered = new LeagueOneDatabase(root, OpenFixturePackage);
+                await recovered.InitializeAsync();
+                Assert.Equal(originalHash, await FileHashAsync(recovered.GetDatabasePath()));
+                Assert.True(await BackupContainsProbeAsync(recovered.GetDatabasePath(), "recover-after-restart"));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                if (File.Exists(updatedSeed)) File.Delete(updatedSeed);
+            }
+        }
+
+        [Fact]
+        public async Task Newer_seed_replacements_keep_distinct_valid_backups()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-version-replacements-" + Guid.NewGuid().ToString("N"));
+            var firstUpdatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-seed-one-" + Guid.NewGuid().ToString("N") + ".db");
+            var secondUpdatedSeed = Path.Combine(Path.GetTempPath(), "leagueone-seed-two-" + Guid.NewGuid().ToString("N") + ".db");
+            var packageSeed = Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName);
+            var activeSeed = packageSeed;
+            try
+            {
+                Task<Stream> OpenPackage(string path) => path == "cache_manifest.txt"
+                    ? Task.FromResult<Stream>(new MemoryStream())
+                    : Task.FromResult<Stream>(File.OpenRead(activeSeed));
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                await AddPreservationProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "original-generation");
+                await using (var pooledReader = new Microsoft.Data.Sqlite.SqliteConnection(
+                    $"Data Source={Path.Combine(root, LeagueOneDatabase.DatabaseFileName)}"))
+                {
+                    await pooledReader.OpenAsync();
+                    await using var command = pooledReader.CreateCommand();
+                    command.CommandText = "PRAGMA journal_mode";
+                    Assert.Equal("delete", (await command.ExecuteScalarAsync())?.ToString());
+                    command.CommandText = "SELECT value FROM app_settings WHERE key='last_full_build_at'";
+                    Assert.Equal("2026-05-30T03:00:35.726336+00:00", await command.ExecuteScalarAsync());
+                }
+                await CreateNewerSeedAsync(packageSeed, firstUpdatedSeed, "2026-06-01T00:00:00+00:00");
+                activeSeed = firstUpdatedSeed;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                var afterFirstReplacement = Assert.Single(Directory.EnumerateFiles(root, "leagueone.db.backup-*.db"));
+                Assert.True(await BackupContainsProbeAsync(afterFirstReplacement, "original-generation"));
+
+                await CreateNewerSeedAsync(firstUpdatedSeed, secondUpdatedSeed, "2026-07-01T00:00:00+00:00");
+                await AddPreservationProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "first-updated-generation");
+                activeSeed = secondUpdatedSeed;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+
+                var backups = Directory.EnumerateFiles(root, "leagueone.db.backup-*.db").ToArray();
+                Assert.Equal(2, backups.Length);
+                Assert.Equal(2, backups.Select(Path.GetFileName).Distinct(StringComparer.Ordinal).Count());
+                var originalGenerationMatches = await Task.WhenAll(backups.Select(path => BackupContainsProbeAsync(path, "original-generation")));
+                var firstGenerationMatches = await Task.WhenAll(backups.Select(path => BackupContainsProbeAsync(path, "first-updated-generation")));
+                Assert.Contains(true, originalGenerationMatches);
+                Assert.Contains(true, firstGenerationMatches);
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                await using var currentReader = new Microsoft.Data.Sqlite.SqliteConnection(
+                    $"Data Source={Path.Combine(root, LeagueOneDatabase.DatabaseFileName)}");
+                await currentReader.OpenAsync();
+                await using var currentCommand = currentReader.CreateCommand();
+                currentCommand.CommandText = "SELECT value FROM app_settings WHERE key='last_full_build_at'";
+                Assert.Equal("2026-07-01T00:00:00+00:00", await currentCommand.ExecuteScalarAsync());
+                Assert.False(File.Exists(Path.Combine(root, "leagueone.db-wal")));
+                Assert.False(File.Exists(Path.Combine(root, "leagueone.db-shm")));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                if (File.Exists(firstUpdatedSeed)) File.Delete(firstUpdatedSeed);
+                if (File.Exists(secondUpdatedSeed)) File.Delete(secondUpdatedSeed);
+            }
+        }
+
+        private static Task<Stream> OpenFixturePackage(string path) => Task.FromResult<Stream>(path == "cache_manifest.txt"
+            ? new MemoryStream()
+            : File.OpenRead(Path.Combine("Fixtures", path)));
+
+        private static async Task AddPreservationProbeAsync(string databasePath, string value)
+        {
+            await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath};Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE IF NOT EXISTS preservation_probe(value TEXT NOT NULL); INSERT INTO preservation_probe VALUES ($value);";
+            command.Parameters.AddWithValue("$value", value);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        private static async Task<bool> BackupContainsProbeAsync(string databasePath, string value)
+        {
+            await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath};Mode=ReadOnly;Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT EXISTS(SELECT 1 FROM preservation_probe WHERE value = $value)";
+            command.Parameters.AddWithValue("$value", value);
+            return Convert.ToInt64(await command.ExecuteScalarAsync()) == 1;
+        }
+
+        private static async Task<string> FileHashAsync(string path)
+            => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(path)));
+
+        private static async Task CreateNewerSeedAsync(string sourcePath, string destinationPath, string generatedAt)
+        {
+            File.Copy(sourcePath, destinationPath);
+            File.SetAttributes(destinationPath, FileAttributes.Normal);
+            await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={destinationPath};Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE app_settings SET value = $value WHERE key = 'last_full_build_at'";
+            command.Parameters.AddWithValue("$value", generatedAt);
+            Assert.Equal(1, await command.ExecuteNonQueryAsync());
         }
 
         [Fact]
