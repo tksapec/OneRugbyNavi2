@@ -10,7 +10,8 @@ public static class ImageAssetCache
     private const long MaxEntityCacheBytes = 16 * 1024 * 1024;
     private const int MaxEntityImages = 2;
     private static readonly TimeSpan CacheMaxAge = TimeSpan.FromDays(90);
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
+    { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly SemaphoreSlim DownloadGate = new(4, 4);
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> EntityGates = new(StringComparer.OrdinalIgnoreCase);
 
@@ -54,8 +55,7 @@ public static class ImageAssetCache
         string entityId,
         CancellationToken cancellationToken = default)
     {
-        if (!Uri.TryCreate(sourceUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
-            !IsValidEntityId(entityId))
+        if (!TeamLogoSourceUrl.TryCreateUri(sourceUrl, out var uri) || !IsValidEntityId(entityId))
         {
             return null;
         }

@@ -1216,3 +1216,15 @@ Codexは以下を守ること。
 - 画面コード・操作フローの静的確認は行ったが、端末上の文字拡大、読み上げ、色コントラスト、回転、戻る履歴、タップ判定、描画性能は未確認。受入試験は `docs/phase0/batch-07.md` を参照。
 
 全仕様書の章ごとの要件との完全な突合せは未完了。履歴を残すために旧章を削除・全面書換えしていない。
+
+## 付録: 2026-12-02 Batch 09 現行仕様スナップショット
+
+この追記は`codex-work/batch-09`で静的コードとCloudビルドから確認できた事項であり、旧設計章を置き換えない。画面実機確認は含まない。
+
+- Androidの観戦予定SQLiteとsidecarはOSバックアップ/端末転送の対象外に設定。端末での実挙動は未確認。
+- 日程・チームindexの応答は4MiBまで。公式HTTPクライアントはredirectを自動追従せず、同一originの遷移に限る。チーム画像の取得先はLeague One S3の2ホスト、HTTPS、既定portに限定。
+- 外部ブラウザーリンクはHTTP/HTTPSのみを許可しuserinfoを拒否する。公式外部リンクは任意のWeb URLを維持し、固定ホスト通信と同じ許可リストにはしない。
+- legacy選手カタログcacheは32MiB、チームindex cacheは4MiBまで。選手v2配信仕様・revision 11候補の受入れ結果は`docs/phase0/player-data-revision-11-review.md`を参照。
+- Coverageは.NET Core/Infrastructureのみを測定し、MAUI UI・Androidコードを含まない。
+
+この時点で全製品・テスト・保守スクリプトのレビューは完了していない。確認済み範囲と未確認パスは`docs/phase0/file-inventory.md`および`docs/phase0/batch-09.md`を正とする。旧章との逐条要件突合せ、実機UI/バックアップ試験、署名済み配布物の確認も未実施。

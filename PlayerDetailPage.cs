@@ -259,7 +259,7 @@ public sealed class PlayerDetailPage : ContentPage
 
     private async Task OpenSourceAsync(string url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return;
+        if (!ExternalWebLink.TryCreateUri(url, out var uri)) return;
         try
         {
             await Browser.Default.OpenAsync(uri, BrowserLaunchMode.SystemPreferred);

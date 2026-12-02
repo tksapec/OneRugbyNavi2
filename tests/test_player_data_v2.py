@@ -22,6 +22,33 @@ def player(player_id, team_id="100", category="A-1", lifecycle="active"):
 
 
 class PlayerDataV2Tests(unittest.TestCase):
+    def test_release_validator_rejects_non_object_manifest_cleanly(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest_path = Path(temp) / "manifest.json"
+            manifest_path.write_text("[]", encoding="utf-8")
+            result = subprocess.run([sys.executable,
+                str(Path(__file__).resolve().parents[1] / "tools" / "validate_player_data_v2.py"),
+                str(manifest_path)], text=True, capture_output=True, check=False)
+            self.assertEqual(1, result.returncode)
+            self.assertIn("manifest must be an object", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_release_validator_rejects_shard_paths_outside_release_root_before_reading(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "release"
+            root.mkdir()
+            outside = Path(temp) / "outside.json"
+            outside.write_text("{}", encoding="utf-8")
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({"season": "2026-27", "shards": [
+                {"path": "../outside.json", "teamId": "100"}
+            ]}), encoding="utf-8")
+            result = subprocess.run([sys.executable,
+                str(Path(__file__).resolve().parents[1] / "tools" / "validate_player_data_v2.py"),
+                str(manifest_path)], text=True, capture_output=True, check=False)
+            self.assertEqual(1, result.returncode)
+            self.assertIn("unsafe shard path", result.stderr)
+
     def test_builds_immutable_team_shards_and_preserves_legacy_categories_as_unverified(self):
         manifest, files = build_release({"season": "2026-27", "players": [player("p1"), player("p2")]}, 1,
                                         "2026-12-01T00:00:00Z")

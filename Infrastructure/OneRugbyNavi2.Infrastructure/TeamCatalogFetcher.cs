@@ -5,6 +5,7 @@ namespace OneRugbyNavi2;
 public sealed class TeamCatalogFetcher
 {
     private const int CacheSchemaVersion = 3;
+    private const long MaximumCacheBytes = 4L * 1024 * 1024;
 
     internal static IReadOnlyList<Uri> GetTeamIndexUris(int seasonStartYear)
         =>
@@ -21,7 +22,8 @@ public sealed class TeamCatalogFetcher
     private readonly string _cacheRoot;
 
     public TeamCatalogFetcher(string cacheRoot)
-        : this(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, cacheRoot, RequestTimeout) { }
+        : this(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = Timeout.InfiniteTimeSpan }, cacheRoot, RequestTimeout) { }
 
     public TeamCatalogFetcher(HttpClient httpClient, string cacheRoot, TimeSpan? requestTimeout = null)
     {
@@ -98,13 +100,13 @@ public sealed class TeamCatalogFetcher
             {
                 try
                 {
-                    using var response = await _httpClient.GetAsync(teamIndexUri, HttpCompletionOption.ResponseHeadersRead, requestToken);
-                    response.EnsureSuccessStatusCode();
-                    var mediaType = response.Content.Headers.ContentType?.MediaType;
+                    var response = await BoundedHttpContent.GetStringAsync(
+                        _httpClient, teamIndexUri, 4 * 1024 * 1024, requestToken);
+                    var mediaType = response.MediaType;
                     if (mediaType is not null && !mediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase) &&
                         !mediaType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase)) continue;
 
-                    var html = await response.Content.ReadAsStringAsync(requestToken);
+                    var html = response.Text;
                     var parsed = TeamIndexParser.Parse(html, seasonStartYear, teamIndexUri.AbsoluteUri);
                     if (!IsCompleteCatalog(parsed, seasonStartYear)) continue;
                     if (IsUsableCache(cached, seasonStartYear) && !HasSameTeamMembership(parsed, cached!.Snapshot))
@@ -211,11 +213,7 @@ public sealed class TeamCatalogFetcher
     }
 
     private static bool HasOfficialLogos(TeamIndexResult result)
-        => result.Teams.All(team =>
-            Uri.TryCreate(team.LogoUrl, UriKind.Absolute, out var logoUri) &&
-            logoUri.Scheme == Uri.UriSchemeHttps &&
-            (logoUri.Host.Equals("league-one.s3.ap-northeast-1.amazonaws.com", StringComparison.OrdinalIgnoreCase) ||
-             logoUri.Host.Equals("league-one.s3-ap-northeast-1.amazonaws.com", StringComparison.OrdinalIgnoreCase)));
+        => result.Teams.All(team => TeamLogoSourceUrl.TryCreateUri(team.LogoUrl, out _));
 
     private static TeamIndexResult BuildFallback(int seasonStartYear)
     {
@@ -240,7 +238,7 @@ public sealed class TeamCatalogFetcher
     {
         try
         {
-            if (!File.Exists(path)) return null;
+            if (!IsCacheFileWithinSizeLimit(path)) return null;
             await using var stream = File.OpenRead(path);
             return await JsonSerializer.DeserializeAsync<CachedTeamIndex>(stream, JsonOptions, cancellationToken);
         }
@@ -248,6 +246,13 @@ public sealed class TeamCatalogFetcher
         {
             return null;
         }
+    }
+
+    internal static bool IsCacheFileWithinSizeLimit(string path)
+    {
+        try { return File.Exists(path) && new FileInfo(path).Length <= MaximumCacheBytes; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     private static async Task WriteCacheAsync(string path, CachedTeamIndex value, CancellationToken cancellationToken)

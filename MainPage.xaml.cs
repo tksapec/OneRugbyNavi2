@@ -1327,7 +1327,7 @@ namespace OneRugbyNavi2
         }
         private async Task OpenWebAsync(string url)
         {
-            if (!TryCreateHttpUri(url, out var uri))
+            if (!ExternalWebLink.TryCreateUri(url, out var uri))
             {
                 await DisplayAlertAsync("\u78BA\u8A8D", "\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002\u5B89\u5168\u306A http / https URL \u306E\u307F\u5BFE\u5FDC\u3057\u3066\u3044\u307E\u3059\u3002", "OK");
                 return;
@@ -1343,23 +1343,6 @@ namespace OneRugbyNavi2
             {
                 await DisplayAlertAsync("\u78BA\u8A8D", $"\u30EA\u30F3\u30AF\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002\n{ex.Message}", "OK");
             }
-        }
-
-        private static bool TryCreateHttpUri(string? url, out Uri uri)
-        {
-            uri = null!;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed))
-            {
-                return false;
-            }
-
-            if (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps)
-            {
-                return false;
-            }
-
-            uri = parsed;
-            return true;
         }
 
         private async Task DeleteCacheAsync()

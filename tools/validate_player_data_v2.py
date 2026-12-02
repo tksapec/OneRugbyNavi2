@@ -8,7 +8,41 @@ import json
 import sys
 from pathlib import Path
 
-from player_data_v2 import validate_release
+from player_data_v2 import MAX_RELEASE_BYTES, MAX_SHARD_BYTES, safe_shard_path, validate_release
+
+MAX_MANIFEST_BYTES = 128 * 1024
+
+
+def read_release_files(manifest: dict, root: Path) -> dict[str, bytes]:
+    season = manifest.get("season", "")
+    descriptors = manifest.get("shards")
+    if not isinstance(descriptors, list) or len(descriptors) > 256:
+        raise ValueError("shards must be an array with at most 256 entries")
+
+    resolved_root = root.resolve(strict=True)
+    files: dict[str, bytes] = {}
+    total_bytes = 0
+    for descriptor in descriptors:
+        if not isinstance(descriptor, dict):
+            raise ValueError("shard descriptor must be an object")
+        path, team_id = descriptor.get("path"), descriptor.get("teamId")
+        safe = safe_shard_path(path, season, team_id) if team_id is not None else safe_shard_path(path, season)
+        if not safe:
+            raise ValueError(f"unsafe shard path: {path}")
+        if path in files:
+            raise ValueError(f"duplicate shard path: {path}")
+        shard_path = (root / path).resolve(strict=True)
+        if not shard_path.is_relative_to(resolved_root):
+            raise ValueError(f"unsafe shard path: {path}")
+        size = shard_path.stat().st_size
+        declared_size = descriptor.get("byteLength")
+        if size > MAX_SHARD_BYTES or not isinstance(declared_size, int) or isinstance(declared_size, bool) or declared_size != size:
+            raise ValueError(f"shard size mismatch: {path}")
+        total_bytes += size
+        if total_bytes > MAX_RELEASE_BYTES:
+            raise ValueError("release exceeds maximum aggregate shard size")
+        files[path] = shard_path.read_bytes()
+    return files
 
 
 def main() -> int:
@@ -18,8 +52,12 @@ def main() -> int:
     manifest_path = args.manifest.resolve()
     root = manifest_path.parent
     try:
+        if manifest_path.stat().st_size > MAX_MANIFEST_BYTES:
+            raise ValueError(f"manifest exceeds {MAX_MANIFEST_BYTES} bytes")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        files = {descriptor["path"]: (root / descriptor["path"]).read_bytes() for descriptor in manifest["shards"]}
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest must be an object")
+        files = read_release_files(manifest, root)
         validate_release(manifest, files)
         print(f"Valid v2 release: season={manifest['season']} revision={manifest['revision']} players={manifest['playerCount']} teams={len(manifest['teams'])} shards={len(files)}")
         definitions = manifest["categoryDefinitions"]

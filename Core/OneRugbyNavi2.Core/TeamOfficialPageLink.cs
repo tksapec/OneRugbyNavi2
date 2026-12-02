@@ -21,6 +21,7 @@ public static class TeamOfficialPageLink
         if (!Uri.TryCreate(value, UriKind.Absolute, out var parsed) ||
             parsed.Scheme != Uri.UriSchemeHttps ||
             !parsed.IsDefaultPort ||
+            !string.IsNullOrEmpty(parsed.UserInfo) ||
             !parsed.Host.Equals("league-one.jp", StringComparison.OrdinalIgnoreCase) ||
             !System.Text.RegularExpressions.Regex.IsMatch(parsed.AbsolutePath, @"^/team/\d+/?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {

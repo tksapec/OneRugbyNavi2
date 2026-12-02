@@ -109,9 +109,9 @@ namespace OneRugbyNavi2
             public string? Error { get; init; }
         }
 
-        private static readonly HttpClient Http = new()
+        private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
         {
-            Timeout = TimeSpan.FromSeconds(30)
+            Timeout = TimeSpan.FromSeconds(30),
         };
         private static readonly TimeSpan OverallRefreshTimeout = TimeSpan.FromSeconds(60);
 
@@ -148,7 +148,8 @@ namespace OneRugbyNavi2
 
             try
             {
-                var html = await httpClient.GetStringAsync(detailUrl, refreshToken);
+                var html = (await BoundedHttpContent.GetStringAsync(
+                    httpClient, new Uri(detailUrl), 4 * 1024 * 1024, refreshToken)).Text;
                 var doc = new HtmlDocument();
                 doc.LoadHtml(html);
 
@@ -221,7 +222,8 @@ namespace OneRugbyNavi2
                 try
                 {
                     var catalogUrl = $"https://league-one.jp/team/?year={Uri.EscapeDataString(selected.SeasonKey)}";
-                    var catalogHtml = await httpClient.GetStringAsync(catalogUrl, refreshToken);
+                    var catalogHtml = (await BoundedHttpContent.GetStringAsync(
+                        httpClient, new Uri(catalogUrl), 4 * 1024 * 1024, refreshToken)).Text;
                     var currentCatalog = TeamIndexParser.Parse(catalogHtml, selectedSeasonYear, catalogUrl);
                     if (currentCatalog.Readiness == SyncReadiness.Ready)
                     {
@@ -329,7 +331,8 @@ namespace OneRugbyNavi2
 
             try
             {
-                var html = await httpClient.GetStringAsync(sourceUrl, refreshToken);
+                var html = (await BoundedHttpContent.GetStringAsync(
+                    httpClient, new Uri(sourceUrl), 4 * 1024 * 1024, refreshToken)).Text;
                 var parsed = ScheduleTableParser.ParseWithReadiness(html, season.SeasonKey, division, sourceUrl);
                 var items = parsed.Items;
                 return new DivisionFetchResult

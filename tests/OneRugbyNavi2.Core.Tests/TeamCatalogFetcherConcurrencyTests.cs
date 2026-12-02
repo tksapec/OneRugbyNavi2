@@ -138,6 +138,34 @@ public sealed class TeamCatalogFetcherConcurrencyTests
         });
     }
 
+    [Theory]
+    [InlineData(26, 12, 7, 7)]
+    [InlineData(28, 13, 8, 7)]
+    public async Task Verified_next_season_catalog_accepts_changed_team_and_division_counts(
+        int total, int div1, int div2, int div3)
+    {
+        const string season = "2027-28";
+        var teams = Enumerable.Range(0, total).Select(index => new VerifiedTeamDefinition(
+            (500 + index).ToString(), $"Club {index + 1}",
+            index < div1 ? "DIV1" : index < div1 + div2 ? "DIV2" : "DIV3")).ToArray();
+        var reviewedCatalog = new PlayerCatalogDocument
+        {
+            Season = season,
+            DistributionFormatVersion = 2,
+            DistributionRevision = 12,
+            VerifiedTeamCatalog = new VerifiedSeasonTeamCatalog(season, 12, teams)
+        };
+        using var client = new HttpClient(new FailingHandler());
+
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2027, reviewedCatalog);
+
+        Assert.Equal(SyncReadiness.Ready, result.Snapshot.Readiness);
+        Assert.Equal(total, result.Snapshot.Teams.Count);
+        Assert.Equal(div1, result.Snapshot.Teams.Count(team => team.DivisionCode == "DIV1"));
+        Assert.Equal(div2, result.Snapshot.Teams.Count(team => team.DivisionCode == "DIV2"));
+        Assert.Equal(div3, result.Snapshot.Teams.Count(team => team.DivisionCode == "DIV3"));
+    }
+
     [Fact]
     public async Task Verified_team_manifest_from_another_season_is_not_reused()
     {
