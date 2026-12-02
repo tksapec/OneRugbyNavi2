@@ -1,6 +1,6 @@
 # Android実機確認 引継ぎ案（Batch 17、ローカル移行前）
 
-この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch17ではレビュー指摘R01〜R08の対象限定修正後、Cloudで全suite、Debug/Release、APK反映を検証する。ローカル移行やAndroid端末試験は開始していない。Cloud結果は実機upgrade/backup/restore受入の代替ではない。Batch17の証跡は[`batch-17.md`](batch-17.md)と関連記録を参照する。
+この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch17でレビュー指摘R01〜R08を修正し、Cloudで全suite、Debug/Release、APK反映を検証した。ローカル移行やAndroid端末試験は開始していない。Cloud結果は実機upgrade/backup/restore受入の代替ではない。Batch17の証跡は[`batch-17.md`](batch-17.md)と関連記録を参照する。
 
 ## 端末・証跡
 
