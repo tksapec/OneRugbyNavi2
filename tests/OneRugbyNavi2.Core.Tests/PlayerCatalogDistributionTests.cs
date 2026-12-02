@@ -76,6 +76,46 @@ public sealed class PlayerCatalogDistributionTests
     }
 
     [Fact]
+    public async Task Failed_shard_cache_eviction_preserves_active_generation_and_retry_recovers()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var undeletablePath = Path.Combine(directory, "shards", "unreferenced.json");
+        var failDelete = true;
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory, path =>
+            {
+                if (failDelete && string.Equals(path, undeletablePath, StringComparison.Ordinal))
+                    throw new IOException("Simulated filesystem delete failure.");
+                File.Delete(path);
+            });
+            await service.UpdateAsync();
+
+            await File.WriteAllBytesAsync(undeletablePath, new byte[32 * 1024 * 1024 + 1]);
+            File.SetLastWriteTimeUtc(undeletablePath, DateTime.UtcNow.AddDays(-1));
+            var (nextManifest, nextPath, nextShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(nextManifest, nextPath, nextShard);
+            handler.Revision = 8;
+
+            await Assert.ThrowsAsync<IOException>(() => service.UpdateAsync());
+
+            Assert.True(File.Exists(undeletablePath));
+            Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
+
+            failDelete = false;
+            var retry = await service.UpdateAsync();
+
+            Assert.Equal(8, retry.Catalog.DistributionRevision);
+            Assert.False(File.Exists(undeletablePath));
+            Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task Oversized_cached_shard_is_refetched_and_replaced()
     {
         var (manifest, shardPath, shardBytes) = Fixture();
@@ -310,6 +350,28 @@ public sealed class PlayerCatalogDistributionTests
             handler.Revision = 7;
             await Assert.ThrowsAsync<InvalidDataException>(() => service.UpdateAsync());
             Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Same_revision_with_different_manifest_is_rejected_without_losing_active_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            var (differentManifest, differentPath, differentShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(differentManifest, differentPath, differentShard);
+
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() => service.UpdateAsync());
+
+            Assert.Contains("same player data revision", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }

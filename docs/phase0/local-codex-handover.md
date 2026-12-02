@@ -1,6 +1,6 @@
-# Android実機確認 引継ぎ案（ローカル移行前）
+# Android実機確認 引継ぎ案（Batch 14、ローカル移行前）
 
-この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Cloud Codex Batch13では実行していない。
+この文書は今後の受入試験案。ローカルCodex移行の決定、実機作業、配布を承認するものではない。Batch14でもローカル移行やAndroid端末試験は開始していない。Cloudの隔離fixtureでLeagueOneDatabaseの壊れseed後DB保持、player shard削除失敗後の旧generation保持/retry、schedule SQLite transaction保全を確認した。これらは実機upgrade/backup/restore受入の代替ではない。
 
 ## 端末・証跡
 
@@ -18,6 +18,12 @@
 6. 起動時間（冷/温）、日程画面表示、選手検索応答、リストscroll中のframe/jank、peak memory/GC、同期中UI thread応答を複数回測定し端末条件とともに保存。単一値で合否を決めず、同端末比較を併記。
 7. 旧APKから更新し、SQLite schema移行、観戦予定seat/note、favorite、season/cacheを確認。アプリbackup/restoreでユーザー予定の意図したbackup除外が守られ、更新失敗時に既存DBが壊れない。
 8. Debug/検証APKで問題がなければ、正式署名鍵の管理者が別途Release署名。APK SHA、署名証明書、min/target API、ABI、permissions、LICENSES、配布権利を最終APKで再確認。
+
+## Cloudで確認済みの保全契約
+
+- Batch14 `Invalid_replacement_seed_preserves_user_data_and_allows_safe_retry`: 破損seed読込失敗後に既存DBのSHA-256とprobe rowを失わず、有効seedでretry可能。
+- Batch14 `Failed_shard_cache_eviction_preserves_active_generation_and_retry_recovers`: 容量確保のdelete failureで旧player generationを維持し、削除可能な再試行で容量を回復して次世代へ切替。
+- `ScheduleSqliteRepositoryTests` transaction rollback/migration/attendance seat-note test: Cloudのisolated SQLite fileで確認済み。端末固有filesystem/WAL/backup挙動は実機で再確認。
 
 ## 判定
 

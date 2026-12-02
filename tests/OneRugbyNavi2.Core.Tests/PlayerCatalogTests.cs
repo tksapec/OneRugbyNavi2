@@ -2,6 +2,7 @@ using OneRugbyNavi2;
 using System.Diagnostics;
 using Xunit.Abstractions;
 using Xunit;
+using System.Text.Json;
 
 namespace OneRugbyNavi2.Core.Tests;
 
@@ -760,6 +761,29 @@ public sealed class PlayerCatalogTests
 
         for (var i = 0; i < malformed.Length; i++)
             Assert.False(PlayerCatalogParser.TryParse(malformed[i], out _, out _), $"Malformed case {i} was accepted.");
+    }
+
+    [Fact]
+    public void Typed_catalog_validation_matches_json_parse_and_roundtrip_contract()
+    {
+        var json = ValidPlayerJson();
+        Assert.True(PlayerCatalogParser.TryParse(json, out var parsed, out var parseErrors),
+            string.Join(Environment.NewLine, parseErrors));
+        Assert.True(PlayerCatalogParser.TryValidate(parsed, out var typedErrors),
+            string.Join(Environment.NewLine, typedErrors));
+
+        var roundTripJson = JsonSerializer.Serialize(parsed, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.True(PlayerCatalogParser.TryParse(roundTripJson, out var roundTripped, out var roundTripErrors),
+            string.Join(Environment.NewLine, roundTripErrors));
+        Assert.Equal(parsed.Players.Select(player => player.PlayerId), roundTripped.Players.Select(player => player.PlayerId));
+
+        var malformedJson = json.Replace("\"registrationCategories\": []", "\"registrationCategories\": null", StringComparison.Ordinal);
+        Assert.False(PlayerCatalogParser.TryParse(malformedJson, out _, out var malformedParseErrors));
+        var typedMalformed = JsonSerializer.Deserialize<PlayerCatalogDocument>(malformedJson,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.False(PlayerCatalogParser.TryValidate(typedMalformed, out var malformedTypedErrors));
+        Assert.Contains(malformedParseErrors, error => error.Contains("registrationCategories", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(malformedTypedErrors, error => error.Contains("registrationCategories", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

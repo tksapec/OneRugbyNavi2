@@ -30,6 +30,7 @@ public sealed class PlayerCatalogDistributionService
 
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
+    private readonly Action<string> _deleteShardFile;
     private readonly SemaphoreSlim _shardCacheGate = new(1, 1);
     private ShardCacheBudget? _shardCacheBudget;
     private int _shardCacheBudgetScans;
@@ -49,10 +50,16 @@ public sealed class PlayerCatalogDistributionService
     internal long ShardProcessingAllocatedBytes => Interlocked.Read(ref _shardProcessingAllocatedBytes);
 
     public PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory)
+        : this(httpClient, cacheDirectory, File.Delete)
+    {
+    }
+
+    internal PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory, Action<string> deleteShardFile)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheDirectory);
         _cacheDirectory = Path.GetFullPath(cacheDirectory);
+        _deleteShardFile = deleteShardFile ?? throw new ArgumentNullException(nameof(deleteShardFile));
     }
 
     public async Task<PlayerCatalogUpdateResult> UpdateAsync(CancellationToken cancellationToken = default)
@@ -403,7 +410,7 @@ public sealed class PlayerCatalogDistributionService
             if (string.Equals(hash, replacementHash, StringComparison.Ordinal) || budget.ProtectedHashes.Contains(hash) ||
                 budget.TotalBytes - replacementLength + incomingBytes <= MaximumCachedShardBytes) continue;
             var length = file.Length;
-            try { file.Delete(); budget.TotalBytes -= length; }
+            try { _deleteShardFile(file.FullName); budget.TotalBytes -= length; }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

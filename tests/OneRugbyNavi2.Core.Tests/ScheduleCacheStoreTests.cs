@@ -152,6 +152,47 @@ namespace OneRugbyNavi2.Core.Tests
         }
 
         [Fact]
+        public async Task Invalid_replacement_seed_preserves_user_data_and_allows_safe_retry()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-preservation-" + Guid.NewGuid().ToString("N"));
+            var invalidSeed = false;
+            Task<Stream> OpenPackage(string path) => Task.FromResult<Stream>(path == "cache_manifest.txt"
+                ? new MemoryStream()
+                : invalidSeed ? new MemoryStream([0, 1, 2, 3]) : File.OpenRead(Path.Combine("Fixtures", path)));
+            try
+            {
+                var initial = new LeagueOneDatabase(root, OpenPackage);
+                await initial.InitializeAsync();
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={initial.GetDatabasePath()}"))
+                {
+                    await connection.OpenAsync();
+                    await using var command = connection.CreateCommand();
+                    command.CommandText = "CREATE TABLE preservation_probe(value TEXT NOT NULL); INSERT INTO preservation_probe VALUES ('keep-me');";
+                    await command.ExecuteNonQueryAsync();
+                }
+                var originalHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    await File.ReadAllBytesAsync(initial.GetDatabasePath())));
+
+                invalidSeed = true;
+                var failingReplacement = new LeagueOneDatabase(root, OpenPackage);
+                await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => failingReplacement.InitializeAsync());
+                Assert.Equal(originalHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    await File.ReadAllBytesAsync(initial.GetDatabasePath()))));
+
+                invalidSeed = false;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                Assert.Equal(originalHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    await File.ReadAllBytesAsync(initial.GetDatabasePath()))));
+                await using var verify = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={initial.GetDatabasePath()}");
+                await verify.OpenAsync();
+                await using var verifyCommand = verify.CreateCommand();
+                verifyCommand.CommandText = "SELECT value FROM preservation_probe";
+                Assert.Equal("keep-me", await verifyCommand.ExecuteScalarAsync());
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+        }
+
+        [Fact]
         public async Task Missing_cache_marker_replaces_an_incomplete_existing_asset()
         {
             var database = CreateDatabase();
