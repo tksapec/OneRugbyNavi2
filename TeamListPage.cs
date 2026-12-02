@@ -41,6 +41,7 @@ public sealed class TeamListPage : ContentPage
                 list.Row(2)
             }
         }, BottomNavigationSection.Teams);
+        PageStyles.ApplyTheme(this);
     }
 
     protected override async void OnAppearing()
@@ -56,9 +57,9 @@ public sealed class TeamListPage : ContentPage
         {
             _teamGroups.Clear();
             var seasonYear = SeasonCatalog.CurrentSeasonStartYear;
-            var catalog = await _catalogFetcher.GetAsync(seasonYear);
             PlayerCatalogDocument? playerCatalog = null;
             try { playerCatalog = await _playerCatalogLoader.LoadAsync(); } catch (Exception) { }
+            var catalog = await _catalogFetcher.GetAsync(seasonYear, playerCatalog);
             var displayTeams = await BuildTeamCardsAsync(catalog.Snapshot, seasonYear, playerCatalog);
 
             foreach (var division in new[] { "DIV1", "DIV2", "DIV3" })
@@ -73,12 +74,14 @@ public sealed class TeamListPage : ContentPage
             }
 
             var seasonLabel = SeasonCatalog.ToSeasonUiLabel(seasonYear.ToString());
-            var sourceLabel = catalog.UsedFallback
+            var sourceLabel = catalog.SourceLabel ?? (catalog.UsedFallback
                 ? "保存済み/内蔵カタログ"
-                : catalog.Snapshot.Readiness == SyncReadiness.Ready ? "公式サイト" : "公式サイト（一部確認）";
+                : catalog.Snapshot.Readiness == SyncReadiness.Ready ? "公式サイト" : "公式サイト（一部確認）");
             var linkStatus = displayTeams.All(team => team.CanOpenOfficialPage)
                 ? ""
-                : "（公式リンクはネット接続時に取得）";
+                : catalog.SourceLabel == "選手データ配信（確認済み）"
+                    ? "（クラブ公式ページ未登録）"
+                    : "（公式リンクはネット接続時に取得）";
             var teamCount = _teamGroups.Sum(group => group.Count);
             var catalogStatus = catalog.StatusMessage ??
                 (catalog.Snapshot.Readiness == SyncReadiness.Partial ? "チーム一覧全体の確認ができていません。" : "");

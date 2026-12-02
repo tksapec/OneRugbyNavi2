@@ -11,7 +11,11 @@ public sealed class PlayerCatalogDocument
     public Dictionary<string, List<string>> CategoryDefinitions { get; init; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<string>> LegacyCategoryCodes { get; init; } = new(StringComparer.Ordinal);
     public List<PlayerRecord> Players { get; init; } = [];
+    internal VerifiedSeasonTeamCatalog? VerifiedTeamCatalog { get; init; }
 }
+
+internal sealed record VerifiedTeamDefinition(string TeamId, string Name, string Division);
+internal sealed record VerifiedSeasonTeamCatalog(string Season, int Revision, IReadOnlyList<VerifiedTeamDefinition> Teams);
 
 public sealed class PlayerRecord
 {

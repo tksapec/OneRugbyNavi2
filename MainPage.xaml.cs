@@ -10,7 +10,7 @@ namespace OneRugbyNavi2
 {
     public partial class MainPage : ContentPage
     {
-        private readonly ScheduleViewModel _vm = new();
+        private readonly ScheduleViewModel _vm = new(TeamLogoResolver.GetLogoPath);
         private readonly System.Collections.ObjectModel.ObservableCollection<ScheduleDateGroup> _scheduleDateGroups = new();
 
         private const string FetchFailedMessage = "試合日程を取得できませんでした。通信状態または公式サイトの構造を確認してください。";
@@ -56,6 +56,7 @@ namespace OneRugbyNavi2
                 scheduleLayout,
                 BottomNavigationSection.Schedule,
                 moreAction: OnInfoMenuAsync);
+            PageStyles.ApplyTheme(this);
 #if ANDROID
             list.HandlerChanged += OnScheduleListHandlerChanged;
 #endif

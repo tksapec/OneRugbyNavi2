@@ -109,6 +109,81 @@ public sealed class TeamCatalogFetcherConcurrencyTests
     }
 
     [Fact]
+    public async Task Same_season_verified_player_manifest_promotes_complete_team_definition()
+    {
+        const string season = "2027-28";
+        var reviewedCatalog = new PlayerCatalogDocument
+        {
+            Season = season,
+            DistributionFormatVersion = 2,
+            DistributionRevision = 5,
+            VerifiedTeamCatalog = new VerifiedSeasonTeamCatalog(season, 5,
+            [
+                new VerifiedTeamDefinition("501", "Club A", "DIV1"),
+                new VerifiedTeamDefinition("502", "Club B", "DIV2"),
+                new VerifiedTeamDefinition("503", "Club C", "DIV3")
+            ])
+        };
+        using var client = new HttpClient(new FailingHandler());
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2027, reviewedCatalog);
+
+        Assert.Equal(SyncReadiness.Ready, result.Snapshot.Readiness);
+        Assert.Equal(2027, result.Snapshot.DetectedSeasonStartYear);
+        Assert.Equal(new[] { "501", "502", "503" }, result.Snapshot.Teams.Select(team => team.LeagueOneTeamId));
+        Assert.Equal("選手データ配信（確認済み）", result.SourceLabel);
+        Assert.All(result.Snapshot.Teams, team =>
+        {
+            Assert.True(TeamOfficialPageLink.TryCreateUri(team.TeamUrl, out _));
+            Assert.False(TeamClubPageLink.CanOpenOfficialPage(team.OfficialTeamPageUrl));
+        });
+    }
+
+    [Fact]
+    public async Task Verified_team_manifest_from_another_season_is_not_reused()
+    {
+        var reviewedCatalog = new PlayerCatalogDocument
+        {
+            Season = "2026-27",
+            DistributionFormatVersion = 2,
+            DistributionRevision = 11,
+            VerifiedTeamCatalog = new VerifiedSeasonTeamCatalog("2026-27", 11,
+            [
+                new VerifiedTeamDefinition("123", "Club A", "DIV1"),
+                new VerifiedTeamDefinition("137", "Club B", "DIV2"),
+                new VerifiedTeamDefinition("139", "Club C", "DIV3")
+            ])
+        };
+        using var client = new HttpClient(new FailingHandler());
+
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2027, reviewedCatalog);
+
+        Assert.NotEqual(SyncReadiness.Ready, result.Snapshot.Readiness);
+        Assert.Empty(result.Snapshot.Teams);
+    }
+
+    [Fact]
+    public async Task Verified_team_manifest_without_every_division_is_rejected()
+    {
+        var reviewedCatalog = new PlayerCatalogDocument
+        {
+            Season = "2027-28",
+            DistributionFormatVersion = 2,
+            DistributionRevision = 5,
+            VerifiedTeamCatalog = new VerifiedSeasonTeamCatalog("2027-28", 5,
+            [
+                new VerifiedTeamDefinition("501", "Club A", "DIV1"),
+                new VerifiedTeamDefinition("502", "Club B", "DIV1")
+            ])
+        };
+        using var client = new HttpClient(new FailingHandler());
+
+        var result = await new TeamCatalogFetcher(client, CacheRoot).GetAsync(2027, reviewedCatalog);
+
+        Assert.NotEqual(SyncReadiness.Ready, result.Snapshot.Readiness);
+        Assert.Empty(result.Snapshot.Teams);
+    }
+
+    [Fact]
     public async Task Catalog_missing_a_division_is_rejected_for_any_season()
     {
         using var client = new HttpClient(new CatalogHandler(

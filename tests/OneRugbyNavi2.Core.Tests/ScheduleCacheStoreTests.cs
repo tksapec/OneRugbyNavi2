@@ -25,6 +25,14 @@ namespace OneRugbyNavi2.Core.Tests
 {
     public sealed class ScheduleCacheStoreTests
     {
+        static ScheduleCacheStoreTests()
+        {
+            Directory.CreateDirectory(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+            ScheduleCacheStore.Configure(new OneRugbyNavi2.Infrastructure.ScheduleSqliteRepository(
+                Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "schedule-user-v1.db")),
+                Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+        }
+
         [Fact]
         public async Task Legacy_json_cache_is_imported_by_internal_season_key_and_file_is_retained()
         {

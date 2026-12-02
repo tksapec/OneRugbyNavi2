@@ -29,7 +29,7 @@
     <Color x:Key="AppSuccessBackground">#E8F5E2</Color>
     <Color x:Key="AppSuccessText">#2E7D32</Color>
     <Color x:Key="AppNoticeBackground">#FFF3D9</Color>
-    <Color x:Key="AppNoticeText">#B26A00</Color>
+    <Color x:Key="AppNoticeText">#7A4E00</Color>
 
     <Color x:Key="AppBackgroundDark">#101B2B</Color>
     <Color x:Key="AppSurfaceDark">#192A40</Color>

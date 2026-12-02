@@ -117,6 +117,7 @@ public sealed class PlayerFiltersPage : ContentPage
             new ScrollView { Content = stack },
             BottomNavigationSection.Players,
             isModal: true);
+        PageStyles.ApplyTheme(this);
     }
 
     private static Picker CreatePicker(string title, string[] items, int index)

@@ -28,6 +28,9 @@ public static class MauiProgram
 			serviceProvider.GetRequiredService<HttpClient>(),
 			Path.Combine(FileSystem.AppDataDirectory, "player-data-v2")));
 		builder.Services.AddSingleton<PlayerCatalogLoader>();
+		builder.Services.AddSingleton(serviceProvider => new TeamCatalogFetcher(
+			serviceProvider.GetRequiredService<HttpClient>(),
+			Path.Combine(FileSystem.AppDataDirectory, "OneRugbyNavi2")));
 
 #if DEBUG
 		builder.Logging.AddDebug();
@@ -35,7 +38,7 @@ public static class MauiProgram
 
 		var app = builder.Build();
 		AppServices.Configure(app.Services);
-		ScheduleCacheStore.Configure(app.Services.GetRequiredService<ScheduleSqliteRepository>());
+		ScheduleCacheStore.Configure(app.Services.GetRequiredService<ScheduleSqliteRepository>(), FileSystem.AppDataDirectory);
 		return app;
 	}
 }

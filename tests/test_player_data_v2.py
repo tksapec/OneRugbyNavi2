@@ -55,6 +55,43 @@ class PlayerDataV2Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "revision"):
             build_release({"season": "2026-27", "players": [player("p1")]}, 0)
 
+    def test_rejects_inconsistent_external_league_one_id(self):
+        bad = player("p1")
+        bad["externalIds"] = {"leagueone": "different-id"}
+        with self.assertRaisesRegex(ValueError, "externalIds.*leagueOnePlayerId"):
+            build_release({"season": "2026-27", "players": [bad]}, 1)
+
+    def test_release_validator_rejects_inconsistent_external_league_one_id(self):
+        manifest, files = build_release({"season": "2026-27", "players": [player("p1")]}, 1)
+        descriptor = dict(manifest["shards"][0])
+        path = descriptor["path"]
+        shard = json.loads(files[path])
+        shard["players"][0]["externalIds"]["leagueone"] = "different-id"
+        from player_data_v2 import canonical_json
+        import hashlib
+        raw = canonical_json(shard)
+        digest = hashlib.sha256(raw).hexdigest()
+        new_path = path.rsplit("/", 1)[0] + "/" + digest + ".json"
+        descriptor.update({"path": new_path, "sha256": digest, "byteLength": len(raw)})
+        changed = dict(manifest, shards=[descriptor])
+        with self.assertRaisesRegex(ValueError, "externalIds.*leagueOnePlayerId"):
+            validate_release(changed, {new_path: raw})
+
+    def test_release_validator_reports_non_object_player_as_invalid_data(self):
+        manifest, files = build_release({"season": "2026-27", "players": [player("p1")]}, 1)
+        descriptor = dict(manifest["shards"][0])
+        shard = json.loads(files[descriptor["path"]])
+        shard["players"][0] = []
+        from player_data_v2 import canonical_json
+        import hashlib
+        raw = canonical_json(shard)
+        digest = hashlib.sha256(raw).hexdigest()
+        new_path = descriptor["path"].rsplit("/", 1)[0] + "/" + digest + ".json"
+        descriptor.update({"path": new_path, "sha256": digest, "byteLength": len(raw)})
+        changed = dict(manifest, shards=[descriptor])
+        with self.assertRaisesRegex(ValueError, "not an object"):
+            validate_release(changed, {new_path: raw})
+
     def test_rejects_conflicting_category_record_shape(self):
         manifest, files = build_release({"season": "2026-27", "players": [player("p1")]}, 1)
         row = json.loads(next(iter(files.values())))

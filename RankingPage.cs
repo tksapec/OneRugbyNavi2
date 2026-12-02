@@ -56,6 +56,7 @@ public sealed class RankingPage : ContentPage
                 _rankingView.Row(1)
             }
         }, BottomNavigationSection.More);
+        PageStyles.ApplyTheme(this);
     }
 
     protected override void OnAppearing()

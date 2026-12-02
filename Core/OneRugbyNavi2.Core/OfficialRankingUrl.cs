@@ -4,7 +4,8 @@ public static class OfficialRankingUrl
 {
     public static bool IsAllowedNavigation(string? url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            !uri.IsDefaultPort || !string.IsNullOrEmpty(uri.UserInfo)) return false;
         return uri.Host.Equals("league-one.jp", StringComparison.OrdinalIgnoreCase) ||
                uri.Host.EndsWith(".league-one.jp", StringComparison.OrdinalIgnoreCase);
     }

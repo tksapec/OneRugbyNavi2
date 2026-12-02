@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Threading;
-using Microsoft.Maui.Storage;
 using OneRugbyNavi2.Infrastructure;
 
 namespace OneRugbyNavi2
@@ -64,18 +63,31 @@ namespace OneRugbyNavi2
         private static readonly string[] CategoryCodes = { "D1", "D2", "D3", "Replacement", "Other" };
         private static readonly SemaphoreSlim MigrationGate = new(1, 1);
         private static ScheduleSqliteRepository? _repository;
+        private static string? _appDataDirectory;
+        private static string AppDataDirectory => Volatile.Read(ref _appDataDirectory) ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OneRugbyNavi2");
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             WriteIndented = false
         };
 
         private static ScheduleSqliteRepository Repository => _repository ??= new ScheduleSqliteRepository(
-            Path.Combine(FileSystem.AppDataDirectory, "schedule-user-v1.db"));
+            Path.Combine(AppDataDirectory, "schedule-user-v1.db"));
 
         public static Task InitializeAsync(CancellationToken cancellationToken = default) => Repository.InitializeAsync(cancellationToken);
 
-        public static void Configure(ScheduleSqliteRepository repository)
-            => Interlocked.CompareExchange(ref _repository, repository ?? throw new ArgumentNullException(nameof(repository)), null);
+        public static void Configure(ScheduleSqliteRepository repository, string appDataDirectory)
+        {
+            ArgumentNullException.ThrowIfNull(repository);
+            ArgumentException.ThrowIfNullOrWhiteSpace(appDataDirectory);
+            var normalizedPath = Path.GetFullPath(appDataDirectory);
+            var configuredPath = Interlocked.CompareExchange(ref _appDataDirectory, normalizedPath, null);
+            if (configuredPath is not null && !string.Equals(configuredPath, normalizedPath, StringComparison.Ordinal))
+                throw new InvalidOperationException("Schedule cache storage has already been configured with a different app data directory.");
+            var existingRepository = Interlocked.CompareExchange(ref _repository, repository, null);
+            if (existingRepository is not null && !string.Equals(existingRepository.DatabasePath, repository.DatabasePath, StringComparison.Ordinal))
+                throw new InvalidOperationException("Schedule cache has already been configured with a different SQLite repository.");
+        }
 
         public static Task SaveAsync(
             IReadOnlyCollection<ScheduleFetcher.Item> div1,
@@ -224,7 +236,7 @@ namespace OneRugbyNavi2
             try
             {
                 await Repository.DeleteAllAsync();
-                foreach (var file in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
+                foreach (var file in Directory.EnumerateFiles(AppDataDirectory, "schedule-cache-*.json"))
                 {
                     File.Delete(file);
                 }
@@ -250,8 +262,8 @@ namespace OneRugbyNavi2
             await MigrationGate.WaitAsync();
             try
             {
-                if (!Directory.Exists(FileSystem.AppDataDirectory)) return;
-                foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
+                if (!Directory.Exists(AppDataDirectory)) return;
+                foreach (var path in Directory.EnumerateFiles(AppDataDirectory, "schedule-cache-*.json"))
                 {
                     var data = await LoadPathAsync(path);
                     if (data is null || !string.Equals(data.SeasonKey, seasonKey, StringComparison.Ordinal)) continue;
@@ -271,10 +283,10 @@ namespace OneRugbyNavi2
         {
             try
             {
-                if (!Directory.Exists(FileSystem.AppDataDirectory)) return new ScheduleCacheLoadResult(null, ScheduleCacheLoadStatus.NotFound);
+                if (!Directory.Exists(AppDataDirectory)) return new ScheduleCacheLoadResult(null, ScheduleCacheLoadStatus.NotFound);
                 ScheduleCacheLoadResult? expectedPathFailure = null;
                 var expectedPath = GetCachePath(seasonKey, seasonLabel);
-                foreach (var path in Directory.EnumerateFiles(FileSystem.AppDataDirectory, "schedule-cache-*.json"))
+                foreach (var path in Directory.EnumerateFiles(AppDataDirectory, "schedule-cache-*.json"))
                 {
                     var candidate = await LoadLegacyPathWithStatusAsync(path);
                     if (candidate.Data is not null && string.Equals(candidate.Data.SeasonKey, seasonKey, StringComparison.Ordinal))
@@ -355,7 +367,7 @@ namespace OneRugbyNavi2
             var token = !string.IsNullOrWhiteSpace(seasonLabel)
                 ? seasonLabel.Replace("シーズン", "", StringComparison.Ordinal)
                 : seasonKey;
-            return Path.Combine(FileSystem.AppDataDirectory, $"schedule-cache-{SafeFileToken(token)}.json");
+            return Path.Combine(AppDataDirectory, $"schedule-cache-{SafeFileToken(token)}.json");
         }
 
         private static string SafeFileToken(string value)

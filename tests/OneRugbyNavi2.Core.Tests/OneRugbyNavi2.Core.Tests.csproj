@@ -25,8 +25,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../FavoriteTeamLogic.cs" Link="Production/FavoriteTeamLogic.cs" />
-    <Compile Include="../../ScheduleViewModel.cs" Link="Production/ScheduleViewModel.cs" />
     <None Include="../../MainPage.xaml" Link="Fixtures/MainPage.xaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/leagueone_seed.db" Link="Fixtures/leagueone_seed.db" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/league-one-players-2026-27.json" Link="Fixtures/league-one-players-2026-27.json" CopyToOutputDirectory="PreserveNewest" />
@@ -35,7 +33,5 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../ScheduleCacheStore.cs" Link="Production/ScheduleCacheStore.cs" />
-    <Compile Include="../../TeamLogoResolver.cs" Link="Production/TeamLogoResolver.cs" />
   </ItemGroup>
 </Project>

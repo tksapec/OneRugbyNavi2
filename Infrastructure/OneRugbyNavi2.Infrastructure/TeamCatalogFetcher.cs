@@ -33,17 +33,49 @@ public sealed class TeamCatalogFetcher
     }
 
     public async Task<TeamIndexFetchResult> GetAsync(int seasonStartYear, CancellationToken cancellationToken = default)
+        => await GetAsync(seasonStartYear, null, cancellationToken).ConfigureAwait(false);
+
+    public async Task<TeamIndexFetchResult> GetAsync(int seasonStartYear, PlayerCatalogDocument? reviewedCatalog, CancellationToken cancellationToken = default)
     {
         var gate = FetchGates.GetOrAdd(seasonStartYear, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(cancellationToken);
         try
         {
-            return await GetCoreAsync(seasonStartYear, cancellationToken);
+            var manifestResult = TryCreateVerifiedManifestResult(seasonStartYear, reviewedCatalog);
+            return manifestResult ?? await GetCoreAsync(seasonStartYear, cancellationToken);
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    private static TeamIndexFetchResult? TryCreateVerifiedManifestResult(int seasonStartYear, PlayerCatalogDocument? catalog)
+    {
+        var verified = catalog?.VerifiedTeamCatalog;
+        if (catalog is null || verified is null || catalog.DistributionFormatVersion != 2 ||
+            catalog.DistributionRevision is not > 0 || catalog.DistributionRevision != verified.Revision ||
+            !string.Equals(catalog.Season, verified.Season, StringComparison.Ordinal) ||
+            !int.TryParse(verified.Season.AsSpan(0, Math.Min(4, verified.Season.Length)), out var manifestYear) ||
+            manifestYear != seasonStartYear || verified.Teams.Count == 0)
+            return null;
+
+        var divisions = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var entries = new List<TeamIndexEntry>(verified.Teams.Count);
+        foreach (var team in verified.Teams)
+        {
+            if (string.IsNullOrWhiteSpace(team.TeamId) || string.IsNullOrWhiteSpace(team.Name) ||
+                team.Division is not ("DIV1" or "DIV2" or "DIV3") || !ids.Add(team.TeamId)) return null;
+            divisions.Add(team.Division);
+            var leagueOneUrl = $"https://league-one.jp/team/{Uri.EscapeDataString(team.TeamId)}";
+            entries.Add(new TeamIndexEntry(team.TeamId, team.Name, team.Division, leagueOneUrl, "", ""));
+        }
+        if (!divisions.SetEquals(["DIV1", "DIV2", "DIV3"])) return null;
+
+        var snapshot = new TeamIndexResult(SyncReadiness.Ready, seasonStartYear, entries);
+        return new TeamIndexFetchResult(snapshot, false, catalog.DistributionUpdatedAtUtc ?? DateTimeOffset.MinValue,
+            SourceLabel: "選手データ配信（確認済み）");
     }
 
     private async Task<TeamIndexFetchResult> GetCoreAsync(int seasonStartYear, CancellationToken cancellationToken)

@@ -24,6 +24,8 @@ public sealed class OfficialRankingUrlTests
     [InlineData("https://www.league-one.jp/team/1", true)]
     [InlineData("http://league-one.jp/ranking/", false)]
     [InlineData("https://league-one.jp.example.org/", false)]
+    [InlineData("https://user@league-one.jp/ranking/", false)]
+    [InlineData("https://league-one.jp:8443/ranking/", false)]
     [InlineData("javascript:alert(1)", false)]
     public void Allows_only_https_league_one_navigation(string url, bool expected)
         => Assert.Equal(expected, OfficialRankingUrl.IsAllowedNavigation(url));

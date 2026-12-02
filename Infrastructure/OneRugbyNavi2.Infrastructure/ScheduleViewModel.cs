@@ -8,6 +8,7 @@ namespace OneRugbyNavi2
 {
     public class ScheduleViewModel
     {
+        private readonly Func<string, int, string?> _logoPathResolver;
         public const string CategoryDiv1 = "D1";
         public const string CategoryDiv2 = "D2";
         public const string CategoryDiv3 = "D3";
@@ -47,6 +48,9 @@ namespace OneRugbyNavi2
         public DateRangeFilter PeriodFilter { get; set; } = DateRangeFilter.All;
         public int CurrentDivision { get; private set; } = 1;
         public string CurrentCategory { get; private set; } = CategoryDiv1;
+
+        public ScheduleViewModel(Func<string, int, string?>? logoPathResolver = null)
+            => _logoPathResolver = logoPathResolver ?? TeamLogoCatalog.GetLogoPath;
 
         public void SetItems(
             IReadOnlyCollection<ScheduleFetcher.Item> div1,
@@ -243,7 +247,7 @@ namespace OneRugbyNavi2
             target.Clear();
             foreach (var item in source)
             {
-                target.Add(ToMatch(item));
+            target.Add(ToMatch(item, _logoPathResolver));
             }
         }
 
@@ -266,7 +270,11 @@ namespace OneRugbyNavi2
         }
 
         internal static MatchItem ToMatch(ScheduleFetcher.Item item)
+            => ToMatch(item, null);
+
+        internal static MatchItem ToMatch(ScheduleFetcher.Item item, Func<string, int, string?>? logoPathResolver)
         {
+            logoPathResolver ??= TeamLogoCatalog.GetLogoPath;
             var categorySource = !string.IsNullOrWhiteSpace(item.CategoryCode)
                 ? item.CategoryCode
                 : item.Division;
@@ -310,10 +318,10 @@ namespace OneRugbyNavi2
                 ReportUrl = item.ReportUrl,
                 BroadcastText = item.BroadcastText,
                 SourceUrl = item.SourceUrl,
-                HomeLogoPath = TeamLogoResolver.GetLogoPath(home, seasonStartYear),
-                AwayLogoPath = TeamLogoResolver.GetLogoPath(away, seasonStartYear),
-                HomeBadgeText = TeamLogoResolver.GetBadgeText(home),
-                AwayBadgeText = TeamLogoResolver.GetBadgeText(away)
+                HomeLogoPath = logoPathResolver(home, seasonStartYear),
+                AwayLogoPath = logoPathResolver(away, seasonStartYear),
+                HomeBadgeText = TeamLogoCatalog.GetBadgeText(home),
+                AwayBadgeText = TeamLogoCatalog.GetBadgeText(away)
             };
         }
 

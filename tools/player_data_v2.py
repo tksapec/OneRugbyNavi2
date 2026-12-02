@@ -145,7 +145,18 @@ def build_release(catalog: dict[str, Any], revision: int, updated_at: str | None
         if not player_id or player_id in seen:
             errors.append(f"blank or duplicate playerId: {player_id!r}")
         seen.add(player_id)
-        league_one_id = str(player.get("leagueOnePlayerId", ""))
+        league_one_id = player.get("leagueOnePlayerId", "")
+        if league_one_id is None:
+            league_one_id = ""
+        if not isinstance(league_one_id, str):
+            errors.append(f"{player_id}: leagueOnePlayerId must be a string")
+            league_one_id = ""
+        external_ids = player.get("externalIds")
+        if (not isinstance(external_ids, dict) or
+                any(not isinstance(key, str) or not isinstance(value, str) for key, value in external_ids.items())):
+            errors.append(f"{player_id}: externalIds must map strings to strings")
+        elif external_ids.get("leagueone", "") != league_one_id:
+            errors.append(f"{player_id}: externalIds.leagueone disagrees with leagueOnePlayerId")
         if league_one_id and league_one_id in seen_league_ids:
             errors.append(f"duplicate leagueOnePlayerId: {league_one_id}")
         if league_one_id:
@@ -346,11 +357,26 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
             errors.append(f"shard player count mismatch: {path}")
             continue
         for player in rows:
-            player_id = player.get("playerId") if isinstance(player, dict) else None
+            if not isinstance(player, dict):
+                errors.append(f"player record is not an object in {path}")
+                continue
+            player_id = player.get("playerId")
             if not player_id or player_id in seen_players:
                 errors.append(f"blank or duplicate playerId across shards: {player_id!r}")
             else:
                 seen_players.add(player_id)
+            league_one_id = player.get("leagueOnePlayerId", "")
+            if league_one_id is None:
+                league_one_id = ""
+            if not isinstance(league_one_id, str):
+                errors.append(f"{player_id}: leagueOnePlayerId must be a string")
+                league_one_id = ""
+            external_ids = player.get("externalIds", {})
+            if (not isinstance(external_ids, dict) or
+                    any(not isinstance(key, str) or not isinstance(value, str) for key, value in external_ids.items())):
+                errors.append(f"{player_id}: externalIds must map strings to strings")
+            elif external_ids.get("leagueone", "") != league_one_id:
+                errors.append(f"{player_id}: externalIds.leagueone disagrees with leagueOnePlayerId")
             if expected_team is not None and (player.get("currentTeamId") != expected_team or player.get("lifecycleStatus", "active") != "active"):
                 errors.append(f"player/team lifecycle mismatch in {path}")
             if expected_team is None and player.get("lifecycleStatus", "active") == "active":

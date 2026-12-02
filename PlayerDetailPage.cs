@@ -44,6 +44,7 @@ public sealed class PlayerDetailPage : ContentPage
             new ScrollView { Content = content },
             BottomNavigationSection.Players,
             isModal: true);
+        PageStyles.ApplyTheme(this);
     }
 
     private static void AddIdentity(VerticalStackLayout content, PlayerRecord player, string title)

@@ -180,6 +180,7 @@ public sealed class PlayersPage : ContentPage
                 emptyState.Row(4)
             }
         }, BottomNavigationSection.Players);
+        PageStyles.ApplyTheme(this);
     }
 
     protected override async void OnAppearing()

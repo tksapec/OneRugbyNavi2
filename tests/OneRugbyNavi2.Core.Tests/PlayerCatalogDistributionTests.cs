@@ -7,6 +7,35 @@ namespace OneRugbyNavi2.Core.Tests;
 
 public sealed class PlayerCatalogDistributionTests
 {
+    [CandidatePlayerDataFact]
+    public async Task Candidate_player_data_passes_the_production_distribution_validator()
+    {
+        var manifestPath = Path.GetFullPath(Environment.GetEnvironmentVariable(CandidatePlayerDataFactAttribute.ManifestEnvironmentVariable)!);
+        Assert.Equal("manifest.json", Path.GetFileName(manifestPath));
+        var releaseRoot = Path.GetDirectoryName(manifestPath)!;
+        var cacheDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        using var http = new HttpClient(new CandidateReleaseHandler(releaseRoot));
+        try
+        {
+            var result = await new PlayerCatalogDistributionService(http, cacheDirectory).UpdateAsync();
+            Assert.Equal(11, result.Catalog.DistributionRevision);
+            Assert.Equal("2026-27", result.Catalog.Season);
+            Assert.Equal(1451, result.Catalog.Players.Count);
+            Assert.Equal(27, result.Catalog.Players.Select(player => player.CurrentTeamId).Distinct(StringComparer.Ordinal).Count());
+            var teams = await new TeamCatalogFetcher(http, cacheDirectory).GetAsync(2026, result.Catalog);
+            Assert.Equal(SyncReadiness.Ready, teams.Snapshot.Readiness);
+            Assert.Equal(27, teams.Snapshot.Teams.Count);
+            Assert.Equal("選手データ配信（確認済み）", teams.SourceLabel);
+            var cachedCatalog = await PlayerCatalogDistributionService.LoadCachedCatalogAsync(cacheDirectory);
+            var cachedTeams = await new TeamCatalogFetcher(http, cacheDirectory).GetAsync(2026, cachedCatalog);
+            Assert.Equal(SyncReadiness.Ready, cachedTeams.Snapshot.Readiness);
+            Assert.Equal(27, cachedTeams.Snapshot.Teams.Count);
+            Assert.DoesNotContain(result.Catalog.Players.SelectMany(player => player.RegistrationCategories),
+                category => category.Season == "2026-27" && category.VerificationStatus == "conflict");
+        }
+        finally { if (Directory.Exists(cacheDirectory)) Directory.Delete(cacheDirectory, recursive: true); }
+    }
+
     [Fact]
     public async Task DownloadsValidatedV2GenerationAndReusesVerifiedShardForSameRevision()
     {
@@ -62,6 +91,22 @@ public sealed class PlayerCatalogDistributionTests
         {
             var result = await new PlayerCatalogDistributionService(http, directory).UpdateAsync();
             Assert.Equal("D-1", result.Catalog.Players[0].RegistrationCategories[0].Category);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task RejectsExternalLeagueOneIdThatDisagreesWithCanonicalId()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture(inconsistentExternalId: true);
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await Assert.ThrowsAsync<InvalidDataException>(() => service.UpdateAsync());
+            Assert.Null(await service.LoadCachedAsync());
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -130,13 +175,14 @@ public sealed class PlayerCatalogDistributionTests
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
 
-    private static (string Manifest, string Path, byte[] Shard) Fixture(bool changed = false, string category = "A-2")
+    private static (string Manifest, string Path, byte[] Shard) Fixture(bool changed = false, string category = "A-2",
+        bool inconsistentExternalId = false)
     {
         const string season = "2026-27";
         var player = new
         {
             playerId = "fixture-1", leagueOnePlayerId = "1", currentTeamId = "100", currentTeamName = "Fixture RFC",
-            division = "DIV1", lifecycleStatus = "active", externalIds = new Dictionary<string, string> { ["leagueone"] = "1" },
+            division = "DIV1", lifecycleStatus = "active", externalIds = new Dictionary<string, string> { ["leagueone"] = inconsistentExternalId ? "different-id" : "1" },
             nameJa = changed ? "変更されたテスト選手" : "テスト選手", aliases = Array.Empty<string>(), positions = new[] { "PR" },
             schools = Array.Empty<string>(), teamHistory = Array.Empty<object>(), representativeHistory = Array.Empty<object>(),
             sources = new[] { new { publisher = "Fixture", url = "https://example.test/p", checkedOn = "2026-01-01", fields = new[] { "nameJa" } } },
@@ -191,5 +237,41 @@ public sealed class PlayerCatalogDistributionTests
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
                 { Content = new StringContent(json, Encoding.UTF8, "application/json"), RequestMessage = request };
         }
+    }
+
+    private sealed class CandidateReleaseHandler(string releaseRoot) : HttpMessageHandler
+    {
+        private const string ReleaseUrlPrefix = "/tksapec/OneRugbyNavi2/player-data/player-data/";
+        private readonly string _releaseRoot = Path.GetFullPath(releaseRoot);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri?.AbsolutePath;
+            if (path is null || !path.StartsWith(ReleaseUrlPrefix, StringComparison.Ordinal))
+                return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound) { RequestMessage = request };
+
+            var relativePath = Uri.UnescapeDataString(path[ReleaseUrlPrefix.Length..]);
+            var fullPath = Path.GetFullPath(Path.Combine(_releaseRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            if (!fullPath.StartsWith(_releaseRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(fullPath))
+                return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound) { RequestMessage = request };
+
+            var bytes = await File.ReadAllBytesAsync(fullPath, cancellationToken);
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(bytes),
+                RequestMessage = request
+            };
+        }
+    }
+}
+
+public sealed class CandidatePlayerDataFactAttribute : FactAttribute
+{
+    public const string ManifestEnvironmentVariable = "ONERUGBY_PLAYER_DATA_CANDIDATE_MANIFEST";
+
+    public CandidatePlayerDataFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ManifestEnvironmentVariable)))
+            Skip = $"Set {ManifestEnvironmentVariable} to a local review manifest to run this integration test.";
     }
 }

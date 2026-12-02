@@ -32,4 +32,5 @@ public sealed record TeamIndexFetchResult(
     TeamIndexResult Snapshot,
     bool UsedFallback,
     DateTimeOffset UpdatedAt,
-    string? StatusMessage = null);
+    string? StatusMessage = null,
+    string? SourceLabel = null);

@@ -61,6 +61,7 @@ namespace OneRugbyNavi2
             }.Row(1));
 
             Content = PageStyles.WithBottomNavigation(this, root, BottomNavigationSection.Schedule);
+            PageStyles.ApplyTheme(this);
         }
 
         protected override async void OnAppearing()

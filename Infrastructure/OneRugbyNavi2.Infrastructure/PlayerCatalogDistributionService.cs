@@ -165,6 +165,7 @@ public sealed class PlayerCatalogDistributionService
         var catalogJson = JsonSerializer.Serialize(catalog, JsonOptions);
         if (!PlayerCatalogParser.TryParse(catalogJson, out var parsedCatalog, out var errors, allowSafeUnknownCategories: true))
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+        parsedCatalog = WithVerifiedTeamCatalog(parsedCatalog, manifest);
 
         var envelope = JsonSerializer.Serialize(CreateEnvelope(manifestJson, catalogJson), JsonOptions);
         Directory.CreateDirectory(_cacheDirectory);
@@ -244,6 +245,7 @@ public sealed class PlayerCatalogDistributionService
                 catalog.DistributionFormatVersion != 2 || catalog.DistributionRevision != manifest.Revision ||
                 catalog.Season != manifest.Season || catalog.Players.Count != manifest.PlayerCount ||
                 !CacheCatalogMatchesManifest(catalog, manifest)) return null;
+            catalog = WithVerifiedTeamCatalog(catalog, manifest);
             return envelope with { Catalog = catalog };
         }
         catch (IOException) { return null; }
@@ -252,6 +254,22 @@ public sealed class PlayerCatalogDistributionService
         catch (InvalidDataException) { return null; }
         catch (FormatException) { return null; }
     }
+
+    private static PlayerCatalogDocument WithVerifiedTeamCatalog(PlayerCatalogDocument catalog, CatalogManifest manifest)
+        => new()
+        {
+            SchemaVersion = catalog.SchemaVersion,
+            Season = catalog.Season,
+            CatalogRevision = catalog.CatalogRevision,
+            DistributionFormatVersion = catalog.DistributionFormatVersion,
+            DistributionRevision = catalog.DistributionRevision,
+            DistributionUpdatedAtUtc = catalog.DistributionUpdatedAtUtc,
+            CategoryDefinitions = catalog.CategoryDefinitions,
+            LegacyCategoryCodes = catalog.LegacyCategoryCodes,
+            Players = catalog.Players,
+            VerifiedTeamCatalog = new VerifiedSeasonTeamCatalog(manifest.Season, manifest.Revision,
+                manifest.Teams.Select(team => new VerifiedTeamDefinition(team.TeamId, team.Name, team.Division)).ToArray())
+        };
 
     private static bool CacheCatalogMatchesManifest(PlayerCatalogDocument catalog, CatalogManifest manifest)
     {
@@ -552,6 +570,25 @@ public sealed class PlayerCatalogDistributionService
             player.GetProperty("registrationCategories").ValueKind != JsonValueKind.Array ||
             player.GetProperty("sources").ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("A player data record has an invalid shape.");
+
+        var leagueOnePlayerId = GetString(player, "leagueOnePlayerId");
+        if (player.TryGetProperty("leagueOnePlayerId", out var canonicalId) && canonicalId.ValueKind != JsonValueKind.String)
+            throw new InvalidDataException("A player data record has an invalid leagueOnePlayerId.");
+        if (player.TryGetProperty("externalIds", out var externalIds))
+        {
+            if (externalIds.ValueKind != JsonValueKind.Object ||
+                externalIds.EnumerateObject().Any(property => property.Value.ValueKind != JsonValueKind.String))
+                throw new InvalidDataException("A player data record has invalid externalIds.");
+            var externalLeagueOneId = externalIds.TryGetProperty("leagueone", out var leagueOneId)
+                ? leagueOneId.GetString() ?? ""
+                : "";
+            if (!string.Equals(leagueOnePlayerId, externalLeagueOneId, StringComparison.Ordinal))
+                throw new InvalidDataException("externalIds.leagueone disagrees with leagueOnePlayerId.");
+        }
+        else if (!string.IsNullOrEmpty(leagueOnePlayerId))
+        {
+            throw new InvalidDataException("externalIds.leagueone is missing for leagueOnePlayerId.");
+        }
     }
 
     private static bool IsSafeId(string value) => System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z0-9_-]{1,64}$");

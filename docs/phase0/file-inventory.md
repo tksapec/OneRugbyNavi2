@@ -1,6 +1,6 @@
-# レビュー対象ファイル一覧（Batch 07時点）
+# レビュー対象ファイル一覧（Batch 08更新）
 
-対象: `codex-work/batch-07` の作業ツリー。tracked filesに未追跡の新規ファイルを加えた一覧。
+対象: Batch 07台帳を引き継ぎ、Batch 08差分を追記した `codex-work/batch-08`。製品コード開始SHA `a0a71720c8c7a636c64ec90f47308d499e6b460b`。旧台帳行の「既存資料参照」はBatch 07時点の確認範囲を示し、今回全行を再読した意味ではない。
 
 区分は確認範囲を示す。`変更差分確認` は今回変更した範囲のレビュー、`既存資料参照` はBatch 06までの記録を参照したもの、`構造確認のみ` はファイル形式/配置や既存検証のみを意味する。全行レビューを完了したとの意味ではない。未確認箇所は残課題として報告する。
 
@@ -45,7 +45,7 @@
 | `Core/OneRugbyNavi2.Core/TeamOfficialPageLink.cs` | 変更差分確認・関連テスト対象 |
 | `Core/OneRugbyNavi2.Core/VenueNameResolver.cs` | 変更差分確認・関連テスト対象 |
 | `DataModels.cs` | 既存資料・検証結果参照（全行再確認なし） |
-| `FavoriteTeamLogic.cs` | 既存資料・検証結果参照（全行再確認なし） |
+| `Core/OneRugbyNavi2.Core/FavoriteTeamLogic.cs` | 移動差分・Core依存・関連テスト確認 |
 | `HomePage.cs` | 既存資料・検証結果参照（全行再確認なし） |
 | `ImageAssetCache.cs` | 変更差分確認・関連テスト対象 |
 | `InfoPage.cs` | 既存資料・検証結果参照（全行再確認なし） |
@@ -176,10 +176,10 @@
 | `Resources/Splash/splash.png` | 構造/形式確認のみ（内容・権利の全数確認なし） |
 | `Resources/Styles/Colors.xaml` | 既存資料・検証結果参照（全行再確認なし） |
 | `Resources/Styles/Styles.xaml` | 既存資料・検証結果参照（全行再確認なし） |
-| `ScheduleCacheStore.cs` | 変更差分確認・関連テスト対象 |
-| `ScheduleViewModel.cs` | 変更差分確認・関連テスト対象 |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs` | 移動差分・パス設定境界・関連テスト確認 |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs` | 移動差分・画面注入境界・関連テスト確認 |
 | `TeamListPage.cs` | 変更差分確認・関連テスト対象 |
-| `TeamLogoResolver.cs` | 既存資料・検証結果参照（全行再確認なし） |
+| `TeamLogoResolver.cs` | 差分確認（MAUIキャッシュ境界） |
 | `TeamOfficialPageNavigator.cs` | 変更差分確認・関連テスト対象 |
 | `TextHelpers.cs` | 既存資料・検証結果参照（全行再確認なし） |
 | `ViewExtensions.cs` | 既存資料・検証結果参照（全行再確認なし） |
@@ -307,3 +307,31 @@
 | `tools/update_player_data_v2.py` | 既存資料・検証結果参照（全行再確認なし） |
 | `tools/validate_player_catalog.py` | 変更差分確認・関連テスト対象 |
 | `tools/validate_player_data_v2.py` | 既存資料・検証結果参照（全行再確認なし） |
+
+## Batch 08差分ファイル一覧
+
+以下は今回変更・追加・移動したファイル（生成物・候補player-dataを除く）。これらは差分と関連依存・テストを確認した。上の既存台帳は過去の確認範囲を保持し、未変更ファイルの全行再レビュー済みとは扱わない。
+
+| ファイル | 確認状況 |
+|---|---|
+| `Core/OneRugbyNavi2.Core/FavoriteTeamLogic.cs` | 確認済み（旧ルートから移動、Core参照に変更） |
+| `Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs` | 確認済み（純粋なseason/team lookup。未来季の未検証ロゴを返さない） |
+| `Core/OneRugbyNavi2.Core/LeagueOneSyncModels.cs` | 確認済み（チーム一覧の出所表示） |
+| `Core/OneRugbyNavi2.Core/OfficialRankingUrl.cs` | 確認済み（HTTPS/標準ポート/ホスト境界） |
+| `Core/OneRugbyNavi2.Core/PlayerCatalogModels.cs` | 確認済み（検証済みmanifest派生モデル） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs` | 確認済み（manifest/hash検証後のチーム定義付与） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs` | 確認済み（Infrastructure移動、SQLiteパス注入） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs` | 確認済み（Infrastructure移動、ロゴlookup注入） |
+| `Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs` | 確認済み（同季manifest定義の厳密照合、部分構成拒否） |
+| `TeamLogoResolver.cs`, `MauiProgram.cs`, `MainPage.xaml`, `MainPage.xaml.cs`, `PageStyles.cs`, `TeamListPage.cs`, `MatchDetailPage.cs`, `PlayerDetailPage.cs`, `PlayerFiltersPage.cs`, `PlayersPage.cs`, `RankingPage.cs` | 差分確認（DI/theme/tap targetとデータ表示） |
+| `Resources/Styles/Colors.xaml`, `Resources/Styles/Styles.xaml` | 差分確認（注意色、48dp目標の共通スタイル） |
+| `OneRugbyNavi2_SPECIFICATION_UPDATED.md` | Batch 08の現行実装注記を追加、履歴章は保持 |
+| `LICENSES.txt` | Glide 5.0.7の同梱noticeを追加し、APKのassets収録を確認 |
+| `tools/player_data_v2.py`, `tests/test_player_data_v2.py` | 確認済み（externalIds整合性と不正行の失敗閉鎖） |
+| `tests/OneRugbyNavi2.Core.Tests/OfficialRankingUrlTests.cs`, `PlayerCatalogDistributionTests.cs`, `ScheduleCacheStoreTests.cs`, `TeamCatalogFetcherConcurrencyTests.cs`, `TeamLogoResolverTests.cs` | 確認済み（脆弱URL、候補manifest実配信、season catalog、未来季logo） |
+| `tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj` | 確認済み（製品ソースCompile Includeを削除しproject reference利用） |
+| `docs/phase0/batch-08.md`, `docs/phase0/player-data-revision-11-review.md` | 今回の根拠・範囲・残課題を記録 |
+
+## 網羅範囲と制約
+
+tracked files 301件に新規ソース/資料を加えたレビュー台帳を維持する。Batch 08では差分ファイルと主要なデータ・ネットワーク・DI・アーキテクチャ境界を重点確認した。Batch 07から未変更の画面/資産/ツール全てを今回逐行で再読したわけではなく、台帳に既存資料参照・構造確認・部分確認が残る。画像バイナリの権利/画面描画、全依存ライセンスの法務判断、全画面アクセシビリティは未確認。

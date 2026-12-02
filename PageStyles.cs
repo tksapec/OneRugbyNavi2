@@ -256,7 +256,7 @@ public static class PageStyles
         FontSize = 13,
         CornerRadius = 12,
         Padding = new Thickness(10, 8),
-        MinimumHeightRequest = 44,
+        MinimumHeightRequest = 48,
         BorderWidth = 0
     };
 

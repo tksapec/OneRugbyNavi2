@@ -95,10 +95,10 @@
             <Border x:Name="messagePanel" IsVisible="False" Stroke="{StaticResource AppInformationStroke}"
                     StrokeThickness="1" BackgroundColor="{StaticResource AppInformationBackground}" Padding="12">
                 <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="44">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinimumHeightRequest="48">
                     <Label x:Name="messageLabel" LineBreakMode="WordWrap"
                            VerticalTextAlignment="Center" FontSize="12" TextColor="{StaticResource AppNavy}" />
-                    <Button Grid.Column="1" Text="詳細" FontSize="12" Padding="8,2" MinimumHeightRequest="44"
+                    <Button Grid.Column="1" Text="詳細" FontSize="12" Padding="8,2" MinimumHeightRequest="48"
                             BackgroundColor="Transparent" TextColor="{StaticResource Primary}"
                             Clicked="OnShowStatusClicked" SemanticProperties.Hint="更新状況の詳細を表示します" />
                 </Grid>
@@ -140,7 +140,7 @@
                     </Border>
 
                     <Button x:Name="clearQuickButton" Grid.Column="2" Text="解除"
-                            IsVisible="False" MinimumHeightRequest="44" Padding="4,6"
+                            IsVisible="False" MinimumHeightRequest="48" Padding="4,6"
                             BackgroundColor="Transparent" TextColor="{StaticResource Primary}"
                             FontAttributes="Bold" Clicked="OnClearFilters" />
 
@@ -397,7 +397,7 @@
 
                                 <Button Text="{Binding ResultVisibilityActionText}"
                                         SemanticProperties.Description="{Binding ScoreVisibilityDescription}"
-                                        HorizontalOptions="End" MinimumHeightRequest="40" Padding="12,4"
+                                        HorizontalOptions="End" MinimumHeightRequest="48" Padding="12,4"
                                         CornerRadius="12" BackgroundColor="{StaticResource AppChipBackground}"
                                         TextColor="{StaticResource Primary}" IsVisible="{Binding CanToggleScoreVisibility}" Clicked="OnResultVisibilityClicked" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
