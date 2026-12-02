@@ -223,7 +223,8 @@ namespace OneRugbyNavi2
                             ["D1"] = fetchResult.Div1Error, ["D2"] = fetchResult.Div2Error, ["D3"] = fetchResult.Div3Error,
                             ["Replacement"] = fetchResult.ReplacementError, ["Other"] = fetchResult.OtherError
                         };
-                        await ScheduleCacheStore.SaveAsync(fetchResult.SeasonKey, fetchResult.SeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial, categoryErrors, cancellationToken);
+                        var successfulFetch = fetchResult!;
+                        await ScheduleCacheStore.SaveAsync(successfulFetch.SeasonKey, successfulFetch.SeasonLabel, div1, div2, div3, replacement, other, cacheTimestamp, isPartial, categoryErrors, cancellationToken);
                         if (generation != Volatile.Read(ref _refreshGeneration)) return;
                     }
                     catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
