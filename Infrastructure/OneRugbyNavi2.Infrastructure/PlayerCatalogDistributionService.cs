@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace OneRugbyNavi2;
 
@@ -34,10 +35,18 @@ public sealed class PlayerCatalogDistributionService
     private int _shardCacheBudgetScans;
     private int _shardCacheBudgetEnvelopeReads;
     private long _shardCacheBudgetEnvelopeBytes;
+    private int _shardJsonParseCount;
+    private long _shardJsonParseBytes;
+    private long _shardProcessingElapsedTicks;
+    private long _shardProcessingAllocatedBytes;
 
     internal int ShardCacheBudgetScans => Volatile.Read(ref _shardCacheBudgetScans);
     internal int ShardCacheBudgetEnvelopeReads => Volatile.Read(ref _shardCacheBudgetEnvelopeReads);
     internal long ShardCacheBudgetEnvelopeBytes => Interlocked.Read(ref _shardCacheBudgetEnvelopeBytes);
+    internal int ShardJsonParseCount => Volatile.Read(ref _shardJsonParseCount);
+    internal long ShardJsonParseBytes => Interlocked.Read(ref _shardJsonParseBytes);
+    internal long ShardProcessingElapsedTicks => Interlocked.Read(ref _shardProcessingElapsedTicks);
+    internal long ShardProcessingAllocatedBytes => Interlocked.Read(ref _shardProcessingAllocatedBytes);
 
     public PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory)
     {
@@ -88,7 +97,7 @@ public sealed class PlayerCatalogDistributionService
                 if (!string.Equals(manifestJson, cached.ManifestJson, StringComparison.Ordinal))
                     throw new InvalidDataException("The same player data revision points to different shard contents.");
                 if (string.IsNullOrEmpty(cached.ManifestSha256) || string.IsNullOrEmpty(cached.CatalogSha256))
-                    await ActivateEnvelopeAsync(JsonSerializer.Serialize(CreateEnvelope(cached.ManifestJson, cached.CatalogJson), JsonOptions), timeout.Token).ConfigureAwait(false);
+                    await ActivateEnvelopeAsync(JsonSerializer.SerializeToUtf8Bytes(CreateEnvelope(cached.ManifestJson, cached.CatalogJson), JsonOptions), timeout.Token).ConfigureAwait(false);
                 return new PlayerCatalogUpdateResult(cached.Catalog, DateTimeOffset.UtcNow, false);
             }
         }
@@ -103,13 +112,15 @@ public sealed class PlayerCatalogDistributionService
             async (index, token) => shardBytesByIndex[index] = await LoadOrFetchShardAsync(manifest.Shards[index], token).ConfigureAwait(false))
             .ConfigureAwait(false);
 
-        var allPlayers = new List<PlayerRecord>();
+        var allPlayers = new List<PlayerRecord>(manifest.PlayerCount);
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
         var seenLeagueOneIds = new HashSet<string>(StringComparer.Ordinal);
         var teamDefinitions = manifest.Teams.ToDictionary(team => team.TeamId, StringComparer.Ordinal);
         var activeShardCount = 0;
         var archivedShardCount = 0;
         var allBytes = 0;
+        var shardProcessingStarted = Stopwatch.GetTimestamp();
+        var shardProcessingAllocated = GC.GetTotalAllocatedBytes(false);
         for (var shardIndex = 0; shardIndex < manifest.Shards.Count; shardIndex++)
         {
             timeout.Token.ThrowIfCancellationRequested();
@@ -121,6 +132,8 @@ public sealed class PlayerCatalogDistributionService
             if (bytes.Length != shard.ByteLength || !string.Equals(Sha256(bytes), shard.Sha256, StringComparison.Ordinal))
                 throw new InvalidDataException($"Player data shard integrity check failed: {shard.Path}");
 
+            Interlocked.Increment(ref _shardJsonParseCount);
+            Interlocked.Add(ref _shardJsonParseBytes, bytes.Length);
             using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
@@ -135,23 +148,12 @@ public sealed class PlayerCatalogDistributionService
                 ValidatePlayerShape(element);
                 var player = element.Deserialize<PlayerRecord>(JsonOptions)
                     ?? throw new InvalidDataException("A player data shard contains a null player.");
-                if (string.IsNullOrWhiteSpace(player.PlayerId) || !seenIds.Add(player.PlayerId))
-                    throw new InvalidDataException($"Blank or duplicate playerId in v2 data: {player.PlayerId}");
-                if (shard.TeamId is not null &&
-                    (!string.Equals(player.CurrentTeamId, shard.TeamId, StringComparison.Ordinal) || player.LifecycleStatus != "active" ||
-                     !teamDefinitions.TryGetValue(shard.TeamId, out var teamDefinition) || player.Division != teamDefinition.Division))
-                    throw new InvalidDataException($"A player is stored in the wrong team shard: {player.PlayerId}");
-                if (shard.TeamId is null && player.LifecycleStatus == "active")
-                    throw new InvalidDataException($"An active player is stored in the archive shard: {player.PlayerId}");
-                if (shard.TeamId is null) archivedShardCount++;
-                else activeShardCount++;
-                if (!string.IsNullOrWhiteSpace(player.LeagueOnePlayerId) && !seenLeagueOneIds.Add(player.LeagueOnePlayerId))
-                    throw new InvalidDataException($"Duplicate League One player ID in v2 data: {player.LeagueOnePlayerId}");
-                ValidateSources(player);
-                ValidateCategories(player, manifest.CategoryDefinitions, manifest.LegacyCategoryCodes);
-                allPlayers.Add(player);
+                AddValidatedPlayer(player, shard, manifest, teamDefinitions, seenIds, seenLeagueOneIds, allPlayers,
+                    ref activeShardCount, ref archivedShardCount);
             }
         }
+        Interlocked.Add(ref _shardProcessingElapsedTicks, Stopwatch.GetTimestamp() - shardProcessingStarted);
+        Interlocked.Add(ref _shardProcessingAllocatedBytes, GC.GetTotalAllocatedBytes(false) - shardProcessingAllocated);
 
         if (allPlayers.Count != manifest.PlayerCount || allPlayers.Count > MaximumPlayers)
             throw new InvalidDataException("The manifest player count does not match the complete generation.");
@@ -175,11 +177,11 @@ public sealed class PlayerCatalogDistributionService
             Players = allPlayers
         };
         var catalogJson = JsonSerializer.Serialize(catalog, JsonOptions);
-        if (!PlayerCatalogParser.TryParse(catalogJson, out var parsedCatalog, out var errors, allowSafeUnknownCategories: true))
+        if (!PlayerCatalogParser.TryValidate(catalog, out var errors, allowSafeUnknownCategories: true))
             throw new InvalidDataException(string.Join(Environment.NewLine, errors));
-        parsedCatalog = WithVerifiedTeamCatalog(parsedCatalog, manifest);
+        var parsedCatalog = WithVerifiedTeamCatalog(catalog, manifest);
 
-        var envelope = JsonSerializer.Serialize(CreateEnvelope(manifestJson, catalogJson), JsonOptions);
+        var envelope = JsonSerializer.SerializeToUtf8Bytes(CreateEnvelope(manifestJson, catalogJson), JsonOptions);
         Directory.CreateDirectory(_cacheDirectory);
         await ActivateEnvelopeAsync(envelope, timeout.Token).ConfigureAwait(false);
         try { await WriteMarkerAsync(timeout.Token).ConfigureAwait(false); }
@@ -187,6 +189,27 @@ public sealed class PlayerCatalogDistributionService
         catch (UnauthorizedAccessException) { }
         await CleanupShardCacheAsync(timeout.Token).ConfigureAwait(false);
         return new PlayerCatalogUpdateResult(parsedCatalog, DateTimeOffset.UtcNow, true);
+    }
+
+    private static void AddValidatedPlayer(PlayerRecord player, ShardDescriptor shard, CatalogManifest manifest,
+        IReadOnlyDictionary<string, TeamDefinition> teamDefinitions, HashSet<string> seenIds, HashSet<string> seenLeagueOneIds,
+        List<PlayerRecord> allPlayers, ref int activeShardCount, ref int archivedShardCount)
+    {
+        if (string.IsNullOrWhiteSpace(player.PlayerId) || !seenIds.Add(player.PlayerId))
+            throw new InvalidDataException($"Blank or duplicate playerId in v2 data: {player.PlayerId}");
+        if (shard.TeamId is not null &&
+            (!string.Equals(player.CurrentTeamId, shard.TeamId, StringComparison.Ordinal) || player.LifecycleStatus != "active" ||
+             !teamDefinitions.TryGetValue(shard.TeamId, out var teamDefinition) || player.Division != teamDefinition.Division))
+            throw new InvalidDataException($"A player is stored in the wrong team shard: {player.PlayerId}");
+        if (shard.TeamId is null && player.LifecycleStatus == "active")
+            throw new InvalidDataException($"An active player is stored in the archive shard: {player.PlayerId}");
+        if (shard.TeamId is null) archivedShardCount++;
+        else activeShardCount++;
+        if (!string.IsNullOrWhiteSpace(player.LeagueOnePlayerId) && !seenLeagueOneIds.Add(player.LeagueOnePlayerId))
+            throw new InvalidDataException($"Duplicate League One player ID in v2 data: {player.LeagueOnePlayerId}");
+        ValidateSources(player);
+        ValidateCategories(player, manifest.CategoryDefinitions, manifest.LegacyCategoryCodes);
+        allPlayers.Add(player);
     }
 
     public async Task<PlayerCatalogDocument?> LoadCachedAsync(CancellationToken cancellationToken = default)
@@ -320,7 +343,7 @@ public sealed class PlayerCatalogDistributionService
     private static CacheEnvelope CreateEnvelope(string manifestJson, string catalogJson)
         => new(manifestJson, catalogJson, Sha256(Encoding.UTF8.GetBytes(manifestJson)), Sha256(Encoding.UTF8.GetBytes(catalogJson)));
 
-    private async Task ActivateEnvelopeAsync(string envelopeJson, CancellationToken cancellationToken)
+    private async Task ActivateEnvelopeAsync(byte[] envelopeJson, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(_cacheDirectory);
         var current = Path.Combine(_cacheDirectory, CacheEnvelopeName);

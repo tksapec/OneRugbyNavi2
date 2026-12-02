@@ -34,28 +34,7 @@ public static partial class PlayerCatalogParser
                 return false;
             }
 
-            var found = new List<string>();
-            if (parsed.SchemaVersion != SupportedSchemaVersion) found.Add($"Unsupported schema version: {parsed.SchemaVersion}.");
-            if (!IsValidSeason(parsed.Season)) found.Add("Season must use YYYY-YY format.");
-            if (!string.IsNullOrEmpty(parsed.CatalogRevision) &&
-                !DateOnly.TryParseExact(parsed.CatalogRevision, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out _))
-                found.Add("Catalog revision must use YYYY-MM-DD format when present.");
-            if (parsed.Players is null) found.Add("Players must be an array.");
-
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            if (parsed.Players is not null)
-            {
-                for (var i = 0; i < parsed.Players.Count; i++)
-                {
-                    var player = parsed.Players[i];
-                    if (player is null) { found.Add($"Player at index {i} is null."); continue; }
-                    ValidatePlayer(player, ids, found, allowSafeUnknownCategories);
-                }
-            }
-
-            errors = found;
-            if (found.Count > 0) return false;
+            if (!TryValidate(parsed, out errors, allowSafeUnknownCategories)) return false;
             catalog = parsed;
             return true;
         }
@@ -64,6 +43,40 @@ public static partial class PlayerCatalogParser
             errors = [$"Invalid catalog JSON: {ex.Message}"];
             return false;
         }
+    }
+
+    /// <summary>Validates an already materialized catalog without serializing and parsing it again.</summary>
+    public static bool TryValidate(PlayerCatalogDocument? parsed, out IReadOnlyList<string> errors,
+        bool allowSafeUnknownCategories = false)
+    {
+        if (parsed is null)
+        {
+            errors = ["Catalog has no document."];
+            return false;
+        }
+
+        var found = new List<string>();
+        if (parsed.SchemaVersion != SupportedSchemaVersion) found.Add($"Unsupported schema version: {parsed.SchemaVersion}.");
+        if (!IsValidSeason(parsed.Season)) found.Add("Season must use YYYY-YY format.");
+        if (!string.IsNullOrEmpty(parsed.CatalogRevision) &&
+            !DateOnly.TryParseExact(parsed.CatalogRevision, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _))
+            found.Add("Catalog revision must use YYYY-MM-DD format when present.");
+        if (parsed.Players is null) found.Add("Players must be an array.");
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (parsed.Players is not null)
+        {
+            for (var i = 0; i < parsed.Players.Count; i++)
+            {
+                var player = parsed.Players[i];
+                if (player is null) { found.Add($"Player at index {i} is null."); continue; }
+                ValidatePlayer(player, ids, found, allowSafeUnknownCategories);
+            }
+        }
+
+        errors = found;
+        return found.Count == 0;
     }
 
     private static void ValidatePlayer(PlayerRecord player, HashSet<string> ids, List<string> errors, bool allowSafeUnknownCategories)

@@ -95,6 +95,9 @@ public static class PlayerCatalogCache
     }
 
     public static async Task SaveAtomicallyAsync(string cachePath, string json, CancellationToken cancellationToken = default)
+        => await SaveAtomicallyAsync(cachePath, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json), cancellationToken);
+
+    public static async Task SaveAtomicallyAsync(string cachePath, ReadOnlyMemory<byte> utf8Json, CancellationToken cancellationToken = default)
     {
         var fullPath = Path.GetFullPath(cachePath);
         var directory = Path.GetDirectoryName(fullPath) ?? throw new InvalidOperationException("Cache directory is unavailable.");
@@ -106,8 +109,7 @@ public static class PlayerCatalogCache
             await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 bufferSize: 81920, options: FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
-                var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json);
-                await stream.WriteAsync(bytes, cancellationToken);
+                await stream.WriteAsync(utf8Json, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
             }
 

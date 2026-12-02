@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace OneRugbyNavi2.Core.Tests;
@@ -125,6 +126,30 @@ public sealed class PlayerCatalogDistributionTests
     }
 
     [Fact]
+    public async Task Mutated_returned_catalog_is_not_reused_for_a_later_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            var first = await service.UpdateAsync();
+            first.Catalog.Players[0].Sources.Add(new PlayerSource
+            {
+                Publisher = "Mutated in memory", Url = "https://example.test/mutated", Fields = ["nameJa"]
+            });
+            handler.Revision = 8;
+
+            var updated = await service.UpdateAsync();
+
+            Assert.Equal("Fixture", Assert.Single(updated.Catalog.Players[0].Sources).Publisher);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task RejectsTamperedShardAndKeepsPreviouslyCommittedGeneration()
     {
         var (manifest, shardPath, shardBytes) = Fixture();
@@ -220,6 +245,54 @@ public sealed class PlayerCatalogDistributionTests
     }
 
     [Fact]
+    public async Task Envelope_catalog_hash_mismatch_falls_back_to_previous_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            var currentPath = Path.Combine(directory, "player-data-v2-current.json");
+            var envelope = JsonNode.Parse(await File.ReadAllTextAsync(currentPath))!;
+            envelope["catalogSha256"] = new string('0', 64);
+            await File.WriteAllTextAsync(currentPath, envelope.ToJsonString());
+
+            var recovered = await service.LoadCachedAsync();
+
+            Assert.Equal(7, recovered!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Http_timeout_keeps_the_previous_generation_readable()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        using var initialHttp = new HttpClient(handler);
+        try
+        {
+            var initialService = new PlayerCatalogDistributionService(initialHttp, directory);
+            await initialService.UpdateAsync();
+            handler.Revision = 8;
+            handler.ManifestDelayMilliseconds = 500;
+            using var timeoutHttp = new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(100) };
+            var timeoutService = new PlayerCatalogDistributionService(timeoutHttp, directory);
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => timeoutService.UpdateAsync());
+
+            Assert.Equal(7, (await timeoutService.LoadCachedAsync())!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task Regressed_remote_revision_is_rejected_after_current_generation_is_active()
     {
         var (manifest, shardPath, shardBytes) = Fixture();
@@ -276,6 +349,7 @@ public sealed class PlayerCatalogDistributionTests
         public int ManifestRequests { get; private set; }
         public int ShardRequests { get; private set; }
         public bool Tamper { get; set; }
+        public int ManifestDelayMilliseconds { get; set; } = 50;
         public int Revision { get; set; } = 7;
         public void ResetCounters() { ManifestRequests = 0; ShardRequests = 0; }
         public void ReplaceGeneration(string newManifest, string newPath, byte[] newShard)
@@ -287,7 +361,7 @@ public sealed class PlayerCatalogDistributionTests
             {
                 ManifestRequests++;
                 var json = _manifest.Replace("\"revision\":7", $"\"revision\":{Revision}", StringComparison.Ordinal);
-                return RespondAsync(json, request, cancellationToken);
+                return RespondAsync(json, request, cancellationToken, ManifestDelayMilliseconds);
             }
             if (request.RequestUri!.AbsolutePath.EndsWith(_path, StringComparison.Ordinal))
             {
@@ -298,9 +372,10 @@ public sealed class PlayerCatalogDistributionTests
             return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound) { RequestMessage = request });
         }
 
-        private static async Task<HttpResponseMessage> RespondAsync(string json, HttpRequestMessage request, CancellationToken cancellationToken)
+        private static async Task<HttpResponseMessage> RespondAsync(string json, HttpRequestMessage request,
+            CancellationToken cancellationToken, int delayMilliseconds)
         {
-            await Task.Delay(50, cancellationToken);
+            await Task.Delay(delayMilliseconds, cancellationToken);
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
                 { Content = new StringContent(json, Encoding.UTF8, "application/json"), RequestMessage = request };
         }

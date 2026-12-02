@@ -207,11 +207,17 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
     var budgetScansBefore = 0;
     var budgetReadsBefore = 0;
     long budgetBytesBefore = 0;
+    var shardParsesBefore = 0;
+    long shardParseBytesBefore = 0;
+    long shardProcessingTicksBefore = 0;
+    long shardProcessingAllocatedBefore = 0;
     try
     {
         if (mode == "initial")
         {
             var startTarget = Stopwatch.GetTimestamp();
+            shardParsesBefore = service.ShardJsonParseCount; shardParseBytesBefore = service.ShardJsonParseBytes;
+            shardProcessingTicksBefore = service.ShardProcessingElapsedTicks; shardProcessingAllocatedBefore = service.ShardProcessingAllocatedBytes;
             var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var updated = await service.UpdateAsync();
             var duration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds;
@@ -224,6 +230,8 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             var first = await service.UpdateAsync();
             handler.ResetCounters();
             budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
+            shardParsesBefore = service.ShardJsonParseCount; shardParseBytesBefore = service.ShardJsonParseBytes;
+            shardProcessingTicksBefore = service.ShardProcessingElapsedTicks; shardProcessingAllocatedBefore = service.ShardProcessingAllocatedBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
@@ -236,6 +244,8 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             handler.SetRelease(changed);
             handler.ResetCounters();
             budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
+            shardParsesBefore = service.ShardJsonParseCount; shardParseBytesBefore = service.ShardJsonParseBytes;
+            shardProcessingTicksBefore = service.ShardProcessingElapsedTicks; shardProcessingAllocatedBefore = service.ShardProcessingAllocatedBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
@@ -254,6 +264,8 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             handler.SetRelease(await release.WithRevisionOnlyAsync());
             handler.ResetCounters();
             budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
+            shardParsesBefore = service.ShardJsonParseCount; shardParseBytesBefore = service.ShardJsonParseBytes;
+            shardProcessingTicksBefore = service.ShardProcessingElapsedTicks; shardProcessingAllocatedBefore = service.ShardProcessingAllocatedBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             var second = await service.UpdateAsync();
             targetDuration = Stopwatch.GetElapsedTime(startTarget).TotalMilliseconds; targetAllocated = GC.GetTotalAllocatedBytes(true) - allocatedBefore;
@@ -266,6 +278,8 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             handler.FailManifest = true;
             handler.ResetCounters();
             budgetScansBefore = service.ShardCacheBudgetScans; budgetReadsBefore = service.ShardCacheBudgetEnvelopeReads; budgetBytesBefore = service.ShardCacheBudgetEnvelopeBytes;
+            shardParsesBefore = service.ShardJsonParseCount; shardParseBytesBefore = service.ShardJsonParseBytes;
+            shardProcessingTicksBefore = service.ShardProcessingElapsedTicks; shardProcessingAllocatedBefore = service.ShardProcessingAllocatedBytes;
             var startTarget = Stopwatch.GetTimestamp(); var allocatedBefore = GC.GetTotalAllocatedBytes(true);
             try { await service.UpdateAsync(); throw new InvalidDataException("Expected manifest request failure."); }
             catch (HttpRequestException) { }
@@ -274,7 +288,9 @@ static async Task<SampleExtra?> RunV2(string mode, Release release, int? iterati
             if (cached?.DistributionRevision != first.Catalog.DistributionRevision) throw new InvalidDataException("Failed update replaced the active generation.");
         }
         var bytes = handler.ManifestBytes + handler.ShardBytes;
-        return new SampleExtra(bytes, release.PlayerCount, $"manifestRequests={handler.ManifestRequests};shardRequests={handler.ShardRequests};manifestBytes={handler.ManifestBytes};shardBytes={handler.ShardBytes};budgetScans={service.ShardCacheBudgetScans - budgetScansBefore};budgetEnvelopeReads={service.ShardCacheBudgetEnvelopeReads - budgetReadsBefore};budgetEnvelopeBytes={service.ShardCacheBudgetEnvelopeBytes - budgetBytesBefore};cache={mode}", targetDuration, targetAllocated);
+        var shardStageMs = (service.ShardProcessingElapsedTicks - shardProcessingTicksBefore) * 1000d / Stopwatch.Frequency;
+        var shardStageAllocated = service.ShardProcessingAllocatedBytes - shardProcessingAllocatedBefore;
+        return new SampleExtra(bytes, release.PlayerCount, $"manifestRequests={handler.ManifestRequests};shardRequests={handler.ShardRequests};manifestBytes={handler.ManifestBytes};shardBytes={handler.ShardBytes};shardJsonParses={service.ShardJsonParseCount - shardParsesBefore};shardJsonBytes={service.ShardJsonParseBytes - shardParseBytesBefore};shardStageMs={shardStageMs:F3};shardStageAllocatedBytes={shardStageAllocated};budgetScans={service.ShardCacheBudgetScans - budgetScansBefore};budgetEnvelopeReads={service.ShardCacheBudgetEnvelopeReads - budgetReadsBefore};budgetEnvelopeBytes={service.ShardCacheBudgetEnvelopeBytes - budgetBytesBefore};cache={mode}", targetDuration, targetAllocated);
     }
     finally { if (Directory.Exists(cache)) Directory.Delete(cache, recursive: true); }
 }
