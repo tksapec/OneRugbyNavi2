@@ -1,9 +1,9 @@
 path,blob_sha,classification,method,reviewer,status,scope,finding,evidence_or_reason
 .gitignore,15088cdb221c36798a1c541d4e2c84ec6a179ee0,[none],未実施,,未確認,,,未着手
-App.xaml,3251786464e827afe5204137982a2dc1c80e64d7,.xaml,未実施,,未確認,,,未着手
+App.xaml,3251786464e827afe5204137982a2dc1c80e64d7,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 App.xaml.cs,f34f6ec4f715f68fbbb73b6a25ccac2548618606,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 AppServices.cs,276299f82936b52e39afa1bcd195fd4b0ce62218,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
-AppShell.xaml,8fb8e338f76426a73e11dca7bd896e11b402033e,.xaml,未実施,,未確認,,,未着手
+AppShell.xaml,8fb8e338f76426a73e11dca7bd896e11b402033e,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 AppShell.xaml.cs,27c50b532b69cb3a79b2bef0a0a6ad659f96cdf4,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 AssetImageResolver.cs,ee8bcb633a9ee2e3043108226da27e0eeaad4f1a,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 AttendancePlanPage.cs,ec1e25138045c9903730d4ab10156f303d47449a,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
@@ -62,16 +62,16 @@ Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs,edfa2b0c35ac25
 Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogParser.cs,10b899a1edd186ce93fbcf876912c43974551036,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
 Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs,284c02a779337a0958e939af6940be89a978dbc5,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
 LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,未実施,,未確認,,,未着手
-MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,未実施,,未確認,,,未着手
+MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 MainPage.xaml.cs,9b02aa3067e76c620c3582b0cd81615fd7cec9e9,.cs,全行実読・関連呼出照合,主担当,実読完了,1-1415: 初期化・日程更新・世代・画面操作・削除,C04,固定SHA; 実機・全呼出横断確認は継続
 MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 MauiProgram.cs,833ac692c0a33737a2573e5487405aa4a20f8b3d,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
-MauiTypeAliases.cs,0cc5ae86459a19e93b2c2bd6c6bee42abd10d170,.cs,未実施,,未確認,,,未着手
+MauiTypeAliases.cs,0cc5ae86459a19e93b2c2bd6c6bee42abd10d170,.cs,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 MorePage.cs,48d83fc6a37b1c3fc436e1e06839fbd25d2c8fd2,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 OneRugbyNavi2.csproj,f1c0c11cdbd83d07bc08abf95560516e409576e0,.csproj,未実施,,未確認,,,未着手
 OneRugbyNavi2.sln,985a1d3d7b5575ce42bcffe4d78e9c7713c5959f,.sln,未実施,,未確認,,,未着手
 OneRugbyNavi2_SPECIFICATION_UPDATED.md,abe07ec5a6bcd08a1d99d045a8e7a00de45c17ea,.md,未実施,,未確認,,,未着手
-PageStyles.cs,2eca8ee66926f767fc321da4e5f3d4db07c3aefa,.cs,未実施,,未確認,,,未着手
+PageStyles.cs,2eca8ee66926f767fc321da4e5f3d4db07c3aefa,.cs,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Platforms/Android/AndroidManifest.xml,c02385a95aa1f3fc5dec4427e1177841bfbfad22,.xml,未実施,,未確認,,,未着手
 Platforms/Android/MainActivity.cs,574540892228fe9bee75bc401d93a63800cc177c,.cs,未実施,,未確認,,,未着手
 Platforms/Android/MainApplication.cs,45a5a33f4b4a972c053fa9e01fc5189eb24accb2,.cs,未実施,,未確認,,,未着手
@@ -84,7 +84,7 @@ Platforms/MacCatalyst/Info.plist,5b54f4af73c609e04d1ea5a08ff93c073e293680,.plist
 Platforms/MacCatalyst/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,未実施,,未確認,,,未着手
 Platforms/Tizen/Main.cs,4399a568c23a837b0c19d8b4836b127d9bfb3633,.cs,未実施,,未確認,,,未着手
 Platforms/Tizen/tizen-manifest.xml,e675c4460407d2a41403e98557a496ed4c12d308,.xml,未実施,,未確認,,,未着手
-Platforms/Windows/App.xaml,4f38817c8d99a9ebfb3ae6f36556eb4ff648e9c4,.xaml,未実施,,未確認,,,未着手
+Platforms/Windows/App.xaml,4f38817c8d99a9ebfb3ae6f36556eb4ff648e9c4,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Platforms/Windows/App.xaml.cs,8a39325d6d7b8082c0ab4b21d3c0517362014ae6,.cs,未実施,,未確認,,,未着手
 Platforms/Windows/Package.appxmanifest,37f87257248112fb4e9f7d99e57b379775202de6,.appxmanifest,未実施,,未確認,,,未着手
 Platforms/Windows/app.manifest,397ec01b2820be3b1fa84efe06e6b3cf5cdd22ba,.manifest,未実施,,未確認,,,未着手
@@ -173,8 +173,8 @@ Resources/Raw/league-one-players-2026-27.json,80c5da0fad2dd2330d84f50de61fa0a121
 Resources/Raw/leagueone_seed.db,3834b19d3a025cde447599dc1add806997ae67a2,.db,未実施,,未確認,,,未着手
 Resources/Raw/player-catalog-manifest.json,84bccd7e0b0162cc48c8f842888abfd6509f7d38,.json,未実施,,未確認,,,未着手
 Resources/Splash/splash.png,e39fe0b45afb4384ffb57a37926e886a3766cd35,.png,未実施,,未確認,,,未着手
-Resources/Styles/Colors.xaml,73ad3d5f5ddcc0dd700de2c1e9c6c3382ad7cafd,.xaml,未実施,,未確認,,,未着手
-Resources/Styles/Styles.xaml,70685bb01c1ee7c753997b95b9a8d4b910cc4c65,.xaml,未実施,,未確認,,,未着手
+Resources/Styles/Colors.xaml,73ad3d5f5ddcc0dd700de2c1e9c6c3382ad7cafd,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
+Resources/Styles/Styles.xaml,70685bb01c1ee7c753997b95b9a8d4b910cc4c65,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 TeamListPage.cs,30faf8babbaec84cd7da6f7de9b92d34f980e66f,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 TeamLogoResolver.cs,263ec0cd7a041518c26c4b42966740310c8c365e,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 TeamOfficialPageNavigator.cs,1655873101d785a837a496bd5d58c1ba7685d247,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし

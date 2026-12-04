@@ -61,3 +61,7 @@ App bootstrap/DI、Home/Team/More/Info/Attendance UI、attendance identity/match
 ## 継続 checkpoint 9
 
 MatchDetailPage/PlayerDetailPage/PlayerFiltersPage/RankingPageと登録カテゴリ規則、検索文字/MAUI view extensionを全行実読。MatchDetailの日本時間Calendar intent、URL許可境界、観戦予定操作、試合ID照合、ランキングWebView遷移制限・再試行、カテゴリフィルター、出典リンクを確認。R04はコード上JST instantからUnix millisecondsへの変換を再照合し、残るのはOS calendar UI実機の未確認であることを区別。今回の新規確定指摘なし。累積実読72/368、未確認296。
+
+## 継続 checkpoint 10
+
+XAML全6ファイル、共通PageStyles、global type aliasesを全行確認。AppShell TabBarとroute、MainPageのevent binding/data template/accessibility labels、theme resourceのlight/dark対応を照合。6ファイルをXML parserで検査し全件parse成功。今回範囲で新規確定指摘なし。累積実読80/368、未確認288。

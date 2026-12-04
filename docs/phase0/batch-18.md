@@ -41,3 +41,7 @@ Core残り5ファイルを全行確認。SeasonCatalogのチームID/所属、se
 ### 継続 checkpoint 9
 
 試合詳細/選手詳細/選手条件/ランキングと共通登録カテゴリ規則・小型helper計7ファイルを全行確認。R04のJST変換とAndroid Calendar intent、ランキングの許可navigation/再試行を再確認。実機OS calendarの表示結果のみ未確認。新規確定指摘なし。累積実読72/368、未確認296。
+
+### 継続 checkpoint 10
+
+全XAML 6ファイルと共通style/type aliasを全行確認し、XML parse 6件成功。AppShell route、schedule list binding、アクセシビリティ記述、light/dark resourceを確認。累積実読80/368、未確認288。
