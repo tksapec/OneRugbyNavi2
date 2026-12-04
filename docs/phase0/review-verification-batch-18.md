@@ -29,3 +29,8 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 - Android backup設定: database domainおよび schedule-user-v1.db と WAL/SHM/journalをcloud backupとdevice transfer双方から除外する規則を読取確認。manifest test suiteは未実行。
 - iOS privacy manifest欠落候補C06を確認。現在のtargetはAndroidのみ。Apple validator/iOS package検証は未実施。
 - 全suiteと各platform実機確認は未実施。
+
+## 継続 checkpoint 13
+
+- テスト20ファイルを全行レビュー。今回のsuite実行はなし。
+- `ScheduleCacheStoreTests` は一時rootを作るがclass/assembly teardownがなく、テスト終了後の残留を静的に確認。実行前後のTEMP diffによる再現確認は未実施（C07）。

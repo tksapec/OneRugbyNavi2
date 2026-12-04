@@ -83,3 +83,19 @@ Android/iOS/MacCatalyst/Windows/Tizenのentrypoint 8ファイルを全行実読�
 ## 継続 checkpoint 12
 
 4 project files、solution/global SDK pin、gitignore、Android permissions/backup rules、iOS/macOS/Windows manifestとAndroid native colorsを実読。XML/plist/JSON形式検査は対象14件すべてparse成功。AndroidはINTERNET/ACCESS_NETWORK_STATEのみ、biometric権限はremove指定。database/domainとschedule DB/WAL/SHM/journalをCloud backupとdevice transfer双方から除外し、seat/noteの保存領域を保護する。iOS privacy manifestのUserDefaults項目はPreferences使用にもかかわらずコメントアウト（C06）だが、現target AndroidのみのためiOS再有効化時の条件付きP3候補。累積104/368、未確認264。
+
+## C07 テスト用AppData/TEMP残留（確認済み、P3）
+
+**根拠:** `tests/OneRugbyNavi2.Core.Tests/ScheduleCacheStoreTests.cs:7-11` がプロセス固有の `Path.GetTempPath()/OneRugbyNavi2-tests-{Guid}` を静的AppDataDirectoryとして作る。`ScheduleCacheStoreTests` static constructorは同じrootにSQLite Repositoryを構成し、テストはScheduleCacheStore.SaveAsyncやDB initialization、legacy JSONを作る。test fixture/class終了時に共有rootを削除する処理はない。複数のDB testはローカルファイルを掃除するが、rootとScheduleCacheStoreのDB/cache全体は残る。
+
+**発生条件/影響:** このsuiteを一度実行するごとにtemp root/SQLite等がTEMPに残る。繰り返し実行すると不要なファイルが累積する。製品データの破損ではなく、テスト環境のディスク残留。
+
+**再現:** suite実行の前後で `%TEMP%/OneRugbyNavi2-tests-*` の新規directoryを比較し、test終了後も残ることを確認する（今回実行はしていない）。
+
+**推奨:** class fixture/assembly fixtureで専用rootを作成し、Dispose/DisposeAsyncで接続/SQLite poolingを閉じてrootをrecursive deleteする。parallel testが共有状態に依存しないようroot注入またはtest collection分離も併せて確認する。
+
+**必要な検証:** suiteを複数回実行し、成功/失敗時とも作成root・legacy JSON・SQLite main/WAL/SHMが残らないこと、parallel runが他test rootへ作用しないことを確認する。
+
+## 継続 checkpoint 13
+
+Core helper、match/cache/DB privacy/backup、score/JST/category/search/navigationに関連するテスト20ファイルを実読し、テスト対象実装との対応を検索。正常・境界・異常系とtest fixture lifecycleを確認。C07を記録。全suiteは未実行。累積実読124/368、未確認244。

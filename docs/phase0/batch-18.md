@@ -53,3 +53,7 @@ Android/iOS/MacCatalyst/Windows/Tizenの起動コード8ファイルを全行確
 ### 継続 checkpoint 12
 
 project/solution/SDK pin/ignore/platform manifest類16ファイルを実読。XML/plist/JSON parse 14件成功。Android権限とDB backup/device-transfer除外を確認。iOS privacy manifestのUserDefaults宣言欠落をC06条件付きP3として記録したが、現行targetはAndroidのみ。累積104/368、未確認264。
+
+### 継続 checkpoint 13
+
+Core helper、試合、SQLite/cache、Android backup等のテスト20ファイルを全行確認。異常系fixtureとtest cleanupを照合し、TEMP root残留C07（P3）を記録。テスト実行は未実施。累積実読124/368、未確認244。
