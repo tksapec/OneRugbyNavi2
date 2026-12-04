@@ -14,3 +14,7 @@
 ## r2 checkpoint 2
 
 Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback後に旧snapshotとattendance保持を確認（exit 0）。製品Repositoryコードを呼び出した実証ではない。全suite等は未実施。
+
+## 継続 checkpoint 3
+
+`dotnet test tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj --no-restore --filter FullyQualifiedName~Fixture_insert_failure_rolls_back_snapshot_and_preserves_previous_data`: exit 0、1成功/0失敗/0 skip。現行テストは同じIDの2行を直接Repositoryに渡す。Fetch・UI・複数カテゴリ・観戦予定はこの試験の対象外。全suite/validator/analyzer/NuGetは未実施。

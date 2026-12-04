@@ -54,7 +54,7 @@ Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj,
 Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs,a197f82484cf035467e370e67f10d415541390b3,.cs,全行実読・呼出関係照合,独立担当,実読完了,1-695: v2取得・世代切替・容量・cache・検証; C02条件を独立担当が精査,C02,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs,e2e0f147137262b9407d6beaa62de17980cc1455,.cs,全行実読・呼出関係照合,主担当,実読完了,1-137: v1 manifest/catalog取得・上限・比較・保存; PlayersPage呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs,665174b6041a9dc5246ec4eb3773b02c0fcb8e9f,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleFetcher.cs,9546646c34beafc244110cd001b20656e450e2ef,.cs,部分読取,主担当・独立担当,途中,関連コード抜粋,,全体実読未完了
+Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleFetcher.cs,9546646c34beafc244110cd001b20656e450e2ef,.cs,全行実読・呼出関係照合,独立担当（主担当が指摘箇所照合）,実読完了,1-1147: 年間表/詳細取得・統合・fixture曖昧判定・解析,C01,固定SHA; 実サイト発生・完全経路再現未確認
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs,2049fe86e4d2c71890a9ad1c541441e8342c4859,.cs,全行実読・呼出関係照合,主担当,実読完了,1-750: schema・transaction・cache・attendance・fixture; 呼出先を部分照合,C01,固定SHA; 実Repository経由fixture再現は未実施
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleTableParser.cs,5002199d7c8b0b5b0bfaf9f7cb3fdfc9712422bb,.cs,未実施,,未確認,,,未着手
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs,fb2d9e2d442eeb79d47a7acbad13cd3a57092f37,.cs,未実施,,未確認,,,未着手

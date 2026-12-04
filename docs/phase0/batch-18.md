@@ -13,3 +13,7 @@ Superpowers using-superpowers、requesting-code-review、receiving-code-review�
 ## r2 checkpoint 2
 
 ScheduleSqliteRepository.cs全750行を実読。C01の複合主キー重複時のSQLite rollbackを隔離memory DBで再現したが、実Repository経由と実データでの成立は未確認。累積: 実読完了8、途中5、未確認355（合計368）。次はScheduleFetcher.cs全行およびC01の実Repository経由の合成fixture。MainPage.xaml.cs、PlayersPage.csの未読部分とR01〜R08の横断確認が残る。
+
+## 継続 checkpoint 3
+
+独立担当がScheduleFetcher.cs全1147行を実読し、主担当がC01関連の解析・曖昧判定・保存経路を照合。既存Repositoryテスト1件で重複キーと旧snapshot保持を確認。累積は実読9、途中3、未確認356。前checkpointの文章にある途中5/未確認355は集計誤記で、台帳の実数は途中3/未確認356だった。全368ファイルの台帳自体は変更せず維持。次はMainPage.xaml.csとPlayersPage.csの未読行の読了、C01の年間表から保存までの統合再現、C02境界・C03 mtime fixture。

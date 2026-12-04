@@ -25,3 +25,7 @@
 ### C01 SQLite制約の限定検証（r2）
 
 Repository全750行を確認。`schedule_fixtures`のPRIMARY KEYはseason/category/match_key、`CommitFetchAsync`は同一transaction内でsnapshot更新とfixture挿入を実行する。Pythonの隔離memory SQLiteで同じ複合主キーの重複を挿入するとIntegrityErrorとなりrollback後に旧snapshotとattendanceが残ることを確認した。これはSQLiteの制約動作の再現であり、実Repository/Fetcher経由の再現ではない。実入力が同一キーを発生するかも未確認。
+
+### C01 製品Repository試験と取得経路（継続）
+
+既存 `Fixture_insert_failure_rolls_back_snapshot_and_preserves_previous_data` を実行し、製品 `CommitFetchAsync` に同じIDの2行を渡すとSQLite例外となり旧snapshotが残ることを確認（1成功）。複数カテゴリやattendance同時保全はこの試験では確認していない。独立担当が `ScheduleFetcher.cs` 全1147行を実読。IDなしで同一の対戦・日付・kickoffを持つ年間表3行は `ScheduleTableParser.cs:88`、`ScheduleFetcher.cs:393` と `:688` の曖昧判定を通り保持され、保存のfallbackキーが衝突しうる。異なる対戦で同一MatchCodeを持つ場合も保存キーに衝突しうる。年間表からRepositoryまで通した合成実行・現行公式ページでの発生は未確認。
