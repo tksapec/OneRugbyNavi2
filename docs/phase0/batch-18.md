@@ -25,3 +25,11 @@ MainPage.xaml.cs全1415行、ScheduleCacheStore.cs全414行、ScheduleTableParse
 ### 継続 checkpoint 5
 
 Core 16ファイルとScheduleViewModel/共通Core 12ファイルの全行読了、主要な呼出箇所および関連テスト参照を確認。入力検証、画像境界、catalog parsing/cache、search scope、team history期間、試合状態、カテゴリ解決、URI検証を確認し、今回範囲で新規の確定指摘なし。累積実読41/368、未確認327。全体監査は継続。
+
+### 継続 checkpoint 6
+
+Core残り5ファイルを全行確認。SeasonCatalogのチームID/所属、season alias、URL組立、logoの季節別fallback、venue解決、ナビメニュー重複除外と関連呼出元・既存テストを照合。新規の確定指摘なし。累積実読46/368、未確認322。
+
+### 継続 checkpoint 7
+
+チーム一覧のfetch/cache/manifest/HTML parsing 3ファイルを全行確認し、DIと実呼出、異常系テスト参照を検索。deadline、body上限、season一致、完全性、変更セット保留、部分状態、許可URIを確認。新規確定指摘なし。累積実読49/368、未確認319。

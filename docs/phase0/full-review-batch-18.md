@@ -45,3 +45,11 @@ Repository全750行を確認。`schedule_fixtures`のPRIMARY KEYはseason/catego
 ## 継続 checkpoint 5
 
 基準treeのCore 16ファイル（お気に入り解決、画像ヘッダー/寸法検証、試合モデル、選手manifest/catalog parser/cache/search/registration/history、配信モデル等）を全行実読。ScheduleViewModelと関連Core 11ファイルも全行確認し、MainPage/MatchDetail/Attendance/TeamCatalog/Logo等の呼出元を検索。該当Coreテストの有無と主な呼出箇所も照合した。今回の範囲で新規の再現可能指摘は未確定。台帳実読41/368、未確認327。全テスト実行は指示書の固定targetでの全体完了時に扱い、今回未実施。
+
+## 継続 checkpoint 6
+
+Core残り5ファイル（SeasonCatalog、SecondaryNavigationMenu、TeamLogoCatalog、VenueNameResolver、Core csproj）を全行実読し、全アプリソースで呼出箇所を検索。27チーム/3ディビジョン/alias、future season logo fallback、season URL形成、nav item重複除外、venue辞書 fallbackとDEBUGログ、InternalsVisibleTo/target frameworkを確認。対応する既存テストの有無と主なassertを検索し、今回範囲で新規の確定指摘なし。累積実読46/368、未確認322。
+
+## 継続 checkpoint 7
+
+TeamCatalogFetcher/TeamCatalogParser/TeamIndexParser全3ファイルを全行実読。season gate、manifestの季節・revision・division・ID整合性、HTTP deadline/response上限、redirect無効の呼出元設定、cache TTL・complete membership・fallback、HTMLのdivision/ID/公式リンク/logo URL処理を確認。既存のparser/fetcher concurrencyテスト参照も検索。今回範囲で新規の再現可能指摘は確定せず。累積実読49/368、未確認319。

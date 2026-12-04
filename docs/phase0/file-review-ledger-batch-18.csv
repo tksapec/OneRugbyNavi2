@@ -19,7 +19,7 @@ Core/OneRugbyNavi2.Core/ImageSignatureValidator.cs,ed7da25bf3e32f7cda60ad263e482
 Core/OneRugbyNavi2.Core/LeagueOneSyncModels.cs,e6a4ef23e123cf240be8f5886119ad28126c3a6a,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/MatchItem.cs,fdb6c94600d7c1f3119e8f0e1e0b463252fb8367,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/OfficialRankingUrl.cs,df13afe508dab641d9027d66b2c2465f3a26224c,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
-Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj,be9ca315e34b069ea2d5d46c6f0fbed367ed52de,.csproj,未実施,,未確認,,,未着手
+Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj,be9ca315e34b069ea2d5d46c6f0fbed367ed52de,.csproj,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
 Core/OneRugbyNavi2.Core/PlayerCatalogCache.cs,3b869def513c39208fa2db0712f0418494321a4c,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/PlayerCatalogDuplicateDetector.cs,f3fe6e9135f61861a5f7832f5307619fa8a49b70,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/PlayerCatalogModels.cs,1ac41fde110c28dd43471287a9c1fb11c9dbcddc,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
@@ -34,13 +34,13 @@ Core/OneRugbyNavi2.Core/RegistrationCategoryRules.cs,eb88fbaf3dce5e8fb438efa1898
 Core/OneRugbyNavi2.Core/ScheduleDateGroup.cs,37eb127774947a85b3fa3c09481504bd7563c5c8,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/ScheduleDisplayOrder.cs,74cb1ee6b742b99c47f0df0e6745799b8b6cbe0a,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/ScheduleSemantics.cs,89060e8cf2e6b88f99b594f0d8c1ce74e920f71d,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
-Core/OneRugbyNavi2.Core/SeasonCatalog.cs,9a3ec69bb5f90d59891e43a6ea142839904aab20,.cs,未実施,,未確認,,,未着手
-Core/OneRugbyNavi2.Core/SecondaryNavigationMenu.cs,d022504770394637d590b7bb3b8d2c0461d6e5c0,.cs,未実施,,未確認,,,未着手
+Core/OneRugbyNavi2.Core/SeasonCatalog.cs,9a3ec69bb5f90d59891e43a6ea142839904aab20,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
+Core/OneRugbyNavi2.Core/SecondaryNavigationMenu.cs,d022504770394637d590b7bb3b8d2c0461d6e5c0,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
 Core/OneRugbyNavi2.Core/TeamClubPageLink.cs,02455aca325461d55a94b49bc1f413077070b573,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
-Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs,29b87c3cb7391bd4931e637644e3c10c5870aa89,.cs,未実施,,未確認,,,未着手
+Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs,29b87c3cb7391bd4931e637644e3c10c5870aa89,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
 Core/OneRugbyNavi2.Core/TeamLogoSourceUrl.cs,699de24755d83fa2f2fbe22200abdbcadcc45d39,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/TeamOfficialPageLink.cs,79498e132fb0061e3286dac0c5cb192be12ffa40,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
-Core/OneRugbyNavi2.Core/VenueNameResolver.cs,da626310cc1232084f2bea1778567adc268c9123,.cs,未実施,,未確認,,,未着手
+Core/OneRugbyNavi2.Core/VenueNameResolver.cs,da626310cc1232084f2bea1778567adc268c9123,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
 DataModels.cs,77031f516e83c2f4f473a1e5bb624f0bc228041a,.cs,未実施,,未確認,,,未着手
 HomePage.cs,4d230b2a20e31568b45713681f64ad1116ec0fd4,.cs,未実施,,未確認,,,未着手
 ImageAssetCache.cs,2551867391aa47dd1087882624044b78812e5334,.cs,未実施,,未確認,,,未着手
@@ -58,9 +58,9 @@ Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleFetcher.cs,9546646c34beafc24
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs,2049fe86e4d2c71890a9ad1c541441e8342c4859,.cs,全行実読・呼出関係照合,主担当,実読完了,1-750: schema・transaction・cache・attendance・fixture; 呼出先を部分照合,C01,固定SHA; 実Repository経由fixture再現は未実施
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleTableParser.cs,5002199d7c8b0b5b0bfaf9f7cb3fdfc9712422bb,.cs,全行実読・関連呼出照合,主担当,実読完了,1-303: 年間表パース・認識・日付/試合抽出,C01,固定SHA; 実機・全呼出横断確認は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs,fb2d9e2d442eeb79d47a7acbad13cd3a57092f37,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
-Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs,edfa2b0c35ac25aab0303c040d314a3650a006b8,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogParser.cs,10b899a1edd186ce93fbcf876912c43974551036,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs,284c02a779337a0958e939af6940be89a978dbc5,.cs,未実施,,未確認,,,未着手
+Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs,edfa2b0c35ac25aab0303c040d314a3650a006b8,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
+Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogParser.cs,10b899a1edd186ce93fbcf876912c43974551036,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
+Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs,284c02a779337a0958e939af6940be89a978dbc5,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
 LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,未実施,,未確認,,,未着手
 MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,未実施,,未確認,,,未着手
 MainPage.xaml.cs,9b02aa3067e76c620c3582b0cd81615fd7cec9e9,.cs,全行実読・関連呼出照合,主担当,実読完了,1-1415: 初期化・日程更新・世代・画面操作・削除,C04,固定SHA; 実機・全呼出横断確認は継続
