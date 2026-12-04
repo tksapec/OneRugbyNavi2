@@ -21,3 +21,7 @@
 ## C03 backupのmtime順（条件付き、P2候補）
 
 `LeagueOneDatabase.cs:278`と`:300`は作成世代やDBのversionではなくファイルmtime順で復元候補および保持2世代を決定する。mtimeが逆転・同値となった場合に、旧世代を優先または新世代を削除する可能性がある。通常動作での発生・実際の復元データへの影響は未確認。isolated fixtureでmtime逆転・同値を作り、version・復元結果・保持世代を比較する。整合確認済み世代の選択規則を明確化し、破損/復旧時に削除しない条件を維持する。
+
+### C01 SQLite制約の限定検証（r2）
+
+Repository全750行を確認。`schedule_fixtures`のPRIMARY KEYはseason/category/match_key、`CommitFetchAsync`は同一transaction内でsnapshot更新とfixture挿入を実行する。Pythonの隔離memory SQLiteで同じ複合主キーの重複を挿入するとIntegrityErrorとなりrollback後に旧snapshotとattendanceが残ることを確認した。これはSQLiteの制約動作の再現であり、実Repository/Fetcher経由の再現ではない。実入力が同一キーを発生するかも未確認。

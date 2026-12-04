@@ -10,3 +10,7 @@
 - 固定treeと台帳: 368件、path重複0、blob不一致0。指示書remote SHA一致。
 - C02独立レビュー: 対象サービス695行を確認。前回の3世代合計に関する表現を修正。合成fixture未実施。
 - 対象テスト/全suite/validator/analyzer/NuGet/実機は今回未実施。続きはScheduleSqliteRepository.cs全行およびC01の隔離再現から。
+
+## r2 checkpoint 2
+
+Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback後に旧snapshotとattendance保持を確認（exit 0）。製品Repositoryコードを呼び出した実証ではない。全suite等は未実施。

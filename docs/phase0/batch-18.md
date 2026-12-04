@@ -9,3 +9,7 @@ Superpowers using-superpowers、requesting-code-review、receiving-code-review�
 ## r2 checkpoint 1
 
 改訂指示書SHA `a42a1d061d17c4e3ca079b277c651ba9247cd9d0`を参照し、台帳368 path/blobを対象treeと照合して不一致0。Infrastructure 7ファイルを全行実読（うち配信サービスは再利用した独立担当が全行確認）。残りを含む横断検証は継続。前回のC02を条件修正し、backup mtime順のC03を条件付き候補として追加。主担当モデルは環境通知 GPT-6.1 Terra、推論強度未確認。Superpowers 5 skillを再読・適用、版情報未確認。
+
+## r2 checkpoint 2
+
+ScheduleSqliteRepository.cs全750行を実読。C01の複合主キー重複時のSQLite rollbackを隔離memory DBで再現したが、実Repository経由と実データでの成立は未確認。累積: 実読完了8、途中5、未確認355（合計368）。次はScheduleFetcher.cs全行およびC01の実Repository経由の合成fixture。MainPage.xaml.cs、PlayersPage.csの未読部分とR01〜R08の横断確認が残る。
