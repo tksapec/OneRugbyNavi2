@@ -62,3 +62,13 @@ Core helper、試合、SQLite/cache、Android backup等のテスト20ファイ�
 ## 継続 checkpoint 14
 
 Player catalog配信/更新、Schedule SQLite repository、Pythonデータ工具テストの全行を実読。異常系と一時データのライフサイクルを確認し、C07にTeamCatalogFetcherConcurrencyTestsを追加。新規確定指摘なし。累積実読142/368、未確認226。
+
+
+### 継続 checkpoint 15
+
+性能計測ツール全416行を確認。正常完了時の一時DB削除はあるが、例外時に外側cleanupへ到達しない静的候補C08を記録。台帳実読143/368、未確認225。
+
+
+### 継続 checkpoint 16
+
+Python data-maintenance/release工具群を実読し、JSON配列rootを含む合成releaseでvalidatorの未処理AttributeErrorを再現（C09）。ネットワーク更新系は実行なし。累積実読155/368、未確認213。

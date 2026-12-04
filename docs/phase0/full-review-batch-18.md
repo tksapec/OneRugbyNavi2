@@ -105,3 +105,29 @@ Core helper、match/cache/DB privacy/backup、score/JST/category/search/navigati
 ## 継続 checkpoint 14
 
 PlayerCatalogTests (919行)、PlayerCatalogDistributionTests、PlayerCatalogUpdateTests、ScheduleSqliteRepositoryTestsの全行を確認。revision 11 candidate integration testは環境変数がない場合skipする設計で、全体suite未実行のため実データvalidator通過を今回確認したとは扱わない。サイズ境界、世代保全、HTTP timeout/redirect、revision退行、atomic write、SQLite migration/rollback/attendance詳細保全をテスト契約として確認。Python deduplicator/history normalizer/player-data v2 testsも全行確認。新規確定指摘なし。C07はScheduleCacheStoreTestsに加え、共通FileSystem.AppDataDirectory下へcacheを置くTeamCatalogFetcherConcurrencyTestsも根拠へ追加した。台帳は実読完了142/368、未確認226/368。
+
+
+## C08 性能計測ツール異常終了時の一時DB残留（静的確認、P3）
+
+**根拠:** `tools/performance/Program.cs:54-61,88-91,143-149,155-159` は計測ごとの一時SQLite directoryと共有migration rootを作成する。通常経路では計測ブロック後の `Directory.Delete` で消すが、directory cleanup全体を囲む外側の `try/finally` がない。途中のfixture assertion、DB/IO例外、revision 11入力検証エラーなどで処理が終了すると、後続のcleanupに到達せずdirectoryがTEMPに残る。`RunV2` 個別のcache directoryにはfinallyがある。
+
+**影響/再現:** 正常完了なら後片付けされる。例外終了した場合にのみ、`onerugbynavi2-b12-sqlite-*` および `onerugbynavi2-b12-migration-*` の残留が想定される。今回、失敗注入での実行再現はしていないため実測ではなく、制御フロー上の候補。アプリデータへの影響なし。
+
+**推奨/検証:** 計測工程全体をfinallyで保護するか、専用一時directory fixtureをIDisposableで所有する。処理途中で意図的に例外を起こし、SQLite接続終了後にmain/WAL/SHMとrootが消えること、正常終了でも結果JSON/CSVは維持されることを確認する。
+
+## 継続 checkpoint 15
+
+`tools/performance/Program.cs`全416行を確認。検索・SQLite初期化/保存・legacy JSON移行・revision 11同期の計測条件、整合性assert、CSV/JSON出力、正常系のTEMP cleanupを追跡。例外時にcleanupを飛ばすC08を追加（実行再現未実施）。新たな製品コード指摘なし。累積実読143/368、未確認225。
+
+
+## C09 不正なJSON shard rootでvalidatorがtraceback終了（再現済み、P3）
+
+**根拠:** `tools/player_data_v2.py:343-357` は各shardを `json.loads` した後、rootがobjectであることを検証せず `document.get(...)` を呼ぶ。CLI `tools/validate_player_data_v2.py:58-83` の例外処理対象にも `AttributeError` は含まれない。
+
+**再現/影響:** 有効なmanifest/descriptor/path/サイズ/SHAを保ち、shard内容だけをJSON配列 `[]` にしてdigest/path/byteLengthを更新した合成releaseをvalidator関数へ渡したところ、`AttributeError: 'list' object has no attribute 'get'` が再現した。release拒否自体は起こるが、想定する `INVALID: ...` ではなく未処理tracebackになる。検証失敗の内容が不明瞭で、CI/保守者の診断性を落とす。製品アプリのデータ破損ではない。
+
+**推奨/検証:** JSON parse後にroot objectでなければ収集済みvalidation errorとして拒否し、malformed shapeから例外が漏れないよう境界型を確認する。CLIに配列・null・scalar rootのfixtureを加え、すべて非zero終了かつtracebackなしの `INVALID` を検証する。今回は製品/テストコードを変更していない。
+
+## 継続 checkpoint 16
+
+Pythonのカタログ訂正・Shizuoka roster・重複統合・履歴正規化・画像整形・RugbyDB履歴取込、v2 release builder/update/validatorとそれらのテストを全行確認。v2 validatorの不正root例外を合成in-memory releaseで再現しC09を記録。C08は静的制御フロー候補。既存の取得/適用スクリプトはネットワーク実行していない。累積実読155/368、未確認213。

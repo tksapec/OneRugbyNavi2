@@ -343,11 +343,11 @@ tests/OneRugbyNavi2.Core.Tests/TeamLogoResolverTests.cs,81759a152c47a54c69f2af4a
 tests/OneRugbyNavi2.Core.Tests/TeamLogoSourceUrlTests.cs,ce33a9d362e83b3d8270aabe61254c5536ed99d8,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。ロゴソースURL契約を確認,,未着手
 tests/OneRugbyNavi2.Core.Tests/TeamOfficialPageLinkTests.cs,d19b2b3f1aad636ca94daeda8c233460032d2726,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。公式ページURL契約を確認,,未着手
 tests/OneRugbyNavi2.Core.Tests/TestImageAssetCache.cs,22cb4fd4c76fe56125859b69e3510e2bc0992cad,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。テスト用画像cache helperを確認,,未着手
-tests/test_deduplicate_player_catalog.py,ccbb459d4fe08bbfe7d5a99811977f9b3f006c0e,.py,未実施,,未確認,,,未着手
-tests/test_normalize_player_history.py,14880bb9b3ca91ff6289679d0c441ae3d0f29c20,.py,未実施,,未確認,,,未着手
-tests/test_player_data_v2.py,0b4ab17f6a5893c957c5d2004ba511923479175e,.py,未実施,,未確認,,,未着手
-tools/audit_player_catalog_accuracy.py,ef3d22dac8543b25e36a732e3efab1e8d9d9c03a,.py,未実施,,未確認,,,未着手
-tools/audit_shizuoka_roster.py,95e4e214221a323988191eb6b2cc32e7cc1806c8,.py,未実施,,未確認,,,未着手
+tests/test_deduplicate_player_catalog.py,ccbb459d4fe08bbfe7d5a99811977f9b3f006c0e,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。人手承認ペアのmerge provenance・防御・idempotenceを確認,,未着手
+tests/test_normalize_player_history.py,14880bb9b3ca91ff6289679d0c441ae3d0f29c20,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。adjacent/gap/rejoin履歴境界を確認,,未着手
+tests/test_player_data_v2.py,0b4ab17f6a5893c957c5d2004ba511923479175e,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。安全path・revision/schema/category/CLI更新・shard再利用を確認,,未着手
+tools/audit_player_catalog_accuracy.py,ef3d22dac8543b25e36a732e3efab1e8d9d9c03a,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。出典付きカタログ訂正・履歴正規化・直接write経路を確認,,未着手
+tools/audit_shizuoka_roster.py,95e4e214221a323988191eb6b2cc32e7cc1806c8,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。選手/出典固定値・チームロスター適用と直接write経路を確認,,未着手
 tools/cloud/README.md,3bbcf21dba3c7ed1952ae6de3838430a015d7b66,.md,未実施,,未確認,,,未着手
 tools/cloud/coverage-maui11.sh,ba269d47c535d073aec4b9884905a66a9d4a384c,.sh,未実施,,未確認,,,未着手
 tools/cloud/doctor-maui11.sh,c6c519846a0b014749c11018771271289bf12696,.sh,未実施,,未確認,,,未着手
@@ -356,14 +356,14 @@ tools/cloud/env-maui11.sh,cc6daf8ccf98bb47a672a7b6699ed075c853d580,.sh,未実施
 tools/cloud/env.sh,6c99cf72a11a7c63db2762b3177d8732f8ad38bb,.sh,未実施,,未確認,,,未着手
 tools/cloud/setup-maui11.sh,6919f0326411c4ac8cc364bad2a5aec1ed5a904f,.sh,未実施,,未確認,,,未着手
 tools/cloud/setup.sh,aec957f6489194b18ea4efbd96de1fce51a9ec52,.sh,未実施,,未確認,,,未着手
-tools/deduplicate_player_catalog.py,7694029820db5c05753b0b74a90573f9a38ee0df,.py,未実施,,未確認,,,未着手
-tools/enrich_player_history_rugbydb.py,ec51c05ae91f5063a2851a5afa1b0b563b4cc0c0,.py,未実施,,未確認,,,未着手
+tools/deduplicate_player_catalog.py,7694029820db5c05753b0b74a90573f9a38ee0df,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。人手承認duplicate allowlist・merge・preview/apply分離を確認,,未着手
+tools/enrich_player_history_rugbydb.py,ec51c05ae91f5063a2851a5afa1b0b563b4cc0c0,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。HTTP retry/concurrency/HTML extraction/cache/apply history mergeを確認,,未着手
 tools/migrate_player_catalog_v2.py,b7ae8684d0f63ff989a4b4ebab6d6bb656db8a7f,.py,未実施,,未確認,,,未着手
-tools/normalize_player_history.py,abf9d2fce28f2dd386fd29f66ac3827cefee2eb5,.py,未実施,,未確認,,,未着手
-tools/normalize_player_portraits.py,9b3b5d9c09cbbd407bb75f46b568058988f28301,.py,未実施,,未確認,,,未着手
+tools/normalize_player_history.py,abf9d2fce28f2dd386fd29f66ac3827cefee2eb5,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。season範囲/adjacency/current rejoinとpreview/applyを確認,,未着手
+tools/normalize_player_portraits.py,9b3b5d9c09cbbd407bb75f46b568058988f28301,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。manifest/path/crop validation・Pillow decode/resize/outputを確認,,未着手
 tools/performance/PerformanceHarness.csproj,48c9147c6a8ccbe2ce6174e25b5ead646ca3fdeb,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
-tools/performance/Program.cs,82c92662ba47c21e1a1345d28ab70194fd8ca312,.cs,未実施,,未確認,,,未着手
-tools/player_data_v2.py,8355879260d9a30b7f96fea32c8fb7db4991a436,.py,未実施,,未確認,,,未着手
-tools/update_player_data_v2.py,3b932233bfd69c1da78df7e38e5d34ba0667980d,.py,未実施,,未確認,,,未着手
+tools/performance/Program.cs,82c92662ba47c21e1a1345d28ab70194fd8ca312,.cs,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読+計測経路/cleanup確認,C08: 計測異常終了時に一時SQLite/migration root cleanupを飛ばし得る静的経路,未着手
+tools/player_data_v2.py,8355879260d9a30b7f96fea32c8fb7db4991a436,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。canonical format/hash/path/schema/shard/category/manifest validationを確認; C09 non-object shard root raises AttributeError,C09: ハッシュ等が正しいJSON配列root shardでAttributeErrorを送出しCLIがtraceback終了（合成再現）,未着手
+tools/update_player_data_v2.py,3b932233bfd69c1da78df7e38e5d34ba0667980d,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。source validation/replacement shards/draft emission/release gateを確認,,未着手
 tools/validate_player_catalog.py,279fcf90dba5df0ebca67c82a7d4677168da5fd6,.py,未実施,,未確認,,,未着手
-tools/validate_player_data_v2.py,21626ff720612c9ef1d74c833c06a219789005de,.py,未実施,,未確認,,,未着手
+tools/validate_player_data_v2.py,21626ff720612c9ef1d74c833c06a219789005de,.py,全行実読+呼出/境界契約確認,主担当,実読完了,全行実読。manifest bounds/path traversal/aggregate bytes/validator exception surfaceを確認; C09 malformed root reproduction,C09: ハッシュ等が正しいJSON配列root shardでAttributeErrorを送出しCLIがtraceback終了（合成再現）,未着手
