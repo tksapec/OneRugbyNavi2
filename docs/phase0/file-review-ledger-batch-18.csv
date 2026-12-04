@@ -322,27 +322,27 @@ tests/OneRugbyNavi2.Core.Tests/MatchJstTests.cs,59e6c47c201396ff13dc0d3030c03593
 tests/OneRugbyNavi2.Core.Tests/MatchScoreDisplayTests.cs,4a292683557b5d1ca9176028a793cbff7874ecee,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/OfficialRankingUrlTests.cs,b126c430b954e00b560da80c36a1534efc63a2a3,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj,10d05edb62e88d19b71d700e7fba3c39ba264c47,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
-tests/OneRugbyNavi2.Core.Tests/PlayerCatalogDistributionTests.cs,2e8901fe1a724ac6c068f955b48b9ba7f85393a9,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/PlayerCatalogTests.cs,c307263334770ad488c04034f905221aea276077,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/PlayerCatalogUpdateTests.cs,901d96ca23ae3d62bb7851e557ca8b98da6710bc,.cs,未実施,,未確認,,,未着手
+tests/OneRugbyNavi2.Core.Tests/PlayerCatalogDistributionTests.cs,2e8901fe1a724ac6c068f955b48b9ba7f85393a9,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。配信revision・サイズ予算・shard検証・原子的世代切替・異常系・candidate revision 11条件を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/PlayerCatalogTests.cs,c307263334770ad488c04034f905221aea276077,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。検索・履歴・parser防御・重複候補・性能計測契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/PlayerCatalogUpdateTests.cs,901d96ca23ae3d62bb7851e557ca8b98da6710bc,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。manifest/cache更新・旧データ保全・HTTP異常・cancel・一時ディレクトリ後片付けを確認,,未着手
 tests/OneRugbyNavi2.Core.Tests/PlayerRegistrationCategoryLogicTests.cs,3161b3dbe65d6dbdf36bf81da26fa8ec5a1a783c,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/ScheduleAcrossDivisionsTests.cs,b6ae4134d827365768291f9425e8834fe1a8eafb,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/ScheduleCacheStoreTests.cs,4fcd9a89104c0ca8792f32bc17125cd6e1298271,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,C07: 確認済みP3。test用AppData/temp DBとlegacy cacheをtest終了時に削除しない,FileSystem.AppDataDirectoryはunique temp root。static constructorとSaveAsync/Database testsがDB/cacheを生成するがroot teardownがない。繰返し実行でTEMP残留
-tests/OneRugbyNavi2.Core.Tests/ScheduleDisplayOrderTests.cs,8acf8819fa3f34d8cbc6ff20fff497f43ffb11fa,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/ScheduleParserTests.cs,7d64cf295c96116a5cc1528e22158e163736f008,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/ScheduleSameDayOrderTests.cs,77c10ba67bf20d230e1b831cbeb9ff8526b76cc3,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/ScheduleSemanticsTests.cs,93fb366a9f2f5b744169a3c982fede7d0cdd4fa8,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/ScheduleSqliteRepositoryTests.cs,8b3dd86b3cbb02f9ae650729f0db9a255bb081ee,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/SeasonAndCatalogParserTests.cs,6fac4c6d6a7eaf2275e6778a704a0d5548b45082,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/SecondaryNavigationMenuTests.cs,4dbecdf21d277ab1bbddb0531aa5b662da230b27,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/SqliteProviderCompatibilityTests.cs,be3979b49b99d3a9dfce9746f89a65cdaa6937d1,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamCatalogFetcherConcurrencyTests.cs,c0478ac2a47488c1b963c5f994ce246df50b259f,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamClubPageLinkTests.cs,acd0b75107b195917bedd0114fcd4b7f3d83b1a5,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamIndexParserTests.cs,a2b7d84016f2dc24063f0615965d48ccb945a327,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamLogoResolverTests.cs,81759a152c47a54c69f2af4aaac254c39c324621,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamLogoSourceUrlTests.cs,ce33a9d362e83b3d8270aabe61254c5536ed99d8,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TeamOfficialPageLinkTests.cs,d19b2b3f1aad636ca94daeda8c233460032d2726,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/TestImageAssetCache.cs,22cb4fd4c76fe56125859b69e3510e2bc0992cad,.cs,未実施,,未確認,,,未着手
+tests/OneRugbyNavi2.Core.Tests/ScheduleDisplayOrderTests.cs,8acf8819fa3f34d8cbc6ff20fff497f43ffb11fa,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。日程表示順契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/ScheduleParserTests.cs,7d64cf295c96116a5cc1528e22158e163736f008,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。HTML parse・異常入力・部分取得の契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/ScheduleSameDayOrderTests.cs,77c10ba67bf20d230e1b831cbeb9ff8526b76cc3,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。同日キックオフ順を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/ScheduleSemanticsTests.cs,93fb366a9f2f5b744169a3c982fede7d0cdd4fa8,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。試合状態/得点の意味論を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/ScheduleSqliteRepositoryTests.cs,8b3dd86b3cbb02f9ae650729f0db9a255bb081ee,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。snapshot rollback・schema migration・attendance保全・競合・取消・不正seasonを確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/SeasonAndCatalogParserTests.cs,6fac4c6d6a7eaf2275e6778a704a0d5548b45082,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。シーズンとカタログ解析境界を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/SecondaryNavigationMenuTests.cs,4dbecdf21d277ab1bbddb0531aa5b662da230b27,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。副ナビゲーション項目契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/SqliteProviderCompatibilityTests.cs,be3979b49b99d3a9dfce9746f89a65cdaa6937d1,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。SQLite provider互換性契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamCatalogFetcherConcurrencyTests.cs,c0478ac2a47488c1b963c5f994ce246df50b259f,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。並列取得/共有キャッシュと一時データ後片付けを確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamClubPageLinkTests.cs,acd0b75107b195917bedd0114fcd4b7f3d83b1a5,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。クラブページリンク契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamIndexParserTests.cs,a2b7d84016f2dc24063f0615965d48ccb945a327,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。チームindex解析契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamLogoResolverTests.cs,81759a152c47a54c69f2af4aaac254c39c324621,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。ロゴ解決の優先順位とfallbackを確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamLogoSourceUrlTests.cs,ce33a9d362e83b3d8270aabe61254c5536ed99d8,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。ロゴソースURL契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TeamOfficialPageLinkTests.cs,d19b2b3f1aad636ca94daeda8c233460032d2726,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。公式ページURL契約を確認,,未着手
+tests/OneRugbyNavi2.Core.Tests/TestImageAssetCache.cs,22cb4fd4c76fe56125859b69e3510e2bc0992cad,.cs,全行実読+関連契約確認,主担当,実読完了,全行実読。テスト用画像cache helperを確認,,未着手
 tests/test_deduplicate_player_catalog.py,ccbb459d4fe08bbfe7d5a99811977f9b3f006c0e,.py,未実施,,未確認,,,未着手
 tests/test_normalize_player_history.py,14880bb9b3ca91ff6289679d0c441ae3d0f29c20,.py,未実施,,未確認,,,未着手
 tests/test_player_data_v2.py,0b4ab17f6a5893c957c5d2004ba511923479175e,.py,未実施,,未確認,,,未着手

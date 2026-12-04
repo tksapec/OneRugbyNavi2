@@ -34,3 +34,7 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 
 - テスト20ファイルを全行レビュー。今回のsuite実行はなし。
 - `ScheduleCacheStoreTests` は一時rootを作るがclass/assembly teardownがなく、テスト終了後の残留を静的に確認。実行前後のTEMP diffによる再現確認は未実施（C07）。
+
+- 継続 checkpoint 14: player catalog distribution/update、Schedule SQLite repository、Pythonデータ工具テストを全行確認。candidate revision 11 integration testを含むが、suiteは未実行。
+- C07根拠をTeamCatalogFetcherConcurrencyTestsにも拡張（共通AppDataDirectory配下のcache残留可能性）。
+- 台帳: 368ファイル、実読完了142、未確認226。

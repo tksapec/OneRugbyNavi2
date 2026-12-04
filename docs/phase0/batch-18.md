@@ -57,3 +57,8 @@ project/solution/SDK pin/ignore/platform manifest類16ファイルを実読。XM
 ### 継続 checkpoint 13
 
 Core helper、試合、SQLite/cache、Android backup等のテスト20ファイルを全行確認。異常系fixtureとtest cleanupを照合し、TEMP root残留C07（P3）を記録。テスト実行は未実施。累積実読124/368、未確認244。
+
+
+## 継続 checkpoint 14
+
+Player catalog配信/更新、Schedule SQLite repository、Pythonデータ工具テストの全行を実読。異常系と一時データのライフサイクルを確認し、C07にTeamCatalogFetcherConcurrencyTestsを追加。新規確定指摘なし。累積実読142/368、未確認226。

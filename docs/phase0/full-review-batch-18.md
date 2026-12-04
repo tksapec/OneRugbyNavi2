@@ -86,9 +86,11 @@ Android/iOS/MacCatalyst/Windows/Tizenのentrypoint 8ファイルを全行実読�
 
 ## C07 テスト用AppData/TEMP残留（確認済み、P3）
 
-**根拠:** `tests/OneRugbyNavi2.Core.Tests/ScheduleCacheStoreTests.cs:7-11` がプロセス固有の `Path.GetTempPath()/OneRugbyNavi2-tests-{Guid}` を静的AppDataDirectoryとして作る。`ScheduleCacheStoreTests` static constructorは同じrootにSQLite Repositoryを構成し、テストはScheduleCacheStore.SaveAsyncやDB initialization、legacy JSONを作る。test fixture/class終了時に共有rootを削除する処理はない。複数のDB testはローカルファイルを掃除するが、rootとScheduleCacheStoreのDB/cache全体は残る。
+**根拠:** `tests/OneRugbyNavi2.Core.Tests/ScheduleCacheStoreTests.cs:7-11` がプロセス固有の `Path.GetTempPath()/OneRugbyNavi2-tests-{Guid}` を静的AppDataDirectoryとして作る。`ScheduleCacheStoreTests` static constructorは同じrootにSQLite Repositoryを構成し、テストはScheduleCacheStore.SaveAsyncやDB initialization、legacy JSONを作る。test fixture/class終了時に共有rootを削除する処理はない。
 
-**発生条件/影響:** このsuiteを一度実行するごとにtemp root/SQLite等がTEMPに残る。繰り返し実行すると不要なファイルが累積する。製品データの破損ではなく、テスト環境のディスク残留。
+加えて `tests/OneRugbyNavi2.Core.Tests/TeamCatalogFetcherConcurrencyTests.cs:14-25,99,141-168,182-339` は同じ `FileSystem.AppDataDirectory/OneRugbyNavi2` にチームindex cacheを作成する。個々のテストでcache fileを削除する箇所はあるが、全テスト経路で共通rootを所有・破棄するfixtureはない。両クラスは `FileSystem.AppDataDirectory` の同一テストstubを共有している。
+
+**発生条件/影響:** suite実行後にプロセス固有TEMP rootおよび残留するSQLite/cache等が残り得る。繰り返し実行で不要ファイルが累積する。製品データの破損ではなく、テスト環境のディスク残留。
 
 **再現:** suite実行の前後で `%TEMP%/OneRugbyNavi2-tests-*` の新規directoryを比較し、test終了後も残ることを確認する（今回実行はしていない）。
 
@@ -99,3 +101,7 @@ Android/iOS/MacCatalyst/Windows/Tizenのentrypoint 8ファイルを全行実読�
 ## 継続 checkpoint 13
 
 Core helper、match/cache/DB privacy/backup、score/JST/category/search/navigationに関連するテスト20ファイルを実読し、テスト対象実装との対応を検索。正常・境界・異常系とtest fixture lifecycleを確認。C07を記録。全suiteは未実行。累積実読124/368、未確認244。
+
+## 継続 checkpoint 14
+
+PlayerCatalogTests (919行)、PlayerCatalogDistributionTests、PlayerCatalogUpdateTests、ScheduleSqliteRepositoryTestsの全行を確認。revision 11 candidate integration testは環境変数がない場合skipする設計で、全体suite未実行のため実データvalidator通過を今回確認したとは扱わない。サイズ境界、世代保全、HTTP timeout/redirect、revision退行、atomic write、SQLite migration/rollback/attendance詳細保全をテスト契約として確認。Python deduplicator/history normalizer/player-data v2 testsも全行確認。新規確定指摘なし。C07はScheduleCacheStoreTestsに加え、共通FileSystem.AppDataDirectory下へcacheを置くTeamCatalogFetcherConcurrencyTestsも根拠へ追加した。台帳は実読完了142/368、未確認226/368。
