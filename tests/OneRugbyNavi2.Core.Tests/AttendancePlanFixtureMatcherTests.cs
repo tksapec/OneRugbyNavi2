@@ -40,6 +40,31 @@ public sealed class AttendancePlanFixtureMatcherTests
     }
 
     [Fact]
+    public void Reused_match_code_for_different_provisional_fixtures_is_ambiguous()
+    {
+        var plan = CreatePlan(officialId: "", matchCode: "round-2");
+        var candidates = new[]
+        {
+            Candidate("2026", "D1", "", "round-2"),
+            Candidate("2026", "D1", "", "round-2") with { HomeTeam = "Other Home", AwayTeam = "Other Away" }
+        };
+
+        Assert.Null(AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, candidates));
+    }
+
+    [Theory]
+    [InlineData("Replacement")]
+    [InlineData("Other")]
+    public void Schedule_identity_is_unique_when_match_is_in_non_division_category(string category)
+    {
+        var match = Match(category, "fixture-1");
+
+        Assert.True(AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match, new[] { match }));
+        Assert.False(AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match,
+            new[] { match, Match(category, "fixture-1") }));
+    }
+
+    [Fact]
     public void InconsistentPlanKeyIsNotMatched()
     {
         var plan = CreatePlan() with { PlanKey = "id:2026:D2:match-1" };
@@ -54,4 +79,11 @@ public sealed class AttendancePlanFixtureMatcherTests
 
     private static AttendancePlanFixtureCandidate Candidate(string season, string category, string id, string code = "round-1")
         => new(season, category, id, code, "2027/01/01", "12:00", "Home", "Away");
+
+    private static MatchItem Match(string category, string id)
+        => new()
+        {
+            SeasonKey = "2026", CategoryCode = category, MatchId = id,
+            HomeTeam = "Home", AwayTeam = "Away", MatchDate = "2027/01/01", KickoffTime = "12:00"
+        };
 }

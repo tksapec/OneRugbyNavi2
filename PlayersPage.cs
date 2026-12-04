@@ -83,6 +83,7 @@ public sealed class PlayersPage : ContentPage
     private bool _includeFormerPlayers;
     private bool _loaded;
     private bool _loading;
+        private bool _isVisible;
     private bool _updatingFilters;
     private PlayerCatalogDocument? _catalog;
 
@@ -187,12 +188,15 @@ public sealed class PlayersPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+            _isVisible = true;
         if (_loaded && _searchInterrupted)
         {
             _searchInterrupted = false;
             RefreshResults();
         }
         if (!_loaded && !_loading) await LoadAsync();
+        if (!_isVisible) return;
+        if (_loaded && !_loading) _updateButton.IsEnabled = true;
         if (_loaded && _updateButton.IsEnabled && ShouldCheckCatalogAutomatically())
         {
             Preferences.Set(LastCatalogAutoAttemptPreferenceKey, DateTimeOffset.UtcNow.ToString("O"));
@@ -202,6 +206,7 @@ public sealed class PlayersPage : ContentPage
 
     protected override void OnDisappearing()
     {
+            _isVisible = false;
         _savedSearch = new SearchState(
             _searchBar.Text ?? "", _selectedDivision,
             _loaded ? _teamPicker.SelectedItem as string ?? "" : _savedSearch.Team,
@@ -226,10 +231,10 @@ public sealed class PlayersPage : ContentPage
             _players = catalog.Players;
             _searchIndex = PlayerSearch.CreateIndex(_players);
             _catalogSeason = catalog.Season;
+            _loaded = true;
             if (_selectedRegistrationSeason.Length > 0 && !_players.SelectMany(player => player.RegistrationCategories ?? [])
                     .Any(category => category.Season == _selectedRegistrationSeason))
                 _selectedRegistrationSeason = "";
-            _loaded = true;
             _filterButton.IsEnabled = true;
             PopulateTeamPicker();
             _updatingFilters = true;
@@ -244,21 +249,24 @@ public sealed class PlayersPage : ContentPage
             if (_savedSearch.Position.Length > 0)
                 _positionPicker.SelectedIndex = Math.Max(Array.IndexOf(_positionPicker.ItemsSource.Cast<string>().ToArray(), _savedSearch.Position), 0);
             _updatingFilters = false;
-            _searchInterrupted = false;
-            RefreshResults();
+            _searchInterrupted = !_isVisible;
+            if (_isVisible) RefreshResults();
             _catalogStatus.Text = BuildCatalogStatus(catalog);
         }
         catch (Exception ex)
         {
-            _catalogStatus.Text = $"選手データを読み込めませんでした: {ex.Message}";
-            _resultCount.Text = "";
-            _empty.IsVisible = false;
-            _retryButton.IsVisible = true;
+            if (_isVisible)
+            {
+                _catalogStatus.Text = $"選手データを読み込めませんでした: {ex.Message}";
+                _resultCount.Text = "";
+                _empty.IsVisible = false;
+                _retryButton.IsVisible = true;
+            }
         }
         finally
         {
             _loading = false;
-            _updateButton.IsEnabled = true;
+            if (_isVisible) _updateButton.IsEnabled = true;
         }
     }
 

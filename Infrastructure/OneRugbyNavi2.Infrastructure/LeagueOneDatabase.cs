@@ -280,7 +280,8 @@ public sealed class LeagueOneDatabase
         if (File.Exists(DatabasePath)) return;
 
         var backupPaths = Directory.EnumerateFiles(AppDataRoot, $"{DatabaseFileName}.backup-*.db")
-            .OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
+            .OrderByDescending(GetBackupCreationTimeUtc)
+            .ThenByDescending(Path.GetFileName, StringComparer.Ordinal).ToArray();
         foreach (var backupPath in backupPaths)
         {
             if (!IsDatabaseUsable(backupPath)) continue;
@@ -304,12 +305,31 @@ public sealed class LeagueOneDatabase
             if (!IsDatabaseUsable(DatabasePath)) return;
             var validBackups = Directory.EnumerateFiles(AppDataRoot, $"{DatabaseFileName}.backup-*.db")
                 .Where(IsDatabaseUsable)
-                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .OrderByDescending(GetBackupCreationTimeUtc)
+                .ThenByDescending(Path.GetFileName, StringComparer.Ordinal)
                 .ToArray();
             foreach (var obsoletePath in validBackups.Skip(2)) TryDelete(obsoletePath);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    private static DateTime GetBackupCreationTimeUtc(string path)
+    {
+        const string marker = ".backup-";
+        var fileName = Path.GetFileName(path);
+        var markerIndex = fileName.IndexOf(marker, StringComparison.Ordinal);
+        var timestampStart = markerIndex + marker.Length;
+        if (markerIndex >= 0 && fileName.Length >= timestampStart + 17)
+        {
+            var timestamp = fileName.AsSpan(timestampStart, 17);
+            if (DateTime.TryParseExact(timestamp, "yyyyMMddHHmmssfff", CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var createdAt))
+                return createdAt;
+        }
+
+        // Legacy backups without the timestamp convention retain their previous ordering fallback.
+        return File.GetLastWriteTimeUtc(path);
     }
 
     private static void RestoreDatabaseFromBackup(string backupPath, string databasePath,

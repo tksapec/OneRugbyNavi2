@@ -21,8 +21,31 @@ namespace Microsoft.Maui.Storage
     }
 }
 
+[CollectionDefinition("Shared AppData", DisableParallelization = true)]
+public sealed class SharedAppDataCollection : ICollectionFixture<SharedAppDataCleanupFixture> { }
+
+public sealed class SharedAppDataCleanupFixture : IAsyncLifetime
+{
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public Task DisposeAsync()
+    {
+        var ownedRoot = Microsoft.Maui.Storage.FileSystem.AppDataDirectory;
+        if (Path.GetFileName(ownedRoot).StartsWith("OneRugbyNavi2-tests-", StringComparison.Ordinal) && Directory.Exists(ownedRoot))
+        {
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(ownedRoot, "schedule-user-v1.db")}"))
+                Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
+            try { Directory.Delete(ownedRoot, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return Task.CompletedTask;
+    }
+}
+
 namespace OneRugbyNavi2.Core.Tests
 {
+    [Collection("Shared AppData")]
     public sealed class ScheduleCacheStoreTests
     {
         static ScheduleCacheStoreTests()
@@ -49,6 +72,41 @@ namespace OneRugbyNavi2.Core.Tests
             Assert.NotNull(loaded);
             Assert.Single(loaded.Div1);
             Assert.True(File.Exists(path));
+        }
+
+        [Fact]
+        public async Task Cache_delete_removes_legacy_import_source_before_sqlite_and_does_not_resurrect_it()
+        {
+            const string seasonKey = "2051";
+            var seasonLabel = SeasonCatalog.ToSeasonLabel(seasonKey);
+            var match = new ScheduleFetcher.Item
+            {
+                SeasonKey = seasonKey, SeasonLabel = seasonLabel, SeasonStartYear = 2051, CategoryCode = "D1",
+                Division = "DIV1", Home = "Home RFC", Away = "Away RFC", MatchId = "delete-probe"
+            };
+            await ScheduleCacheStore.SaveAsync(seasonKey, seasonLabel, [match], [], [], [], [], DateTimeOffset.UtcNow);
+            var legacyPath = ScheduleCacheStore.GetCachePath(seasonKey, seasonLabel);
+            Directory.CreateDirectory(Microsoft.Maui.Storage.FileSystem.AppDataDirectory);
+            await File.WriteAllTextAsync(legacyPath, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                CacheVersion = 3, SavedAt = DateTimeOffset.UtcNow, IsPartial = false, SeasonLabel = seasonLabel,
+                SeasonKey = seasonKey, Div1 = new[] { match }, Div2 = Array.Empty<ScheduleFetcher.Item>(),
+                Div3 = Array.Empty<ScheduleFetcher.Item>()
+            }));
+
+            var originalDelete = ScheduleCacheStore.LegacyFileDeleteForTests;
+            try
+            {
+                ScheduleCacheStore.LegacyFileDeleteForTests = _ => throw new IOException("Injected legacy file delete failure.");
+                Assert.False(await ScheduleCacheStore.DeleteAsync());
+                Assert.True(File.Exists(legacyPath));
+                Assert.Equal("delete-probe", Assert.Single((await ScheduleCacheStore.LoadAsync(seasonKey, seasonLabel))!.Div1).MatchId);
+            }
+            finally { ScheduleCacheStore.LegacyFileDeleteForTests = originalDelete; }
+
+            Assert.True(await ScheduleCacheStore.DeleteAsync());
+            Assert.False(File.Exists(legacyPath));
+            Assert.Null(await ScheduleCacheStore.LoadAsync(seasonKey, seasonLabel));
         }
 
         [Theory]
@@ -365,6 +423,53 @@ namespace OneRugbyNavi2.Core.Tests
             {
                 if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
                 if (File.Exists(updatedSeed)) File.Delete(updatedSeed);
+            }
+        }
+
+        [Fact]
+        public async Task Backup_restore_uses_creation_timestamp_when_file_mtimes_are_reversed()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "leagueone-backup-order-" + Guid.NewGuid().ToString("N"));
+            var firstSeed = Path.Combine(Path.GetTempPath(), "leagueone-order-one-" + Guid.NewGuid().ToString("N") + ".db");
+            var secondSeed = Path.Combine(Path.GetTempPath(), "leagueone-order-two-" + Guid.NewGuid().ToString("N") + ".db");
+            var packageSeed = Path.Combine("Fixtures", LeagueOneDatabase.SeedDatabaseFileName);
+            var activeSeed = packageSeed;
+            try
+            {
+                Task<Stream> OpenPackage(string path) => path == "cache_manifest.txt"
+                    ? Task.FromResult<Stream>(new MemoryStream())
+                    : Task.FromResult<Stream>(File.OpenRead(activeSeed));
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                await AddPreservationProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "original-generation");
+                await CreateNewerSeedAsync(packageSeed, firstSeed, "2026-06-01T00:00:00+00:00");
+                activeSeed = firstSeed;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+                await AddPreservationProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "first-updated-generation");
+                await CreateNewerSeedAsync(firstSeed, secondSeed, "2026-07-01T00:00:00+00:00");
+                activeSeed = secondSeed;
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+
+                var backups = Directory.EnumerateFiles(root, "leagueone.db.backup-*.db").ToArray();
+                var backupContents = await Task.WhenAll(backups.Select(async path => (Path: path,
+                    IsLatestGeneration: await BackupContainsProbeAsync(path, "first-updated-generation"))));
+                var intendedLatest = Assert.Single(backupContents, item => item.IsLatestGeneration).Path;
+                var older = Assert.Single(backupContents, item => !item.IsLatestGeneration).Path;
+                File.SetLastWriteTimeUtc(intendedLatest, DateTime.UtcNow.AddDays(-2));
+                File.SetLastWriteTimeUtc(older, DateTime.UtcNow.AddDays(2));
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                File.Delete(Path.Combine(root, LeagueOneDatabase.DatabaseFileName));
+                activeSeed = firstSeed;
+
+                await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
+
+                Assert.True(await BackupContainsProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "first-updated-generation"));
+                Assert.False(await BackupContainsProbeAsync(Path.Combine(root, LeagueOneDatabase.DatabaseFileName), "original-generation"));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                if (File.Exists(firstSeed)) File.Delete(firstSeed);
+                if (File.Exists(secondSeed)) File.Delete(secondSeed);
             }
         }
 

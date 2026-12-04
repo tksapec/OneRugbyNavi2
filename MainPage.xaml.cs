@@ -116,10 +116,12 @@ namespace OneRugbyNavi2
 
         private async Task InitAsync()
         {
+            var generation = Interlocked.Increment(ref _refreshGeneration);
             try
             {
                 var key = SeasonCatalog.CurrentSeasonKey;
                 var cache = await ScheduleCacheStore.LoadAsync(key, SeasonCatalog.ToSeasonLabel(key));
+                if (generation != Volatile.Read(ref _refreshGeneration)) return;
                 if (cache is not null)
                 {
                     _selectedSeasonKey = cache.SeasonKey;
@@ -139,6 +141,7 @@ namespace OneRugbyNavi2
                 }
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException) { }
+            if (generation != Volatile.Read(ref _refreshGeneration)) return;
             await RefreshDataAsync(showSuccessMessage: false, chooseFavoriteDivision: true);
         }
 
@@ -993,7 +996,9 @@ namespace OneRugbyNavi2
                 match,
                 _vm.ItemsDiv1.ToArray(),
                 _vm.ItemsDiv2.ToArray(),
-                _vm.ItemsDiv3.ToArray()));
+                _vm.ItemsDiv3.ToArray(),
+                scheduleCandidates: _vm.ItemsDiv1.Concat(_vm.ItemsDiv2).Concat(_vm.ItemsDiv3)
+                    .Concat(_vm.ItemsReplacement).Concat(_vm.ItemsOther).ToArray()));
         }
 
         private async void OnRefreshClicked(object? sender, EventArgs e)

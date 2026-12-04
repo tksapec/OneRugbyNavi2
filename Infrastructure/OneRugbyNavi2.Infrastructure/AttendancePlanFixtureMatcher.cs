@@ -14,6 +14,14 @@ public sealed record AttendancePlanFixtureCandidate(
 /// <summary>Resolves only unambiguous fixtures within the same season and category.</summary>
 public static class AttendancePlanFixtureMatcher
 {
+    public static bool HasUniqueScheduleIdentity(MatchItem match, IEnumerable<MatchItem> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+        ArgumentNullException.ThrowIfNull(candidates);
+        var target = CreateIdentity(match);
+        return candidates.Count(candidate => string.Equals(CreateIdentity(candidate), target, StringComparison.Ordinal)) == 1;
+    }
+
     public static int? FindUniqueMatchIndex(AttendancePlan plan, IReadOnlyList<AttendancePlanFixtureCandidate> candidates)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -44,4 +52,9 @@ public static class AttendancePlanFixtureMatcher
 
         return matchIndex >= 0 ? matchIndex : null;
     }
+
+    private static string CreateIdentity(MatchItem match)
+        => AttendancePlanIdentity.Create(match.SeasonKey,
+            string.IsNullOrWhiteSpace(match.CategoryCode) ? match.Division : match.CategoryCode,
+            match.MatchId, match.MatchCode, match.MatchDate, match.KickoffTime, match.HomeTeam, match.AwayTeam);
 }

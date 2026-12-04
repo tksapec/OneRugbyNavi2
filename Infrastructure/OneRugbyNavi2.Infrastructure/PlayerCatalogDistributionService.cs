@@ -31,6 +31,7 @@ public sealed class PlayerCatalogDistributionService
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
     private readonly Action<string> _deleteShardFile;
+    private readonly long _maximumCachedShardBytes;
     private readonly SemaphoreSlim _shardCacheGate = new(1, 1);
     private ShardCacheBudget? _shardCacheBudget;
     private int _shardCacheBudgetScans;
@@ -50,16 +51,24 @@ public sealed class PlayerCatalogDistributionService
     internal long ShardProcessingAllocatedBytes => Interlocked.Read(ref _shardProcessingAllocatedBytes);
 
     public PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory)
-        : this(httpClient, cacheDirectory, File.Delete)
+        : this(httpClient, cacheDirectory, File.Delete, MaximumCachedShardBytes)
     {
     }
 
     internal PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory, Action<string> deleteShardFile)
+        : this(httpClient, cacheDirectory, deleteShardFile, MaximumCachedShardBytes)
+    {
+    }
+
+    internal PlayerCatalogDistributionService(HttpClient httpClient, string cacheDirectory, Action<string> deleteShardFile,
+        long maximumCachedShardBytes)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheDirectory);
         _cacheDirectory = Path.GetFullPath(cacheDirectory);
         _deleteShardFile = deleteShardFile ?? throw new ArgumentNullException(nameof(deleteShardFile));
+        if (maximumCachedShardBytes < 0) throw new ArgumentOutOfRangeException(nameof(maximumCachedShardBytes));
+        _maximumCachedShardBytes = maximumCachedShardBytes;
     }
 
     public async Task<PlayerCatalogUpdateResult> UpdateAsync(CancellationToken cancellationToken = default)
@@ -194,7 +203,14 @@ public sealed class PlayerCatalogDistributionService
         try { await WriteMarkerAsync(timeout.Token).ConfigureAwait(false); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
-        await CleanupShardCacheAsync(timeout.Token).ConfigureAwait(false);
+        catch (OperationCanceledException) { }
+        using (var cleanupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+        {
+            try { await CleanupShardCacheAsync(cleanupTimeout.Token).ConfigureAwait(false); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (OperationCanceledException) { }
+        }
         return new PlayerCatalogUpdateResult(parsedCatalog, DateTimeOffset.UtcNow, true);
     }
 
@@ -256,10 +272,13 @@ public sealed class PlayerCatalogDistributionService
         try
         {
             var previousLength = File.Exists(cachedPath) ? new FileInfo(cachedPath).Length : 0;
-            await EnforceShardCacheBudgetAsync(bytes.Length, shard.Sha256, previousLength, cancellationToken).ConfigureAwait(false);
-            Directory.CreateDirectory(shardDirectory);
-            await PlayerCatalogCache.SaveAtomicallyAsync(cachedPath, DecodeUtf8(bytes), cancellationToken).ConfigureAwait(false);
-            if (_shardCacheBudget is { } budget) budget.TotalBytes += bytes.Length - previousLength;
+            var persist = await EnforceShardCacheBudgetAsync(bytes.Length, shard.Sha256, previousLength, cancellationToken).ConfigureAwait(false);
+            if (persist)
+            {
+                Directory.CreateDirectory(shardDirectory);
+                await PlayerCatalogCache.SaveAtomicallyAsync(cachedPath, DecodeUtf8(bytes), cancellationToken).ConfigureAwait(false);
+                if (_shardCacheBudget is { } budget) budget.TotalBytes += bytes.Length - previousLength;
+            }
         }
         finally { _shardCacheGate.Release(); }
         return bytes;
@@ -381,11 +400,11 @@ public sealed class PlayerCatalogDistributionService
     private async Task WriteMarkerAsync(CancellationToken cancellationToken)
         => await PlayerCatalogCache.SaveAtomicallyAsync(Path.Combine(_cacheDirectory, V2InstalledMarkerName), "formatVersion=2", cancellationToken).ConfigureAwait(false);
 
-    private async Task EnforceShardCacheBudgetAsync(int incomingBytes, string replacementHash, long replacementLength,
+    private async Task<bool> EnforceShardCacheBudgetAsync(int incomingBytes, string replacementHash, long replacementLength,
         CancellationToken cancellationToken)
     {
         var directory = Path.Combine(_cacheDirectory, "shards");
-        if (!Directory.Exists(directory)) return;
+        if (!Directory.Exists(directory)) return true;
         var budget = _shardCacheBudget;
         if (budget is null)
         {
@@ -408,7 +427,8 @@ public sealed class PlayerCatalogDistributionService
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException) { }
             }
             var files = new DirectoryInfo(directory).GetFiles("*.json");
-            budget = new ShardCacheBudget(protectedHashes, files.Sum(file => file.Length));
+            var protectedBytes = files.Where(file => protectedHashes.Contains(Path.GetFileNameWithoutExtension(file.Name))).Sum(file => file.Length);
+            budget = new ShardCacheBudget(protectedHashes, files.Sum(file => file.Length), protectedBytes);
             _shardCacheBudget = budget;
         }
         foreach (var file in new DirectoryInfo(directory).GetFiles("*.json").OrderBy(file => file.LastWriteTimeUtc))
@@ -416,14 +436,19 @@ public sealed class PlayerCatalogDistributionService
             cancellationToken.ThrowIfCancellationRequested();
             var hash = Path.GetFileNameWithoutExtension(file.Name);
             if (string.Equals(hash, replacementHash, StringComparison.Ordinal) || budget.ProtectedHashes.Contains(hash) ||
-                budget.TotalBytes - replacementLength + incomingBytes <= MaximumCachedShardBytes) continue;
+                budget.TotalBytes - replacementLength + incomingBytes <= _maximumCachedShardBytes) continue;
             var length = file.Length;
             try { _deleteShardFile(file.FullName); budget.TotalBytes -= length; }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        if (budget.TotalBytes - replacementLength + incomingBytes > MaximumCachedShardBytes)
+        if (budget.TotalBytes - replacementLength + incomingBytes <= _maximumCachedShardBytes) return true;
+        var protectedReplacementLength = budget.ProtectedHashes.Contains(replacementHash) ? replacementLength : 0;
+        if (budget.ProtectedBytes - protectedReplacementLength + incomingBytes > _maximumCachedShardBytes)
+            return false; // The validated generation still works in memory; shard files are a refetchable cache.
+        if (budget.TotalBytes - replacementLength + incomingBytes > _maximumCachedShardBytes)
             throw new IOException("The player-data shard cache budget is full; active generations were preserved.");
+        return true;
     }
 
     private async Task CleanupShardCacheAsync(CancellationToken cancellationToken)
@@ -441,7 +466,7 @@ public sealed class PlayerCatalogDistributionService
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (referenced.Contains(Path.GetFileNameWithoutExtension(file.Name))) continue;
-            try { file.Delete(); }
+            try { _deleteShardFile(file.FullName); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
@@ -513,7 +538,9 @@ public sealed class PlayerCatalogDistributionService
         {
             if (!IsSeason(definition.Name) || definition.Value.ValueKind != JsonValueKind.Array)
                 throw new InvalidDataException("The player data manifest contains invalid category definitions.");
-            var categoryCodes = definition.Value.EnumerateArray().Select(value => value.GetString() ?? "").ToArray();
+            if (definitions.ContainsKey(definition.Name))
+                throw new InvalidDataException("The player data manifest contains duplicate category definitions.");
+            var categoryCodes = definition.Value.EnumerateArray().Select(GetRequiredString).ToArray();
             if (categoryCodes.Length is < 1 or > 32 || categoryCodes.Any(code => !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9-]{1,24}$")) ||
                 categoryCodes.Distinct(StringComparer.Ordinal).Count() != categoryCodes.Length)
                 throw new InvalidDataException("The player data manifest contains invalid category definitions.");
@@ -527,7 +554,9 @@ public sealed class PlayerCatalogDistributionService
             {
                 if (!IsSeason(definition.Name) || definition.Value.ValueKind != JsonValueKind.Array || !definitions.ContainsKey(definition.Name))
                     throw new InvalidDataException("Invalid legacy category definitions.");
-                var codes = definition.Value.EnumerateArray().Select(value => value.GetString() ?? "").ToArray();
+                if (legacyDefinitions.ContainsKey(definition.Name))
+                    throw new InvalidDataException("Duplicate legacy category definitions.");
+                var codes = definition.Value.EnumerateArray().Select(GetRequiredString).ToArray();
                 if (codes.Any(code => !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Z0-9-]{1,24}$")) ||
                     codes.Distinct(StringComparer.Ordinal).Count() != codes.Length ||
                     (definitions.TryGetValue(definition.Name, out var allowed) && codes.Intersect(allowed, StringComparer.Ordinal).Any()))
@@ -668,21 +697,30 @@ public sealed class PlayerCatalogDistributionService
         catch (DecoderFallbackException ex) { throw new InvalidDataException("Player data is not valid UTF-8.", ex); }
     }
     private static string GetString(JsonElement element, string name)
-        => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+        => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
     private static string? GetNullableString(JsonElement element, string name)
-        => !element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null ? null : value.ValueKind == JsonValueKind.String ? value.GetString() : "";
+        => element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null ? null : value.ValueKind == JsonValueKind.String ? value.GetString() : "";
     private static int GetInt(JsonElement element, string name)
-        => element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+    {
+        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) &&
+            value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)) return number;
+        throw new InvalidDataException($"Player data manifest field '{name}' must be a 32-bit integer.");
+    }
+
+    private static string GetRequiredString(JsonElement element)
+        => element.ValueKind == JsonValueKind.String ? element.GetString() ?? "" :
+            throw new InvalidDataException("A player data manifest category code must be a string.");
 
     private sealed record CacheEnvelope(string ManifestJson, string CatalogJson, string ManifestSha256 = "", string CatalogSha256 = "")
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public PlayerCatalogDocument Catalog { get; init; } = null!;
     }
-    private sealed class ShardCacheBudget(HashSet<string> protectedHashes, long totalBytes)
+    private sealed class ShardCacheBudget(HashSet<string> protectedHashes, long totalBytes, long protectedBytes)
     {
         public HashSet<string> ProtectedHashes { get; } = protectedHashes;
         public long TotalBytes { get; set; } = totalBytes;
+        public long ProtectedBytes { get; } = protectedBytes;
     }
     private sealed record TeamDefinition(string TeamId, string Name, string Division);
     private sealed record ShardDescriptor(string Path, string? TeamId, string Sha256, int ByteLength, int PlayerCount);

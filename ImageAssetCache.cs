@@ -20,7 +20,7 @@ public static class ImageAssetCache
         if (!IsValidEntityId(entityId)) return null;
         var directory = GetEntityDirectory(entityId);
         var metadata = ReadMetadata(directory);
-        if (metadata is not null && IsMetadataPathValid(directory, metadata) && IsValidImage(metadata.FilePath))
+        if (metadata is not null && IsMetadataPathValid(directory, metadata) && IsVerifiedCacheImage(metadata.FilePath))
         {
             return metadata.FilePath;
         }
@@ -47,7 +47,7 @@ public static class ImageAssetCache
             return null;
         }
 
-        return IsValidImage(metadata.FilePath) ? metadata.FilePath : null;
+        return IsVerifiedCacheImage(metadata.FilePath) ? metadata.FilePath : null;
     }
 
     public static async Task<string?> FetchAndCacheAsync(
@@ -102,7 +102,7 @@ public static class ImageAssetCache
 
                     var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
                     var targetPath = Path.Combine(entityDirectory, $"{hash}{extension}");
-                    if (File.Exists(targetPath))
+                    if (IsVerifiedCacheImage(targetPath))
                     {
                         await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
                         PruneEntityCache(entityDirectory, targetPath);
@@ -115,14 +115,14 @@ public static class ImageAssetCache
                         await File.WriteAllBytesAsync(temporaryPath, bytes, cancellationToken);
                         try
                         {
-                            File.Move(temporaryPath, targetPath);
+                            File.Move(temporaryPath, targetPath, overwrite: true);
                         }
                         catch (IOException) when (File.Exists(targetPath))
                         {
-                            // Another request stored the same verified content.
+                            // Another process may have installed the same verified content.
                         }
 
-                        if (!File.Exists(targetPath)) return null;
+                        if (!IsVerifiedCacheImage(targetPath)) return FindFallback(entityId, sourceUrl);
                         await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
                         PruneEntityCache(entityDirectory, targetPath);
                         return targetPath;
@@ -170,7 +170,7 @@ public static class ImageAssetCache
             return null;
         }
 
-        return IsValidImage(metadata.FilePath) ? metadata.FilePath : null;
+        return IsVerifiedCacheImage(metadata.FilePath) ? metadata.FilePath : null;
     }
 
     private static CacheMetadata? ReadMetadata(string directory)
@@ -228,7 +228,7 @@ public static class ImageAssetCache
             {
                 try
                 {
-                    if (IsValidImage(path)) return path;
+                    if (IsVerifiedCacheImage(path)) return path;
                 }
                 catch
                 {
@@ -244,24 +244,7 @@ public static class ImageAssetCache
         return null;
     }
 
-    private static bool IsValidImage(string path)
-    {
-        try
-        {
-            if (!File.Exists(path)) return false;
-            var expectedExtension = Path.GetExtension(path).ToLowerInvariant();
-            if (expectedExtension is not (".png" or ".jpg" or ".gif" or ".webp")) return false;
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Length <= 0 || fileInfo.Length > MaxImageBytes) return false;
-            var bytes = File.ReadAllBytes(path);
-            return string.Equals(ImageSignatureValidator.GetExtension(bytes), expectedExtension, StringComparison.Ordinal) &&
-                   ImageBoundsValidator.IsWithinLimits(bytes);
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    private static bool IsVerifiedCacheImage(string path) => CachedImageValidator.IsVerified(path, MaxImageBytes);
 
     private static void PruneEntityCache(string directory, string currentPath)
     {

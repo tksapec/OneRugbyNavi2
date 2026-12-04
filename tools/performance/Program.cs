@@ -9,13 +9,23 @@ using OneRugbyNavi2.Infrastructure;
 const int Warmups = 3;
 const int Repetitions = 10;
 var repositoryRoot = FindRepositoryRoot();
+using var temporaryDirectories = new TemporaryDirectoryRegistry();
+SQLitePCL.Batteries.Init();
+if (args.Contains("--verify-temp-cleanup", StringComparer.Ordinal))
+{
+    VerifyTemporaryDirectoryCleanup();
+    return;
+}
+if (args.Contains("--verify-measurement-consistency", StringComparer.Ordinal))
+{
+    VerifyMeasurementConsistency();
+    return;
+}
 var manifestPath = GetArg(args, "--revision11-manifest") ?? Path.Combine(repositoryRoot, "player-data", "manifest.json");
 var outputPath = Path.GetFullPath(GetArg(args, "--output") ?? Path.Combine(repositoryRoot, "artifacts", "performance-batch-11.json"));
 if (!File.Exists(manifestPath)) throw new FileNotFoundException("Revision 11 manifest is required; pass --revision11-manifest.", manifestPath);
 
 var results = new List<Measurement>();
-var temporaryDatabaseDirectories = new List<string>();
-SQLitePCL.Batteries.Init();
 var fixturePath = Path.Combine(repositoryRoot, "Resources", "Raw", "league-one-players-2026-27.json");
 var fixtureJson = await File.ReadAllTextAsync(fixturePath);
 if (!PlayerCatalogParser.TryParse(fixtureJson, out var catalog, out var parseErrors))
@@ -88,8 +98,7 @@ foreach (var fixtureCount in new[] { 0, 100, 1000 })
 
 // Use synthetic legacy JSON records in an isolated temporary app-data directory. One static repository is configured once;
 // each repetition imports a different season, exercising the production ScheduleCacheStore migration path.
-var migrationRoot = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b12-migration-" + Guid.NewGuid().ToString("N"));
-Directory.CreateDirectory(migrationRoot);
+var migrationRoot = temporaryDirectories.Create("onerugbynavi2-b12-migration-");
 var migrationRepository = new ScheduleSqliteRepository(Path.Combine(migrationRoot, "schedule-user-v1.db"));
 ScheduleCacheStore.Configure(migrationRepository, migrationRoot);
 await migrationRepository.InitializeAsync();
@@ -148,9 +157,7 @@ await Measure("v2.all_shards_changed", Warmups, 5, async iteration => await RunV
 await Measure("v2.corrupt_oversized_shard_recovery", Warmups, 5, async iteration => await RunV2("oversized", release, null));
 await Measure("v2.failed_update_previous_generation", Warmups, 5, async iteration => await RunV2("failed-update", release, null));
 
-foreach (var directory in temporaryDatabaseDirectories.Append(migrationRoot))
-    if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
-
+ValidateMeasurementConsistency(results);
 var json = JsonSerializer.Serialize(new
 {
     schemaVersion = 1,
@@ -189,7 +196,12 @@ async Task Measure(string name, int warmups, int repetitions, Func<int, Task<Sam
         {
             samples.Add(duration);
             allocationDeltas.Add(allocated);
-            if (extra is not null) { extraBytes = Math.Max(extraBytes, extra.Bytes); records = extra.Records; details = extra.Detail; }
+            if (extra is not null && (i == warmups || extra.Bytes >= extraBytes))
+            {
+                extraBytes = extra.Bytes;
+                records = extra.Records;
+                details = extra.Detail;
+            }
         }
     }
     var sorted = samples.Order().ToArray();
@@ -305,10 +317,52 @@ static long DatabaseBytes(string path) => Directory.GetFiles(Path.GetDirectoryNa
 
 string TempDb(int iteration, string mode, int size)
 {
-    var dir = Path.Combine(Path.GetTempPath(), "onerugbynavi2-b12-sqlite-" + Guid.NewGuid().ToString("N"));
-    Directory.CreateDirectory(dir);
-    temporaryDatabaseDirectories.Add(dir);
+    var dir = temporaryDirectories.Create("onerugbynavi2-b12-sqlite-");
     return Path.Combine(dir, $"{mode}-{size}-{iteration}.db");
+}
+
+static void VerifyTemporaryDirectoryCleanup()
+{
+    string? ownedRoot = null;
+    try
+    {
+        using var owner = new TemporaryDirectoryRegistry();
+        ownedRoot = owner.Create("onerugbynavi2-batch19-cleanup-check-");
+        File.WriteAllText(Path.Combine(ownedRoot, "owned.txt"), "owned");
+        throw new InvalidOperationException("Injected performance measurement failure.");
+    }
+    catch (InvalidOperationException ex) when (ex.Message == "Injected performance measurement failure.") { }
+    if (ownedRoot is null || Directory.Exists(ownedRoot)) throw new InvalidDataException("Owned temporary root survived exception cleanup.");
+    Console.WriteLine("Owned temporary root was removed after an injected failure.");
+}
+
+static void VerifyMeasurementConsistency()
+{
+    ValidateMeasurementConsistency([new Measurement("fixture", 0, [1], 1, 1, 1, 1, 0, 10, 1,
+        "database-growth-bytes=10")]);
+    try
+    {
+        ValidateMeasurementConsistency([new Measurement("fixture", 0, [1], 1, 1, 1, 1, 0, 10, 1,
+            "database-growth-bytes=9")]);
+        throw new InvalidDataException("Measurement consistency guard accepted a mismatch.");
+    }
+    catch (InvalidDataException ex) when (ex.Message.Contains("does not match", StringComparison.Ordinal)) { }
+    Console.WriteLine("Measurement summary/detail consistency guard passed its mismatch fixture.");
+}
+
+static void ValidateMeasurementConsistency(IEnumerable<Measurement> measurements)
+{
+    const string marker = "database-growth-bytes=";
+    foreach (var measurement in measurements)
+    {
+        var offset = measurement.Detail.IndexOf(marker, StringComparison.Ordinal);
+        if (offset < 0) continue;
+        var valueStart = offset + marker.Length;
+        var valueEnd = measurement.Detail.IndexOf(';', valueStart);
+        var value = measurement.Detail[valueStart..(valueEnd < 0 ? measurement.Detail.Length : valueEnd)];
+        if (!long.TryParse(value, out var detailBytes) || detailBytes != measurement.ExtraBytes)
+            throw new InvalidDataException($"Measurement summary/detail database byte count does not match for {measurement.Case}.");
+    }
 }
 
 static ScheduleFetcher.Item LegacyMatch(string season, int i) => new() { SeasonKey = season, SeasonLabel = "synthetic", CategoryCode = "D1", Division = "DIV1", Round = $"Round {i / 10 + 1}", Date = "2027-01-01", Kickoff = "14:00", Home = $"Home {i % 30}", Away = $"Away {(i + 1) % 30}", MatchId = $"legacy-{season}-{i}", SourceUrl = "https://example.test/schedule" };
@@ -318,6 +372,31 @@ static string FindRepositoryRoot() { for (var d = new DirectoryInfo(Environment.
 
 sealed record SampleExtra(long Bytes, int Records, string Detail, double? DurationMs = null, long? AllocatedBytes = null);
 sealed record Measurement(string Case, int Warmups, List<double> Samples, double P50Ms, double P95Ms, double MinMs, double MaxMs, double AllocatedBytesPerIteration, long ExtraBytes, int Records, string Detail);
+
+sealed class TemporaryDirectoryRegistry : IDisposable
+{
+    private readonly HashSet<string> _ownedRoots = new(StringComparer.Ordinal);
+
+    public string Create(string prefix)
+    {
+        var path = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        _ownedRoots.Add(path);
+        return path;
+    }
+
+    public void Dispose()
+    {
+        try { SqliteConnection.ClearAllPools(); }
+        catch (Exception exception) { Console.Error.WriteLine($"Could not clear measurement SQLite pools: {exception.Message}"); }
+        foreach (var path in _ownedRoots)
+        {
+            try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
+            catch (Exception exception) { Console.Error.WriteLine($"Could not remove owned measurement directory '{path}': {exception.Message}"); }
+        }
+        _ownedRoots.Clear();
+    }
+}
 
 sealed class Release
 {

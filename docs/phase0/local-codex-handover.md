@@ -32,6 +32,12 @@
 - Batch14 `Failed_shard_cache_eviction_preserves_active_generation_and_retry_recovers`: 容量確保のdelete failureで旧player generationを維持し、削除可能な再試行で容量を回復して次世代へ切替。
 - `ScheduleSqliteRepositoryTests` transaction rollback/migration/attendance seat-note test: Cloudのisolated SQLite fileで確認済み。端末固有filesystem/WAL/backup挙動は実機で再確認。
 
+## Batch 19追記（2026-12-05）
+
+CloudでのBatch19記録: [`batch-19.md`](batch-19.md)、coverage: [`coverage-batch-19.md`](coverage-batch-19.md)、APK/notice: [`apk-artifact-license-batch-19.md`](apk-artifact-license-batch-19.md)。検証用Release APK SHA-256は`59fbb307eccb1e4d68f10962b0457882ac46bf5a34dd84d8ec3eba97ddba4f6d`。revision 11候補は一時領域の読取専用検証入力として使用し、player-data branchや同梱データは変更していない。v1 catalog validatorの代表歴source attribution 2件は開始SHAのvalidator/データでも再現したため、事実データ担当のレビュー事項として残す。
+
+実機受入はまだ開始しない。別途指示を受けるまでAPK install、既存アプリ更新、端末データ操作、ローカル移行は行わない。実機工程で参照する最終APK hashと署名・構成はartifact記録を確認する。
+
 ## 判定
 
 画面の主要操作・通信失敗・offline・復帰・font scale・TalkBack・SQLiteのデータ保持でblocker/critical不具合がなく、ログと証跡が揃うこと。Cloudで実施済みのvalidator、automated tests、Debug/Release build、APK static checksは実機受入れの代替にしない。

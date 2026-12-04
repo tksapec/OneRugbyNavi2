@@ -5,6 +5,7 @@ using Xunit;
 
 namespace OneRugbyNavi2.Core.Tests;
 
+[Collection("Shared AppData")]
 public sealed class TeamCatalogFetcherConcurrencyTests
 {
     [Theory]

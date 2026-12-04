@@ -195,7 +195,8 @@ public sealed class HomePage : ContentPage
             new MatchDetailPage(match,
                 _seasonMatches.Where(item => item.CategoryCode == "D1").ToArray(),
                 _seasonMatches.Where(item => item.CategoryCode == "D2").ToArray(),
-                _seasonMatches.Where(item => item.CategoryCode == "D3").ToArray()))) });
+                _seasonMatches.Where(item => item.CategoryCode == "D3").ToArray(),
+                scheduleCandidates: _seasonMatches))) });
         return border;
     }
 

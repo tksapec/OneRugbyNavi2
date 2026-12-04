@@ -60,6 +60,12 @@ public sealed class ScheduleSqliteRepository
                 !string.IsNullOrWhiteSpace(plan.OfficialMatchId) &&
                 !string.Equals(existing.OfficialMatchId, plan.OfficialMatchId, StringComparison.Ordinal))
                 throw new InvalidOperationException("An attendance key cannot be reused for a different official match ID.");
+            if (existing is not null && string.IsNullOrWhiteSpace(existing.OfficialMatchId) &&
+                string.IsNullOrWhiteSpace(plan.OfficialMatchId) && !string.IsNullOrWhiteSpace(existing.MatchCode) &&
+                string.Equals(existing.MatchCode, plan.MatchCode, StringComparison.Ordinal) &&
+                (!string.Equals(existing.HomeTeam, plan.HomeTeam, StringComparison.Ordinal) ||
+                 !string.Equals(existing.AwayTeam, plan.AwayTeam, StringComparison.Ordinal)))
+                throw new InvalidOperationException("An attendance key cannot be reused for a different provisional fixture.");
 
             var changed = existing is not null &&
                 (!string.Equals(existing.MatchDate, plan.MatchDate, StringComparison.Ordinal) ||
@@ -379,11 +385,14 @@ public sealed class ScheduleSqliteRepository
         {
             using var connection = Open();
             EnsureSchema(connection);
+            using var transaction = connection.BeginTransaction();
             using var command = connection.CreateCommand();
+            command.Transaction = transaction;
             command.CommandText = "DELETE FROM schedule_snapshots;";
             command.ExecuteNonQuery();
             command.CommandText = "DELETE FROM schedule_fixtures;";
             command.ExecuteNonQuery();
+            transaction.Commit();
         }, cancellationToken);
 
     private async Task<T> WithGateAsync<T>(Func<T> action, CancellationToken cancellationToken)
@@ -677,7 +686,7 @@ public sealed class ScheduleSqliteRepository
         }
         command.Parameters["$season"].Value = seasonKey;
         command.Parameters["$category"].Value = category;
-        foreach (var item in document.RootElement.EnumerateArray())
+        var rows = document.RootElement.EnumerateArray().Select(item =>
         {
             var matchId = GetString(item, "MatchId");
             var matchCode = GetString(item, "MatchCode");
@@ -685,10 +694,28 @@ public sealed class ScheduleSqliteRepository
             var kickoff = GetString(item, "Kickoff");
             var home = GetString(item, "Home");
             var away = GetString(item, "Away");
-            var stableId = !string.IsNullOrWhiteSpace(matchId) ? "id:" + matchId :
+            var key = !string.IsNullOrWhiteSpace(matchId) ? "id:" + matchId :
                 !string.IsNullOrWhiteSpace(matchCode) ? "code:" + matchCode :
-                string.Join("|", seasonKey, category, date, kickoff, home, away);
-            command.Parameters["$key"].Value = stableId;
+                CreateFallbackFixtureStorageKey(seasonKey, category, date, kickoff, home, away);
+            return (Item: item, BaseKey: key);
+        }).ToArray();
+        var reservedBaseKeys = rows.Select(row => row.BaseKey).ToHashSet(StringComparer.Ordinal);
+        var usedKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            var item = row.Item;
+            var matchId = GetString(item, "MatchId");
+            var date = GetString(item, "Date");
+            var kickoff = GetString(item, "Kickoff");
+            var storageKey = row.BaseKey;
+            if (usedKeys.Contains(storageKey))
+            {
+                var suffix = 1;
+                do { storageKey = $"{row.BaseKey}#duplicate:{suffix++}"; }
+                while (reservedBaseKeys.Contains(storageKey) || usedKeys.Contains(storageKey));
+            }
+            usedKeys.Add(storageKey);
+            command.Parameters["$key"].Value = storageKey;
             command.Parameters["$id"].Value = DbValue(matchId);
             command.Parameters["$date"].Value = DbValue(date);
             command.Parameters["$kickoff"].Value = DbValue(kickoff);
@@ -699,6 +726,14 @@ public sealed class ScheduleSqliteRepository
             command.Parameters["$payload"].Value = item.GetRawText();
             command.ExecuteNonQuery();
         }
+    }
+
+    private static string CreateFallbackFixtureStorageKey(string seasonKey, string category, string date,
+        string kickoff, string home, string away)
+    {
+        // Length-prefix fields so delimiters in source values cannot collapse distinct fixtures.
+        var fields = new[] { seasonKey, category, date, kickoff, home, away };
+        return "fallback:" + string.Concat(fields.Select(field => $"{field.Length}:{field}"));
     }
 
     private static string GetString(JsonElement element, string name)

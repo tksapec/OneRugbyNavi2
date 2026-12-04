@@ -16,3 +16,7 @@
 | (6) ChatGPT選手データ | revision11 candidateはPython/C#構造検証済みだが正式事実確定・選手データ正式反映は別担当 | 出典/区分未解決事項をChatGPTが確認し、明示承認後にplayer-data管理手順へ反映 |
 
 Batch17では初回Release publishが診断なしexit 1となった後、single-node detailed clean publishが成功し0 warning/0 errorだった。C#全suite、Python validator、revision11候補、解析、脆弱性確認、Debug/Release、APK署名/manifest/notice/収録assemblyを完了した。Cloud内で指示された重要作業は完了と判断する。API24実機、画面/検索navigation race、電源断/OS kill、active reader/WAL、Android backup/restore、正式署名/権利は未確認。Cloud完了はrelease準備完了・main統合許可を意味しない。ローカルCodex移行は開始していない。
+
+## Batch 19追記（2026-12-05）
+
+Batch19の修正・検証記録は[`batch-19.md`](batch-19.md)。C01–C17を確認し、独立レビューで追加されたReplacement/Otherカテゴリの観戦予定一意性問題も修正した。Cloud全C# suiteは448/448・skip0、Python suiteは29/29成功。revision11候補v2 validator、analyzer、4 projectの脆弱性検査に問題なし。clean Debug/Release APKのhash、署名、manifest、notice、assembly-store系譜は[`apk-artifact-license-batch-19.md`](apk-artifact-license-batch-19.md)に記録する。実機画面操作、TalkBack、backup/restore、正式署名・権利確認は残件で、Cloud完了はrelease承認やmain統合許可を意味しない。

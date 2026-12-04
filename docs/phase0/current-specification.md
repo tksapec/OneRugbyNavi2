@@ -16,7 +16,7 @@
 
 ## チームと選手
 
-- 2026-27のチーム・選手カタログを同梱する。検索は名前、チーム、ポジション、登録区分、学校/チーム歴等のカタログ項目を使う。写真キャッシュはサイズ・署名検証を行う。
+- 2026-27のチーム・選手カタログを同梱する。検索は名前、チーム、ポジション、登録区分、学校/チーム歴等のカタログ項目を使う。写真キャッシュはサイズ・画像署名/bounds・content hashを検証する。
 - 選手データはv2 manifest + immutable shardsでアプリ本体から独立して配信できる。固定HTTPS配信先のmanifest revision、shard hash/byte/count/schemaを検証し、完全世代だけを採用する。更新失敗では最後に有効だった世代を維持する。v1同梱/キャッシュは初回・offline fallback。
 - 2026-12-02時点のrevision 11は別ブランチ候補であり、アプリ製品データへの取り込みや正式公開を意味しない。事実編集・公開手順は[`../player-data-maintenance.md`](../player-data-maintenance.md)に従う。
 - 公式ランキングは許可済みLeague One WebViewで表示する。選手比較、学校別統計、選手スタッツ管理、独自ランキング/集計、プロフィール全件の自動クローリングは現行機能ではない。
@@ -38,3 +38,9 @@
 - Batch14の隔離DB/キャッシュ保全・異常系証拠、現行coverage、fixed-input性能反復、APK artifact hashの再確認は[`batch-14.md`](batch-14.md)と[`coverage-batch-14.md`](coverage-batch-14.md)、[`performance-batch-14.md`](performance-batch-14.md)、[`apk-artifact-license-batch-14.md`](apk-artifact-license-batch-14.md)を参照。これらのCloud結果は実機/restore/release受入の事実を追加しない。
 - 古い要望/採否/変更履歴は[`../../OneRugbyNavi2_SPECIFICATION_UPDATED.md`](../../OneRugbyNavi2_SPECIFICATION_UPDATED.md)に保持する。古い章だけに書かれた将来案は現行機能ではない。
 - DBファイルとcache削除範囲の訂正・Batch17確認は[`batch-17.md`](batch-17.md)を参照。過去Batch記録は当時の履歴として保持する。
+
+## Batch 19の確認事項（2026-12-05）
+
+- 日程のSQLite内部行キーは重複行を区別する保存専用キーであり、公式MatchId/MatchCodeを合成・変更しない。観戦予定操作の一意性判定はD1/D2/D3/Replacement/Other全カテゴリを使う。
+- カタログ同期は保護世代とcache予算を区別し、commit後cleanupの失敗を確定済みgenerationの更新失敗として誤報しない。詳細と検証限界は[`batch-19.md`](batch-19.md)を参照。
+- Batch19 Cloud APKは確認用debug署名であり、実機/アクセシビリティ受入・正式署名・配布承認を意味しない。

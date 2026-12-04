@@ -34,6 +34,8 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     manifest_path = args.output / "manifest.json"
     existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
+    if existing_manifest and args.revision < existing_manifest.get("revision", 0):
+        raise SystemExit("Refusing to lower the existing distribution revision")
     if existing_manifest and args.revision == existing_manifest.get("revision"):
         catalog_revision_time = existing_manifest.get("updatedAtUtc")
     else:
@@ -41,11 +43,16 @@ def main() -> int:
     manifest, shards = build_release(catalog, args.revision, catalog_revision_time)
     if manifest_path.exists():
         old_manifest = existing_manifest
-        if args.revision < old_manifest.get("revision", 0):
-            raise SystemExit("Refusing to lower the existing distribution revision")
         if args.revision == old_manifest.get("revision", 0):
             if old_manifest != manifest:
                 raise SystemExit("Refusing to change manifest content without increasing the revision")
+            output_root = args.output.resolve()
+            for relative_path, expected_content in shards.items():
+                destination = (args.output / relative_path).resolve()
+                if not destination.is_relative_to(output_root):
+                    raise SystemExit(f"Refusing to validate a shard outside the release directory: {relative_path}")
+                if not destination.is_file() or destination.read_bytes() != expected_content:
+                    raise SystemExit(f"The same-revision release has a missing or changed immutable shard: {relative_path}")
             print("Manifest is already at this revision; no files changed.")
             return 0
     (args.output / "snapshots").mkdir(exist_ok=True)

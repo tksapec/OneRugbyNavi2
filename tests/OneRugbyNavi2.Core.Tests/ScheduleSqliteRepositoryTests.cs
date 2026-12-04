@@ -129,11 +129,141 @@ public sealed class ScheduleSqliteRepositoryTests
     public async Task Fixture_insert_failure_rolls_back_snapshot_and_preserves_previous_data()
     {
         var repository = CreateRepository();
-        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("old")])], DateTimeOffset.UtcNow);
+        var savedAt = DateTimeOffset.UtcNow;
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("old")]), Write("D2", [Match("d2-old")])], savedAt);
+        var attendance = Plan("rollback-plan", "official-rollback") with { Seat = "Section B", Note = "preserve" };
+        await repository.SaveAttendancePlanAsync(attendance);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER fail_selected_fixture BEFORE INSERT ON schedule_fixtures WHEN NEW.match_id='fail' BEGIN SELECT RAISE(ABORT, 'injected storage failure'); END;";
+            await command.ExecuteNonQueryAsync();
+        }
         await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => repository.CommitFetchAsync("2026", "2026-27",
-            [Write("D1", [Match("duplicate"), Match("duplicate")])], DateTimeOffset.UtcNow.AddMinutes(1)));
+            [Write("D1", [Match("fail")]), Write("D2", [Match("d2-new")])], DateTimeOffset.UtcNow.AddMinutes(1)));
         var snapshot = await repository.LoadSeasonAsync("2026");
         Assert.Equal("old", ReadMatch(snapshot!.Categories["D1"].PayloadJson));
+        Assert.Equal("d2-old", ReadMatch(snapshot.Categories["D2"].PayloadJson));
+        Assert.Equal(savedAt, snapshot.LastSuccessAtUtc);
+        var savedPlan = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("Section B", savedPlan.Seat);
+        Assert.Equal("preserve", savedPlan.Note);
+    }
+
+    [Fact]
+    public async Task Delete_all_rolls_back_both_schedule_tables_when_fixture_delete_fails_and_keeps_attendance()
+    {
+        var repository = CreateRepository();
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", [Match("preserved")])], DateTimeOffset.UtcNow);
+        var plan = Plan("delete-probe", "official-probe") with { Seat = "Section A", Note = "private" };
+        await repository.SaveAttendancePlanAsync(plan);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER fail_fixture_delete BEFORE DELETE ON schedule_fixtures BEGIN SELECT RAISE(ABORT, 'injected fixture delete failure'); END;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => repository.DeleteAllAsync());
+
+        Assert.Equal("preserved", ReadMatch((await repository.LoadSeasonAsync("2026"))!.Categories["D1"].PayloadJson));
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM schedule_fixtures WHERE season_key='2026'";
+            Assert.Equal(1L, await command.ExecuteScalarAsync());
+        }
+        var savedPlan = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("Section A", savedPlan.Seat);
+        Assert.Equal("private", savedPlan.Note);
+    }
+
+    [Fact]
+    public async Task Fixture_storage_keys_keep_duplicate_and_delimiter_bearing_rows_without_changing_semantic_ids()
+    {
+        var repository = CreateRepository();
+        var rows = new object[]
+        {
+            new { matchId = "same", matchCode = "C1", date = "12|月2日", kickoff = "14:00", home = "A", away = "B", homeScore = 10, awayScore = 7 },
+            new { matchId = "same", matchCode = "C1", date = "12|月2日", kickoff = "14:00", home = "A", away = "B", homeScore = 12, awayScore = 7 },
+            new { matchId = "same", matchCode = "C1", date = "12|月2日", kickoff = "14:00", home = "A", away = "B", homeScore = 10, awayScore = 7 },
+            new { matchId = "same#duplicate:1", matchCode = "C2", date = "12月2日", kickoff = "14:00", home = "A", away = "B" },
+            new { matchId = "", matchCode = "", date = "x|y", kickoff = "z", home = "h", away = "a|b" },
+            new { matchId = "", matchCode = "", date = "x", kickoff = "y|z", home = "h|a", away = "b" }
+        };
+
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", rows)], DateTimeOffset.UtcNow);
+
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT match_key, match_id, payload_json FROM schedule_fixtures WHERE season_key='2026' AND category='D1' ORDER BY rowid";
+        await using var reader = await command.ExecuteReaderAsync();
+        var keys = new List<string>();
+        var payloads = new List<string>();
+        while (await reader.ReadAsync())
+        {
+            keys.Add(reader.GetString(0));
+            payloads.Add(reader.GetString(2));
+        }
+
+        Assert.Equal(rows.Length, keys.Count);
+        Assert.Equal(keys.Count, keys.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains("id:same", keys);
+        Assert.Contains("id:same#duplicate:2", keys);
+        Assert.Contains("id:same#duplicate:1", keys); // Reserved for the later row's real semantic base key.
+        Assert.Equal("12", JsonDocument.Parse(payloads[1]).RootElement.GetProperty("homeScore").GetInt32().ToString());
+        Assert.Equal(2, keys.Count(key => key.StartsWith("fallback:", StringComparison.Ordinal)));
+        Assert.Equal(new[] { 10, 10, 12 }, payloads.Take(3)
+            .Select(json => JsonDocument.Parse(json).RootElement.GetProperty("homeScore").GetInt32()).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task Annual_parser_merge_and_sqlite_keep_ambiguous_idless_rows_and_other_categories()
+    {
+        var html = "<table><tr><th>ホストチーム</th><th>ビジターチーム</th><th>キックオフ</th><th>開催会場</th></tr>" +
+                   "<tr><td>第1節</td><td>12月2日</td><td>14:00</td><td>Home RFC vs Away RFC</td><td>東京</td></tr>" +
+                   "<tr><td>第1節</td><td>12月2日</td><td>14:00</td><td>Home RFC vs Away RFC</td><td>東京</td></tr>" +
+                   "<tr><td>第1節</td><td>12月2日</td><td>14:00</td><td>Home RFC vs Away RFC</td><td>東京</td></tr></table>";
+        var parsed = ScheduleTableParser.Parse(html, "2026", "D1", "https://example.test/annual");
+        var merged = ScheduleFetcher.MergeRegularSeason(parsed, []);
+        var repository = CreateRepository();
+
+        Assert.Equal(3, merged.Count);
+        Assert.All(merged, item => Assert.True(string.IsNullOrWhiteSpace(item.MatchId) && string.IsNullOrWhiteSpace(item.MatchCode)));
+        await repository.CommitFetchAsync("2026", "2026-27", [Write("D1", merged.Cast<object>().ToArray()), Write("D2", [Match("other-category")])], DateTimeOffset.UtcNow);
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={repository.DatabasePath};Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*), COUNT(DISTINCT match_key) FROM schedule_fixtures WHERE season_key='2026' AND category='D1'";
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal(3, reader.GetInt32(0));
+        Assert.Equal(3, reader.GetInt32(1));
+        var snapshot = await repository.LoadSeasonAsync("2026");
+        Assert.Equal("other-category", ReadMatch(snapshot!.Categories["D2"].PayloadJson));
+    }
+
+    [Fact]
+    public async Task Reused_provisional_attendance_key_cannot_overwrite_a_different_fixture()
+    {
+        var repository = CreateRepository();
+        var key = AttendancePlanIdentity.Create("2026", "D1", "", "round-2", "12月2日", "14:00", "Home A", "Away A");
+        var original = Plan(key, matchCode: "round-2") with { HomeTeam = "Home A", AwayTeam = "Away A", Seat = "Block A", Note = "private" };
+        await repository.SaveAttendancePlanAsync(original);
+
+        var differentFixture = original with { HomeTeam = "Home B", AwayTeam = "Away B", Note = null, Seat = null };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.SaveAttendancePlanAsync(differentFixture));
+
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("Home A", saved.HomeTeam);
+        Assert.Equal("Away A", saved.AwayTeam);
+        Assert.Equal("Block A", saved.Seat);
+        Assert.Equal("private", saved.Note);
     }
 
     [Fact]

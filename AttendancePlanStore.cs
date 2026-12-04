@@ -68,7 +68,7 @@ internal static class AttendancePlanStore
                     var div1 = cache.Div1.Select(ScheduleViewModel.ToMatch).ToArray();
                     var div2 = cache.Div2.Select(ScheduleViewModel.ToMatch).ToArray();
                     var div3 = cache.Div3.Select(ScheduleViewModel.ToMatch).ToArray();
-                    return (new MatchDetailPage(ScheduleViewModel.ToMatch(current), div1, div2, div3), true);
+                    return (new MatchDetailPage(ScheduleViewModel.ToMatch(current), div1, div2, div3, plan.PlanKey), true);
                 }
             }
         }
@@ -76,7 +76,7 @@ internal static class AttendancePlanStore
         {
             System.Diagnostics.Debug.WriteLine(ex);
         }
-        return (new MatchDetailPage(fallback, [], [], []), false);
+        return (new MatchDetailPage(fallback, [], [], [], plan.PlanKey), false);
     }
 
     public static async Task<IReadOnlyList<AttendancePlan>> LoadAndRefreshAsync(CancellationToken cancellationToken = default)

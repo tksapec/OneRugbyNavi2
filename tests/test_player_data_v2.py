@@ -1,4 +1,5 @@
 import json
+import hashlib
 import sys
 import subprocess
 import tempfile
@@ -22,6 +23,71 @@ def player(player_id, team_id="100", category="A-1", lifecycle="active"):
 
 
 class PlayerDataV2Tests(unittest.TestCase):
+    def test_migrate_same_revision_noop_validates_shards_without_mutating_orphans(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "catalog.json"
+            source.write_text(json.dumps({"season": "2026-27", "players": [player("p1")]}), encoding="utf-8")
+            teams = root / "teams.json"
+            teams.write_text(json.dumps([{"teamId": "100", "name": "Fixture RFC", "division": "DIV1"}]), encoding="utf-8")
+            output = root / "release"
+            script = Path(__file__).resolve().parents[1] / "tools" / "migrate_player_catalog_v2.py"
+
+            def migrate(revision="1"):
+                return subprocess.run([sys.executable, str(script), "--input", str(source), "--output", str(output),
+                                       "--season-teams", str(teams), "--revision", revision], text=True,
+                                      capture_output=True, check=False)
+
+            first = migrate()
+            self.assertEqual(0, first.returncode, first.stderr)
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            original_manifest = (output / "manifest.json").read_bytes()
+            shard = output / manifest["shards"][0]["path"]
+            original = shard.read_bytes()
+            orphan = output / "orphan.json"
+            orphan.write_text("keep", encoding="utf-8")
+
+            no_op = migrate()
+            self.assertEqual(0, no_op.returncode, no_op.stderr)
+            self.assertEqual(original, shard.read_bytes())
+            self.assertEqual(original_manifest, (output / "manifest.json").read_bytes())
+            self.assertEqual("keep", orphan.read_text(encoding="utf-8"))
+
+            changed_catalog = {"season": "2026-27", "players": [player("p1")]}
+            changed_catalog["players"][0]["nameJa"] = "changed but not revisioned"
+            source.write_text(json.dumps(changed_catalog), encoding="utf-8")
+            mismatch = migrate()
+            self.assertNotEqual(0, mismatch.returncode)
+            self.assertIn("Refusing to change manifest content", mismatch.stderr)
+            self.assertEqual(original_manifest, (output / "manifest.json").read_bytes())
+            self.assertEqual(original, shard.read_bytes())
+            source.write_text(json.dumps({"season": "2026-27", "players": [player("p1")]}), encoding="utf-8")
+
+            regression = migrate("0")
+            self.assertNotEqual(0, regression.returncode)
+            self.assertIn("Refusing to lower the existing distribution revision", regression.stderr)
+            self.assertEqual(original_manifest, (output / "manifest.json").read_bytes())
+
+            shard.unlink()
+            missing = migrate()
+            self.assertNotEqual(0, missing.returncode)
+            self.assertIn("missing or changed immutable shard", missing.stderr)
+            self.assertFalse(shard.exists())
+            self.assertEqual("keep", orphan.read_text(encoding="utf-8"))
+
+            shard.parent.mkdir(parents=True, exist_ok=True)
+            shard.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+            altered = migrate()
+            self.assertNotEqual(0, altered.returncode)
+            self.assertIn("missing or changed immutable shard", altered.stderr)
+            self.assertEqual(original[:-1] + bytes([original[-1] ^ 1]), shard.read_bytes())
+
+            shard.write_bytes(original + b"x")
+            wrong_size = migrate()
+            self.assertNotEqual(0, wrong_size.returncode)
+            self.assertIn("missing or changed immutable shard", wrong_size.stderr)
+            self.assertEqual(original + b"x", shard.read_bytes())
+
     def test_release_validator_rejects_non_object_manifest_cleanly(self):
         with tempfile.TemporaryDirectory() as temp:
             manifest_path = Path(temp) / "manifest.json"
@@ -32,6 +98,33 @@ class PlayerDataV2Tests(unittest.TestCase):
             self.assertEqual(1, result.returncode)
             self.assertIn("manifest must be an object", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
+
+    def test_v2_cli_reports_malformed_shard_roots_without_traceback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for malformed in ([], None, "scalar", 5):
+                with self.subTest(root=malformed):
+                    release = root / f"case-{str(malformed).replace(' ', '-')}"
+                    release.mkdir()
+                    manifest, _ = build_release({"season": "2026-27", "players": [player("p1")]}, 1)
+                    descriptor = manifest["shards"][0]
+                    raw = json.dumps(malformed, separators=(",", ":")).encode()
+                    digest = hashlib.sha256(raw).hexdigest()
+                    descriptor["byteLength"] = len(raw)
+                    descriptor["sha256"] = digest
+                    descriptor["path"] = f"snapshots/2026-27/teams/100/{digest}.json"
+                    shard = release / descriptor["path"]
+                    shard.parent.mkdir(parents=True, exist_ok=True)
+                    shard.write_bytes(raw)
+                    manifest_path = release / "manifest.json"
+                    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                    result = subprocess.run([sys.executable,
+                        str(Path(__file__).resolve().parents[1] / "tools" / "validate_player_data_v2.py"),
+                        str(manifest_path)], text=True, capture_output=True, check=False)
+                    self.assertEqual(1, result.returncode)
+                    self.assertIn("INVALID:", result.stderr)
+                    self.assertIn(descriptor["path"], result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
 
     def test_release_validator_rejects_shard_paths_outside_release_root_before_reading(self):
         with tempfile.TemporaryDirectory() as temp:

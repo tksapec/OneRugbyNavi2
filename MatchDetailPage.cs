@@ -6,6 +6,7 @@ using Microsoft.Maui.ApplicationModel.DataTransfer;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Storage;
+using OneRugbyNavi2.Infrastructure;
 
 namespace OneRugbyNavi2
 {
@@ -20,17 +21,25 @@ namespace OneRugbyNavi2
         private readonly IReadOnlyList<MatchItem> _div3;
         private Button? _attendanceButton;
         private bool _isInAttendancePlan;
+        private readonly string? _storedAttendancePlanKey;
+        private readonly bool _attendanceActionAllowed;
 
         public MatchDetailPage(
             MatchItem match,
             IReadOnlyList<MatchItem> div1,
             IReadOnlyList<MatchItem> div2,
-            IReadOnlyList<MatchItem> div3)
+            IReadOnlyList<MatchItem> div3,
+            string? storedAttendancePlanKey = null,
+            IReadOnlyList<MatchItem>? scheduleCandidates = null)
         {
             _match = match;
             _div1 = div1;
             _div2 = div2;
             _div3 = div3;
+            _storedAttendancePlanKey = storedAttendancePlanKey;
+            _attendanceActionAllowed = storedAttendancePlanKey is not null ||
+                AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match,
+                    scheduleCandidates ?? div1.Concat(div2).Concat(div3).ToArray());
             _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(AttendancePlanStore.ScoresHiddenPreferenceKey, false));
             BackgroundColor = PageStyles.Background;
             Shell.SetNavBarIsVisible(this, false);
@@ -69,15 +78,20 @@ namespace OneRugbyNavi2
             base.OnAppearing();
             try
             {
-                var key = AttendancePlanStore.ToPlan(_match).PlanKey;
+                var key = _storedAttendancePlanKey ?? AttendancePlanStore.ToPlan(_match).PlanKey;
                 _isInAttendancePlan = (await AttendancePlanStore.Repository.LoadAttendancePlansAsync())
                     .Any(plan => string.Equals(plan.PlanKey, key, StringComparison.Ordinal));
-                if (_attendanceButton is not null) _attendanceButton.Text = AttendancePlanActionText;
+                if (_attendanceButton is not null)
+                {
+                    _attendanceButton.Text = AttendancePlanActionText;
+                    _attendanceButton.IsEnabled = _attendanceActionAllowed;
+                }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
-        private string AttendancePlanActionText => _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加";
+        private string AttendancePlanActionText => !_attendanceActionAllowed ? "候補が重複しています" :
+            _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加";
 
         private View BuildHeader()
         {
@@ -274,7 +288,7 @@ namespace OneRugbyNavi2
                 ColumnSpacing = 8,
                 RowSpacing = 8
             };
-            void AddQuickAction(string text, Func<System.Threading.Tasks.Task> action)
+            void AddQuickAction(string text, Func<System.Threading.Tasks.Task> action, bool isAttendanceAction = false)
             {
                 var index = quickActions.Children.Count;
                 var row = index / 2;
@@ -284,7 +298,13 @@ namespace OneRugbyNavi2
                 }
 
                 var button = ActionButton(text, action);
-                if (text == "観戦予定に追加") _attendanceButton = button;
+                if (isAttendanceAction)
+                {
+                    _attendanceButton = button;
+                    button.IsEnabled = _attendanceActionAllowed;
+                    if (!_attendanceActionAllowed)
+                        SemanticProperties.SetHint(button, "同じ識別情報の試合が複数あるため、観戦予定の追加・解除はできません。");
+                }
                 button.MinimumHeightRequest = 52;
                 button.FontSize = 12;
                 Grid.SetColumn(button, index % 2);
@@ -297,7 +317,7 @@ namespace OneRugbyNavi2
                 AddQuickAction("地図", OpenMapAsync);
             }
 
-            AddQuickAction(AttendancePlanActionText, ToggleAttendancePlanAsync);
+            AddQuickAction(AttendancePlanActionText, ToggleAttendancePlanAsync, isAttendanceAction: true);
 
             if (ScheduleViewModel.TryGetMatchStart(_match, out _))
             {
@@ -549,10 +569,16 @@ namespace OneRugbyNavi2
 
         private async System.Threading.Tasks.Task ToggleAttendancePlanAsync()
         {
+            if (!_attendanceActionAllowed)
+            {
+                await DisplayAlertAsync("操作できません", "この日程には同じ識別情報の試合が複数あるため、観戦予定の追加・解除を安全に行えません。", "OK");
+                return;
+            }
             if (_attendanceButton is not null) _attendanceButton.IsEnabled = false;
             try
             {
                 var plan = AttendancePlanStore.ToPlan(_match);
+                if (_storedAttendancePlanKey is not null) plan = plan with { PlanKey = _storedAttendancePlanKey };
                 if (_isInAttendancePlan)
                 {
                     if (!await DisplayAlertAsync("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;

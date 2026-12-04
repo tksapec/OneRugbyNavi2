@@ -347,6 +347,9 @@ def validate_release(manifest: dict[str, Any], files: dict[str, bytes]) -> None:
         except (UnicodeDecodeError, json.JSONDecodeError):
             errors.append(f"invalid UTF-8 JSON shard: {path}")
             continue
+        if not isinstance(document, dict):
+            errors.append(f"shard root must be an object: {path}")
+            continue
         expected_team = team_id
         if document.get("schemaVersion") != 2 or document.get("season") != season or document.get("teamId") != expected_team:
             if expected_team is not None or document.get("season") != season or document.get("schemaVersion") != 2:

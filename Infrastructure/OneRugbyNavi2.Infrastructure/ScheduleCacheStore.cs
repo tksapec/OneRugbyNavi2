@@ -62,6 +62,7 @@ namespace OneRugbyNavi2
         private const long MaximumLegacyCacheBytes = 24L * 1024 * 1024;
         private static readonly string[] CategoryCodes = { "D1", "D2", "D3", "Replacement", "Other" };
         private static readonly SemaphoreSlim MigrationGate = new(1, 1);
+        internal static Action<string> LegacyFileDeleteForTests { get; set; } = File.Delete;
         private static ScheduleSqliteRepository? _repository;
         private static string? _appDataDirectory;
         private static string AppDataDirectory => Volatile.Read(ref _appDataDirectory) ??
@@ -234,20 +235,27 @@ namespace OneRugbyNavi2
 
         public static async Task<bool> DeleteAsync()
         {
+            await MigrationGate.WaitAsync();
             try
             {
-                await Repository.DeleteAllAsync();
-                foreach (var file in Directory.EnumerateFiles(AppDataDirectory, "schedule-cache-*.json"))
+                var legacyPaths = Directory.Exists(AppDataDirectory)
+                    ? Directory.EnumerateFiles(AppDataDirectory, "schedule-cache-*.json").ToArray()
+                    : Array.Empty<string>();
+                // Remove import candidates first. If filesystem deletion fails, retain the
+                // complete SQLite cache instead of allowing a later load to resurrect it.
+                foreach (var file in legacyPaths)
                 {
-                    File.Delete(file);
+                    LegacyFileDeleteForTests(file);
                 }
 
+                await Repository.DeleteAllAsync();
                 return true;
             }
             catch
             {
                 return false;
             }
+            finally { MigrationGate.Release(); }
         }
 
         private static void ValidateSeasonIdentity(string seasonKey, string seasonLabel, bool requireLabel = true)

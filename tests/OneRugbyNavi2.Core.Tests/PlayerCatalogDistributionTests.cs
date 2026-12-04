@@ -158,6 +158,36 @@ public sealed class PlayerCatalogDistributionTests
     }
 
     [Fact]
+    public async Task Protected_generations_that_fill_cache_budget_allow_validated_update_without_persisting_new_shard()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            await new PlayerCatalogDistributionService(http, directory).UpdateAsync();
+            var (secondManifest, secondPath, secondShard) = Fixture(changed: true);
+            handler.ReplaceGeneration(secondManifest, secondPath, secondShard);
+            handler.Revision = 8;
+            await new PlayerCatalogDistributionService(http, directory).UpdateAsync();
+            var (thirdManifest, thirdPath, thirdShard) = Fixture(changed: true, category: "B");
+            handler.ReplaceGeneration(thirdManifest, thirdPath, thirdShard);
+            handler.Revision = 9;
+            var protectedAndIncomingBytes = shardBytes.Length + secondShard.Length + thirdShard.Length - 1L;
+            var constrainedService = new PlayerCatalogDistributionService(http, directory, File.Delete, protectedAndIncomingBytes);
+
+            var updated = await constrainedService.UpdateAsync();
+
+            Assert.True(updated.Changed);
+            Assert.Equal(9, updated.Catalog.DistributionRevision);
+            Assert.Equal(9, (await constrainedService.LoadCachedAsync())!.DistributionRevision);
+            Assert.False(File.Exists(Path.Combine(directory, "shards", Convert.ToHexString(SHA256.HashData(thirdShard)).ToLowerInvariant() + ".json")));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task Oversized_cached_shard_is_refetched_and_replaced()
     {
         var (manifest, shardPath, shardBytes) = Fixture();
@@ -322,6 +352,86 @@ public sealed class PlayerCatalogDistributionTests
             var recovered = await service.LoadCachedAsync();
             Assert.Equal(7, recovered!.DistributionRevision);
             Assert.True(PlayerCatalogDistributionService.WasV2Installed(directory));
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("revision")]
+    [InlineData("team-row")]
+    [InlineData("category-code")]
+    [InlineData("missing-category-definitions")]
+    [InlineData("duplicate-category-definitions")]
+    public async Task Malformed_but_hash_consistent_current_manifest_falls_back_to_previous(string shape)
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            var envelopePath = Path.Combine(directory, "player-data-v2-current.json");
+            var envelope = JsonNode.Parse(await File.ReadAllTextAsync(envelopePath))!;
+            var currentManifest = JsonNode.Parse(envelope["manifestJson"]!.GetValue<string>())!;
+            switch (shape)
+            {
+                case "revision": currentManifest["revision"] = "8"; break;
+                case "team-row": currentManifest["teams"]![0] = 5; break;
+                case "category-code": currentManifest["categoryDefinitions"]!["2026-27"]![0] = 5; break;
+                case "missing-category-definitions": currentManifest.AsObject().Remove("categoryDefinitions"); break;
+            }
+            var manifestJson = currentManifest.ToJsonString();
+            if (shape == "duplicate-category-definitions")
+            {
+                var definitions = currentManifest["categoryDefinitions"]!.ToJsonString();
+                manifestJson = manifestJson.Replace(definitions, definitions[..^1] + "," + definitions[1..], StringComparison.Ordinal);
+            }
+            envelope["manifestJson"] = manifestJson;
+            envelope["manifestSha256"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestJson))).ToLowerInvariant();
+            await File.WriteAllTextAsync(envelopePath, envelope.ToJsonString());
+
+            var recovered = await service.LoadCachedAsync();
+
+            Assert.Equal(7, recovered!.DistributionRevision);
+            var retry = await service.UpdateAsync();
+            Assert.Equal(8, retry.Catalog.DistributionRevision);
+            Assert.True(retry.Changed);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Post_activation_cleanup_failure_returns_the_committed_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var orphan = Path.Combine(directory, "shards", "orphan.json");
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory, path =>
+            {
+                if (string.Equals(path, orphan, StringComparison.Ordinal))
+                {
+                    throw new IOException("Injected post-activation cleanup failure.");
+                }
+                File.Delete(path);
+            });
+            await service.UpdateAsync();
+            await File.WriteAllTextAsync(orphan, "orphan");
+            handler.Revision = 8;
+
+            var result = await service.UpdateAsync();
+
+            Assert.Equal(8, result.Catalog.DistributionRevision);
+            Assert.True(result.Changed);
+            Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
+            Assert.True(File.Exists(orphan));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
