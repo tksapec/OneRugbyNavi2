@@ -69,3 +69,17 @@ XAML全6ファイル、共通PageStyles、global type aliasesを全行確認。A
 ## 継続 checkpoint 11
 
 Android/iOS/MacCatalyst/Windows/Tizenのentrypoint 8ファイルを全行実読。Android activity launch/configuration flags/status bar条件、各platformからの共通MauiProgram起動を確認。設定manifest/permissionsは別groupで確認する。今回範囲で新規確定指摘なし。累積実読88/368、未確認280。
+
+## C06 iOS privacy manifestのUserDefaults宣言（条件付き、P3）
+
+**確認済みの事実:** `Platforms/iOS/Resources/PrivacyInfo.xcprivacy:39-48` はUserDefaults API宣言を「Preferences APIを使う場合だけ必要」とコメントに記載している一方、そのdict全体をコメントアウトしている。`MorePage.cs:12-14`、`HomePage.cs:90,158`、`MatchDetailPage.cs:34,620-635`、`MainPage.xaml.cs:927,1051-1052,1248-1254`、`PlayersPage.cs:198,290,336-347` はMAUI `Preferences` APIを使用している。
+
+**適用条件と影響:** `OneRugbyNavi2.csproj:4` の現targetは `net11.0-android` だけなので、現在のAndroidアプリに直ちに影響する問題ではない。iOS targetを復活させ、Privacy Manifestが配布物に含まれる場合に、使用APIと宣言の不整合がApple privacy validation/App Store提出で問題になる可能性がある。iOS向けビルド・提出の実際の拒否は未確認。
+
+**推奨:** iOSを再有効化する時点で、MAUI/SDKの実利用APIを照合してUserDefaults宣言と許可された理由コードを追加する。単にコメント例のreasonを流用せず、実際の用途に合う理由をApple公式資料で確認する。
+
+**必要な検証:** iOS target/packageでmanifestが実際にバンドルされること、Appleのprivacy manifest validatorが通ること、全Preferencesアクセスを含むSDK集約manifestの宣言整合。現段階では実行していない。
+
+## 継続 checkpoint 12
+
+4 project files、solution/global SDK pin、gitignore、Android permissions/backup rules、iOS/macOS/Windows manifestとAndroid native colorsを実読。XML/plist/JSON形式検査は対象14件すべてparse成功。AndroidはINTERNET/ACCESS_NETWORK_STATEのみ、biometric権限はremove指定。database/domainとschedule DB/WAL/SHM/journalをCloud backupとdevice transfer双方から除外し、seat/noteの保存領域を保護する。iOS privacy manifestのUserDefaults項目はPreferences使用にもかかわらずコメントアウト（C06）だが、現target AndroidのみのためiOS再有効化時の条件付きP3候補。累積104/368、未確認264。

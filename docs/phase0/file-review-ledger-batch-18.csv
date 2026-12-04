@@ -1,5 +1,5 @@
 path,blob_sha,classification,method,reviewer,status,scope,finding,evidence_or_reason
-.gitignore,15088cdb221c36798a1c541d4e2c84ec6a179ee0,[none],未実施,,未確認,,,未着手
+.gitignore,15088cdb221c36798a1c541d4e2c84ec6a179ee0,[none],全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 App.xaml,3251786464e827afe5204137982a2dc1c80e64d7,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 App.xaml.cs,f34f6ec4f715f68fbbb73b6a25ccac2548618606,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 AppServices.cs,276299f82936b52e39afa1bcd195fd4b0ce62218,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
@@ -50,7 +50,7 @@ Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs,c0d1
 Infrastructure/OneRugbyNavi2.Infrastructure/BoundedHttpContent.cs,91be91b2fc30912958ee1b48b66be70c73803d83,.cs,全行実読・呼出関係照合,主担当,実読完了,1-54: origin・上限・取消; ScheduleFetcher・TeamCatalogFetcher呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs,c2a6d009d12dc36735f032382378e218e8fdbd6a,.cs,全行実読・呼出関係照合,主担当,実読完了,1-580: seed/backup/restore、schema、cache、version比較; R06/R07条件付き残件,R07候補,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneSeasonDetector.cs,fa5dd2e4a9e63fb358badbd2608b3c5ba7e7c879,.cs,全行実読・呼出関係照合,主担当,実読完了,1-43: 年度抽出・次年判定; TeamIndexParser呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
-Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj,e7b55daf1231e582427e4d91e07f5a038c4d5baa,.csproj,未実施,,未確認,,,未着手
+Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj,e7b55daf1231e582427e4d91e07f5a038c4d5baa,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs,a197f82484cf035467e370e67f10d415541390b3,.cs,全行実読・呼出関係照合,独立担当,実読完了,1-695: v2取得・世代切替・容量・cache・検証; C02条件を独立担当が精査,C02,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs,e2e0f147137262b9407d6beaa62de17980cc1455,.cs,全行実読・呼出関係照合,主担当,実読完了,1-137: v1 manifest/catalog取得・上限・比較・保存; PlayersPage呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs,665174b6041a9dc5246ec4eb3773b02c0fcb8e9f,.cs,全行実読・関連呼出照合,主担当,実読完了,1-414: 保存・legacy移行・読込・削除,未検出,固定SHA; 実機・全呼出横断確認は継続
@@ -68,30 +68,30 @@ MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,全行実読+呼
 MauiProgram.cs,833ac692c0a33737a2573e5487405aa4a20f8b3d,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 MauiTypeAliases.cs,0cc5ae86459a19e93b2c2bd6c6bee42abd10d170,.cs,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 MorePage.cs,48d83fc6a37b1c3fc436e1e06839fbd25d2c8fd2,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
-OneRugbyNavi2.csproj,f1c0c11cdbd83d07bc08abf95560516e409576e0,.csproj,未実施,,未確認,,,未着手
-OneRugbyNavi2.sln,985a1d3d7b5575ce42bcffe4d78e9c7713c5959f,.sln,未実施,,未確認,,,未着手
+OneRugbyNavi2.csproj,f1c0c11cdbd83d07bc08abf95560516e409576e0,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
+OneRugbyNavi2.sln,985a1d3d7b5575ce42bcffe4d78e9c7713c5959f,.sln,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 OneRugbyNavi2_SPECIFICATION_UPDATED.md,abe07ec5a6bcd08a1d99d045a8e7a00de45c17ea,.md,未実施,,未確認,,,未着手
 PageStyles.cs,2eca8ee66926f767fc321da4e5f3d4db07c3aefa,.cs,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
-Platforms/Android/AndroidManifest.xml,c02385a95aa1f3fc5dec4427e1177841bfbfad22,.xml,未実施,,未確認,,,未着手
+Platforms/Android/AndroidManifest.xml,c02385a95aa1f3fc5dec4427e1177841bfbfad22,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/Android/MainActivity.cs,574540892228fe9bee75bc401d93a63800cc177c,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Android/MainApplication.cs,45a5a33f4b4a972c053fa9e01fc5189eb24accb2,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/Android/Resources/values/colors.xml,be0637787394c57f40d5bcbce7d42248977cdd1d,.xml,未実施,,未確認,,,未着手
-Platforms/Android/Resources/xml/backup_rules.xml,87887ab47ce26fa48b0b67d6eab518de3dcdc376,.xml,未実施,,未確認,,,未着手
-Platforms/Android/Resources/xml/data_extraction_rules.xml,754c5d684a710046095065c7d2772e61b3a0674e,.xml,未実施,,未確認,,,未着手
+Platforms/Android/Resources/values/colors.xml,be0637787394c57f40d5bcbce7d42248977cdd1d,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
+Platforms/Android/Resources/xml/backup_rules.xml,87887ab47ce26fa48b0b67d6eab518de3dcdc376,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
+Platforms/Android/Resources/xml/data_extraction_rules.xml,754c5d684a710046095065c7d2772e61b3a0674e,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/MacCatalyst/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/MacCatalyst/Entitlements.plist,2edb2039d5b7d0ffb2c62ab06e549653c8adca9b,.plist,未実施,,未確認,,,未着手
-Platforms/MacCatalyst/Info.plist,5b54f4af73c609e04d1ea5a08ff93c073e293680,.plist,未実施,,未確認,,,未着手
+Platforms/MacCatalyst/Info.plist,5b54f4af73c609e04d1ea5a08ff93c073e293680,.plist,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/MacCatalyst/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Tizen/Main.cs,4399a568c23a837b0c19d8b4836b127d9bfb3633,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Tizen/tizen-manifest.xml,e675c4460407d2a41403e98557a496ed4c12d308,.xml,未実施,,未確認,,,未着手
 Platforms/Windows/App.xaml,4f38817c8d99a9ebfb3ae6f36556eb4ff648e9c4,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Platforms/Windows/App.xaml.cs,8a39325d6d7b8082c0ab4b21d3c0517362014ae6,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/Windows/Package.appxmanifest,37f87257248112fb4e9f7d99e57b379775202de6,.appxmanifest,未実施,,未確認,,,未着手
-Platforms/Windows/app.manifest,397ec01b2820be3b1fa84efe06e6b3cf5cdd22ba,.manifest,未実施,,未確認,,,未着手
+Platforms/Windows/Package.appxmanifest,37f87257248112fb4e9f7d99e57b379775202de6,.appxmanifest,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
+Platforms/Windows/app.manifest,397ec01b2820be3b1fa84efe06e6b3cf5cdd22ba,.manifest,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/iOS/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/iOS/Info.plist,6fb6c47aae9ebe28bf43fac556b4c1039c5c0dcd,.plist,未実施,,未確認,,,未着手
+Platforms/iOS/Info.plist,6fb6c47aae9ebe28bf43fac556b4c1039c5c0dcd,.plist,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/iOS/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/iOS/Resources/PrivacyInfo.xcprivacy,d5dba6ee323ccb7ec93a737ff91debb01b5339d7,.xcprivacy,未実施,,未確認,,,未着手
+Platforms/iOS/Resources/PrivacyInfo.xcprivacy,d5dba6ee323ccb7ec93a737ff91debb01b5339d7,.xcprivacy,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,C06: 条件付きP3候補（iOS target再有効化時）。Preferences利用に関するUserDefaults宣言がコメントアウト,Preferences.Get/Set/Removeの利用を複数箇所で確認。現行csprojはnet11.0-androidのみのため現行Androidビルドへの影響なし
 PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 PlayerFiltersPage.cs,0d29f7ccf77d210f2ab884a6448d37589130cb77,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
@@ -273,7 +273,7 @@ docs/superpowers/specs/2026-11-01-ui-usability-design.md,2abfd54e0ab0efcf213cd08
 docs/superpowers/specs/2026-11-03-schedule-polish-design.md,99ecbc30dbc1d7eb03a2523fc85db894ce68a88b,.md,未実施,,未確認,,,未着手
 docs/superpowers/specs/2026-11-15-div1-player-catalog-audit-design.md,4f4b863564cf06815343a9443526321862026fdf,.md,未実施,,未確認,,,未着手
 docs/superpowers/specs/2026-11-15-div2-div3-player-catalog-audit-design.md,960d840838e65fc49d24c078cff15e37de4cb002,.md,未実施,,未確認,,,未着手
-global.json,6efe68eb3f245fe6dbc8770fe26dd0fd2e63ff9f,.json,未実施,,未確認,,,未着手
+global.json,6efe68eb3f245fe6dbc8770fe26dd0fd2e63ff9f,.json,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 player-data/manifest.json,6141d2b73b5d829b32c41b901126c348381f0f90,.json,未実施,,未確認,,,未着手
 player-data/schema/manifest.schema.json,2d5b12003b0f0be738c072826bb862ccd667a916,.json,未実施,,未確認,,,未着手
 player-data/schema/shard.schema.json,5256d975014ad55cfefb419082beef6e15a11fa6,.json,未実施,,未確認,,,未着手
@@ -321,7 +321,7 @@ tests/OneRugbyNavi2.Core.Tests/MatchInProgressTests.cs,315f185a40aed705b31e066e2
 tests/OneRugbyNavi2.Core.Tests/MatchJstTests.cs,59e6c47c201396ff13dc0d3030c0359386f670a7,.cs,未実施,,未確認,,,未着手
 tests/OneRugbyNavi2.Core.Tests/MatchScoreDisplayTests.cs,4a292683557b5d1ca9176028a793cbff7874ecee,.cs,未実施,,未確認,,,未着手
 tests/OneRugbyNavi2.Core.Tests/OfficialRankingUrlTests.cs,b126c430b954e00b560da80c36a1534efc63a2a3,.cs,未実施,,未確認,,,未着手
-tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj,10d05edb62e88d19b71d700e7fba3c39ba264c47,.csproj,未実施,,未確認,,,未着手
+tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj,10d05edb62e88d19b71d700e7fba3c39ba264c47,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 tests/OneRugbyNavi2.Core.Tests/PlayerCatalogDistributionTests.cs,2e8901fe1a724ac6c068f955b48b9ba7f85393a9,.cs,未実施,,未確認,,,未着手
 tests/OneRugbyNavi2.Core.Tests/PlayerCatalogTests.cs,c307263334770ad488c04034f905221aea276077,.cs,未実施,,未確認,,,未着手
 tests/OneRugbyNavi2.Core.Tests/PlayerCatalogUpdateTests.cs,901d96ca23ae3d62bb7851e557ca8b98da6710bc,.cs,未実施,,未確認,,,未着手
@@ -361,7 +361,7 @@ tools/enrich_player_history_rugbydb.py,ec51c05ae91f5063a2851a5afa1b0b563b4cc0c0,
 tools/migrate_player_catalog_v2.py,b7ae8684d0f63ff989a4b4ebab6d6bb656db8a7f,.py,未実施,,未確認,,,未着手
 tools/normalize_player_history.py,abf9d2fce28f2dd386fd29f66ac3827cefee2eb5,.py,未実施,,未確認,,,未着手
 tools/normalize_player_portraits.py,9b3b5d9c09cbbd407bb75f46b568058988f28301,.py,未実施,,未確認,,,未着手
-tools/performance/PerformanceHarness.csproj,48c9147c6a8ccbe2ce6174e25b5ead646ca3fdeb,.csproj,未実施,,未確認,,,未着手
+tools/performance/PerformanceHarness.csproj,48c9147c6a8ccbe2ce6174e25b5ead646ca3fdeb,.csproj,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 tools/performance/Program.cs,82c92662ba47c21e1a1345d28ab70194fd8ca312,.cs,未実施,,未確認,,,未着手
 tools/player_data_v2.py,8355879260d9a30b7f96fea32c8fb7db4991a436,.py,未実施,,未確認,,,未着手
 tools/update_player_data_v2.py,3b932233bfd69c1da78df7e38e5d34ba0667980d,.py,未実施,,未確認,,,未着手

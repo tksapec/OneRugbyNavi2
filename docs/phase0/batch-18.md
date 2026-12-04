@@ -49,3 +49,7 @@ Core残り5ファイルを全行確認。SeasonCatalogのチームID/所属、se
 ### 継続 checkpoint 11
 
 Android/iOS/MacCatalyst/Windows/Tizenの起動コード8ファイルを全行確認。MAUI共通初期化への経路を照合。権限・manifest設定は別途レビュー継続。累積実読88/368、未確認280。
+
+### 継続 checkpoint 12
+
+project/solution/SDK pin/ignore/platform manifest類16ファイルを実読。XML/plist/JSON parse 14件成功。Android権限とDB backup/device-transfer除外を確認。iOS privacy manifestのUserDefaults宣言欠落をC06条件付きP3として記録したが、現行targetはAndroidのみ。累積104/368、未確認264。

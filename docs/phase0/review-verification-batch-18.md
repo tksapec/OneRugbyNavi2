@@ -22,3 +22,10 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 ## 継続 checkpoint 4
 
 固定SHAの一時worktreeで合成年間表3行→製品parser→merge→SQLite Repositoryを使う一時xUnit試験を実行。1成功/0失敗/0 skip、2カテゴリ旧snapshotと予定seat/note保持をassert。試験・worktreeは除去。独立担当はPlayersPage.cs全行を読みC05を報告、実機試験未実施。全suite/analyzer/validator等は未実施。
+
+## 継続 checkpoint 12
+
+- Manifest/project format: project/Android/Windows XML 10件、Apple plist 3件、global.json 1件がすべてparse成功。
+- Android backup設定: database domainおよび schedule-user-v1.db と WAL/SHM/journalをcloud backupとdevice transfer双方から除外する規則を読取確認。manifest test suiteは未実行。
+- iOS privacy manifest欠落候補C06を確認。現在のtargetはAndroidのみ。Apple validator/iOS package検証は未実施。
+- 全suiteと各platform実機確認は未実施。
