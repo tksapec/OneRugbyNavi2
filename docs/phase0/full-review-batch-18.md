@@ -1,6 +1,6 @@
-# Batch 18 指摘候補（途中）
+# Batch 18 独立監査結果
 
-対象SHA: `6daf044a439bb0de7ba98b09372bed34c3d02e0d`。以下は条件付きの静的候補。実データによる発生と再現試験は未確認。
+対象SHA: `6daf044a439bb0de7ba98b09372bed34c3d02e0d`。各指摘の確度は本文ごとに記載し、静的候補、合成再現、文書artifact不整合を区別する。
 
 ## C01 日程保存キー衝突
 
@@ -10,9 +10,20 @@
 
 `PlayerCatalogDistributionService.cs:394` はactiveとprevious双方のshardを保護し、同:414以降で32 MiB予算を超える場合に失敗する。各世代が大きく互いに異なると第三世代への更新が容量不足で拒否され得る。旧世代は保持されるためデータ消去とは区別する。暫定P2候補。実データ規模、再現と保護shardの必要性を検証し、安全な容量・世代退避方式を検討する。
 
-## R01〜R08
+## R01〜R08（Batch 17独立レビュー項目の全体監査時点での整理）
 
-全件再確認未完了。R04/R05/R07の対象箇所を部分読取したが、競合再現や実端末動作は未検証。残りは未確認。
+対象固定treeの製品ソース368件を全件読了し、Batch 17の変更範囲と関連呼出経路も台帳から照合した。Batch 17の実装・テスト報告は[`batch-17.md`](batch-17.md)に記録されている。ここではその当時の検証結果を履歴として参照し、今回再実行した結果とは扱わない。
+
+- **R01 URL経由画像:** Batch 17記録では未検証URLを渡す表示経路を除去。現行固定treeの画像表示/取得経路を読み、検証済みcache・同梱画像・badge fallback、host/redirect/size/signature境界を確認。今回、画像通信と実機描画は未実施。
+- **R02 player envelope上限:** Batch 17記録ではactivation前の32 MiB上限および境界・retry試験を実施。配信実装・テストを読了。今回のsuite/候補データvalidatorは未実行。
+- **R03 観戦予定原子更新:** Batch 17記録では1 SQL更新とDB異常系を検証。Repository/呼出UI/テストを読了。今回DB異常系を再実行していない。
+- **R04 日程refresh世代競合:** season/generation/token経路とSQLite commit境界を読了。過去に関連単体試験あり。MAUI画面遷移・実端末の競合受入は未確認。
+- **R05 選手検索cancel復帰:** cancel/generation/画面離脱後の読込経路を読了。過去報告は一覧保持・復帰再検索。今回UI操作/全suite未実施。
+- **R06 seed/backup論理検証:** seed/backup validate/replace/restore経路と異常系テストを読了。Batch 17の過去検証は参照のみ。今回DB置換suiteは再実行していない。
+- **R07 backup世代保持:** 検証済み世代だけを保持するcleanup経路とテストを読了。ファイルシステム権限/OS故障系は未確認。
+- **R08 SQLite役割記述:** `docs/phase0/current-specification.md`および端末引継ぎ文書を読み、reference seed DBとschedule/user DBの役割を分離した記載を確認。実端末backup/restore動作は未確認。
+
+今回の全体静的監査で、これらの指摘に追加する確定回帰は見つからなかった。これは各過去テストの再実行や実端末受入を意味しない。
 
 ### C02 条件の訂正（r2独立レビュー）
 
@@ -158,3 +169,46 @@ cloud setup/doctor/env/coverage群、legacy catalog validator、v1→v2 migratio
 Batch 01設計/レビュー/検証からBatch 17までの19記録を全文確認し、台帳へ反映した。これらは当時の作業履歴として扱い、過去の成功テスト、特定SHAでのコード状態、モデル名・推論強度、候補選手データ、APK/署名、制約を現在の実行状態へ外挿しない。特に過去に「全体レビュー未完了」と記された資料もあり、本監査で現行固定treeを全件確認する要件の代替にはならない。
 
 累積台帳: 299/368 実読完了、69未確認（4途中を維持）。今回確認した履歴資料群について新たな現行製品不具合指摘は追加していない。残りはroot仕様、旧台帳/依存・license・coverage/performance/APK資料、計画・設計記録、CSV/JSON測定成果物。
+
+## 2026-12-04 監査継続: coverage記録
+
+Batch 09–17のcoverage報告9件を全文確認し台帳に記録した。各率は当時のCore/Infrastructure C#計測範囲で、MAUI画面、Android lifecycle、Python実行、データ事実の正しさを包含しない。テスト件数やcandidate manifestの有無も各報告の条件ごとに異なり、単純な時系列比較を品質保証とは扱わない。今回、再実行はしていない。
+
+累積: 308/368実読完了、60未確認、途中4。新たな現行コード指摘なし。
+
+## 2026-12-04 監査継続: root仕様書
+
+`OneRugbyNavi2_SPECIFICATION_UPDATED.md`全1,254行を確認した。旧章にSQLite名鑑、全選手ページ収集、学校集計、選手比較等の未実装計画が残る一方、冒頭で旧計画と現行仕様を区別し、`docs/phase0/current-specification.md`を現行仕様の正と明記している。したがって旧計画のみを根拠に現行実装の不具合とは判定しない。現行スナップショットはBatch 10時点と明示されており、後続履歴資料がその時点以降の補足を持つ。新しい不具合指摘は追加しない。
+
+累積: 309/368実読完了、59未確認、途中4。
+
+## 2026-12-04 監査継続: 依存・APKライセンス・旧レビュー台帳
+
+全123件の復元NuGet package metadata一覧、Batch 10の78 path review ledger、およびBatch 12–14/16–17のartifact license記録を確認した。過去記録はAPK hash、min/target API、ABI、debug署名、notice収録の範囲と残存するDEX/native/assembly-store attributionの限界を明示している。APKが同一hashだった時点・異なる時点を分けて記録し、古いartifact情報を現行の配布物とみなさない。法的な配布許諾や画像権利は確定しない。
+
+累積: 316/368実読完了、52未確認、途中4。今回新たなコード指摘なし。
+
+## 2026-12-04 監査継続: Phase 0引継ぎ・revision11・ライセンス記録
+
+Phase 0-A/A2、revision 11受入、Windows/Android実機引継ぎ、Batch 11 NuGet/Release license記録を全文確認した。記録ではSDK manager/Cloud task persistence、APK Debug署名、端末UI/backup、個別選手事実、完全binary SBOM/notice法的適合などの未確認が区別されている。構造validator通過は事実確認ではなく、revision 11候補は製品ブランチへ採用していない。引継ぎ資料を現在の端末作業承認と解釈しない。
+
+## C12 — 性能artifactのSQLite migration byte集計が不整合（確定した測定資料問題）
+
+**重大度:** P2（測定記録の信頼性。製品機能の障害ではない）
+**対象:** `docs/phase0/performance-batch-{11,12,13,14}*.json` と対応CSV 7組、参照する各性能報告
+**根拠:** 全7 JSONをparseし、CSVと相互照合した。各ファイルでp50/p95はサンプルのnearest-rank値と一致し、CSVのsummary fieldsはJSONと一致する。しかしSQLite migration 100行で`ExtraBytes`/CSV bytesは177,160、detail内`database-growth-bytes`は173,040。1,000行ではsummary 4,707,312、detail 0。7 JSON全てで同じ不一致がある。現在の`tools/performance/Program.cs`の対象コードは両値を同一の差分式から生成しており、現在ソースでこの不一致を作れない。測定実行時のハーネス版またはartifact加工/転記のどれが原因か、現物記録だけでは特定できない。
+**影響:** 時間、allocation、recordsは内部サンプルとJSON/CSVで整合する。一方、migrationのファイル成長量についてはsummaryとdetailのどちらが正しいか確認できず、このフィールドの容量比較根拠に使えない。
+**必要対応案:** 次回性能計測を行う際、生成したexe/source SHAを一緒に保存し、1件のmigrationで直前/直後のDB+WALサイズを記録する。JSON/CSV exportの両表示が同一値となる自動検証を追加する。既存履歴の正値は推測で修正しない。
+
+### 性能結果群の検証範囲
+
+Batch 10–15性能Markdown 6件、Batch11–14のbaseline/final CSV/JSON 14件、APK SBOM CSV 2件、license audit CSV、Batch11 file inventory CSVを全レコード読み込み/parseし、重複path、SHA形式、行数、summary/反復データを確認した。SBOM表は34 paths各一意、byte値とSHA形式に異常なし。NuGet license auditは123 package/versionが一意、direct 5/transitive 118、Nuspec license metadataあり。6 packageにNuGet cache内license/notice file欄が空で、SPDX license metadataは存在する。性能14 JSONはいずれも配列件数19/20で、p50/p95はサンプルから再計算した値と一致。C12のbyte fieldは解消せず、legacy SQLite file-growthの過去数値は確定保留。
+
+累積台帳: 346/368実読完了、22未確認、途中4。
+
+
+## 継続 checkpoint 19 — Superpowers履歴資料の全件確認
+
+残るSuperpowers plans 12件、specs 8件、reports 2件をそれぞれ本文末尾まで読了し、台帳の最終22行を実読完了へ更新した。計画書中の命令・ブランチ方針は各文書の日時付きscope updateや後続仕様で限定された履歴資料として扱い、現在の指示や規範へ昇格させていない。Div2/Div3報告はYakultの公式プロフィール停止による当時の測定値確認限界と、Core test未実施を記録している。これは2026-11-15時点の調査限界で、現在のカタログ値を独立検証した証拠ではない。Div1報告の一次情報間差異も未解決として保持されている。現行コードの追加不具合はこの文書群から確定しない。
+
+**最終台帳:** 固定対象368 pathすべて実読完了、未確認0、途中0。履歴文書も本文確認済み。各文書の記載事項・過去の検証結果を現行動作の証拠には転用していない。

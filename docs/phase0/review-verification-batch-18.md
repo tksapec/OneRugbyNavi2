@@ -1,4 +1,4 @@
-# Batch 18 検証（途中）
+# Batch 18 検証・監査台帳
 
 - 固定branch/HEAD/statusと指示書remote SHAを確認。対象HEADのworkflow一覧は空。
 - `tools/cloud/doctor-maui11.sh`: exit 0。
@@ -48,3 +48,18 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 
 - 継続 checkpoint 17: `validate_player_catalog.validate()` へnested null rowを渡してAttributeErrorを再現（C10）。v1→v2 migration toolをTEMP出力で2回実行し、shard削除後も同revision再実行がexit 0で欠損が残ることを確認（C11）。
 - 台帳: 368ファイル、実読完了165、未確認203。
+
+## 継続 checkpoint 18 — 履歴仕様・性能/license artifact
+
+- Batch 01–17各記録、root仕様書、Phase 0引継ぎ、revision11 review、license/coverage/performance/APK資料を固定対象treeの履歴文書として確認。root仕様は旧章とcurrent-specification.mdの優先関係を明記。
+- APK SBOM各34 entry、NuGet audit 123 records、Batch11 inventory 319 path、各performance CSV/JSON 14ファイルを全件parse。performance JSONのp50/p95はsampleから再計算一致、JSON/CSV要約も一致。
+- 例外として、SQLite migration byte summaryとdetailが全7 JSONで不一致（100 rows 177,160 vs 173,040、1,000 rows 4,707,312 vs 0）。C12を測定資料の確定不整合として記録。時間/割当値のサンプル整合は維持。
+- 台帳は368 rows、実読完了346、未確認22、途中4。残る22ファイルはSuperpowers plans/specs/reports。製品コード/テスト/設定変更なし。
+
+
+## 継続 checkpoint 19 — 全368ファイルの監査完了
+
+- 固定対象SHA `6daf044a439bb0de7ba98b09372bed34c3d02e0d` の台帳368 pathをすべて実読完了へ更新。状態集計は実読完了368、途中0、未確認0。
+- 最終22件（Superpowers plans 12、specs 8、reports 2）は本文全体と後日付scope update/後続報告を確認。履歴手順に含まれるmain/実装等の指示は現在の作業権限に適用していない。
+- 追加テスト、全suite、catalog validator、静的analyzer、NuGet audit、Android実機検証は今回実行していない。過去記録の成功値を今回の検証として扱っていない。既に個別記録したC01/C09-C12等の再現証拠は記録時点の限定条件を維持。
+- 製品ソース、テスト、設定、選手データは未変更。更新対象は監査記録4ファイルのみ。GitHub Actionsは起動していない。

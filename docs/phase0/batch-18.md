@@ -1,10 +1,10 @@
-# Batch 18 途中記録
+# Batch 18 監査記録（進捗履歴と最終状態）
 
-対象 `6daf044a439bb0de7ba98b09372bed34c3d02e0d`、指示書 `73b0078cb4012979d46d2dc02bb37cf307090622`。監査は未完了。追跡368ファイル中、6ファイルを部分確認、362ファイル未確認、実読完了0。台帳参照。製品コードの変更なし。
+対象 `6daf044a439bb0de7ba98b09372bed34c3d02e0d`、指示書 `73b0078cb4012979d46d2dc02bb37cf307090622`。以下の冒頭記述は監査開始時点の履歴であり、最終状態は末尾の「最終継続記録」を参照。製品コードの変更なし。
 
-Superpowers using-superpowers、requesting-code-review、receiving-code-review、systematic-debugging、verification-before-completionを実際に読み込み、独立担当の指摘をソースで照合した。plugin版は確認不能。独立担当1名は指定 GPT-6.1 Terra / low で起動、実際のモデルと推論強度の確認は不可。主担当は環境通知により GPT-6.1 Terra、推論強度は未確認。固定環境doctor成功。全体検証は未実施。
+【開始時点の履歴】Superpowers using-superpowers、requesting-code-review、receiving-code-review、systematic-debugging、verification-before-completionを読み込み、独立担当の指摘をソースで照合した。plugin版は確認不能。固定環境doctorは開始時に成功。下記の初期判定は後続 checkpoint より前の状態であり、現在の完了状況を表さない。
 
-判定: (c) 監査未完了。下記候補は条件付きの静的根拠であり、再現・重大度確定は未実施。R01〜R08の全面再確認、全ファイルの実読、境界横断監査、テスト/analyzer等は残っている。ローカル移行の判断は保留。
+【開始時点の判定】監査未完了。R01〜R08の全面再確認、全ファイルの実読、境界横断監査が残っていた。ローカル移行の判断は保留（この制約は最終checkpointでも維持）。
 
 ## r2 checkpoint 1
 
@@ -77,3 +77,16 @@ Python data-maintenance/release工具群を実読し、JSON配列rootを含む�
 ### 継続 checkpoint 17
 
 Cloud setup/doctor/env/coverageとlegacy catalog validator/migration toolを完読。C10のmalformed row例外、C11の同revision欠損shardをそれぞれ再現。累積実読165/368、未確認203。
+
+## 継続状況（2026-12-04後続）
+
+- Batch 01–17の履歴、root仕様、Phase 0/revision11/license/coverage/performance/APK資料を読み、構造化成果物を全件照合。最新台帳は346/368実読完了、22未確認、途中4。
+- C12: 性能記録7 JSONでSQLite migration file-byte summary/detailが一致しない。p50/p95は反復値、CSV summaryはJSON summaryと一致。byte量は正値を判定できず、測定資料の問題として記録。
+- 監査残りはSuperpowersのplan/spec/report 22件。製品コード、テスト、設定、player dataは変更していない。
+
+
+## 最終継続記録 — 2026-12-04
+
+固定対象SHA `6daf044a439bb0de7ba98b09372bed34c3d02e0d` の全368ファイルについて、レビュー台帳上の実読を完了した（368完了、0途中、0未確認）。最後に残っていたSuperpowers計画書・設計書・報告書22件を全文確認し、過去の指示や検証値を現行状態と混同しないよう履歴として分類した。最終指摘C12は過去性能artifactのSQLite migration byte値集計不一致で、製品障害とは区別して記録した。
+
+製品コード・テスト・設定・選手データの変更なし。今回の最終工程ではsuite/validator/analyzer/Android実機を再実行していない。既出指摘の証拠・限界はfull-reviewに保持。監査成果4文書を作業ブランチへ保存し、リモートSHA一致とclean statusを確認して停止する。
