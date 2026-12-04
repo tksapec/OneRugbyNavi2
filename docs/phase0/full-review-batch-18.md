@@ -65,3 +65,7 @@ MatchDetailPage/PlayerDetailPage/PlayerFiltersPage/RankingPageと登録カテゴ
 ## 継続 checkpoint 10
 
 XAML全6ファイル、共通PageStyles、global type aliasesを全行確認。AppShell TabBarとroute、MainPageのevent binding/data template/accessibility labels、theme resourceのlight/dark対応を照合。6ファイルをXML parserで検査し全件parse成功。今回範囲で新規確定指摘なし。累積実読80/368、未確認288。
+
+## 継続 checkpoint 11
+
+Android/iOS/MacCatalyst/Windows/Tizenのentrypoint 8ファイルを全行実読。Android activity launch/configuration flags/status bar条件、各platformからの共通MauiProgram起動を確認。設定manifest/permissionsは別groupで確認する。今回範囲で新規確定指摘なし。累積実読88/368、未確認280。

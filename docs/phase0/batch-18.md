@@ -45,3 +45,7 @@ Core残り5ファイルを全行確認。SeasonCatalogのチームID/所属、se
 ### 継続 checkpoint 10
 
 全XAML 6ファイルと共通style/type aliasを全行確認し、XML parse 6件成功。AppShell route、schedule list binding、アクセシビリティ記述、light/dark resourceを確認。累積実読80/368、未確認288。
+
+### 継続 checkpoint 11
+
+Android/iOS/MacCatalyst/Windows/Tizenの起動コード8ファイルを全行確認。MAUI共通初期化への経路を照合。権限・manifest設定は別途レビュー継続。累積実読88/368、未確認280。

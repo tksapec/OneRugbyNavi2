@@ -73,24 +73,24 @@ OneRugbyNavi2.sln,985a1d3d7b5575ce42bcffe4d78e9c7713c5959f,.sln,未実施,,未�
 OneRugbyNavi2_SPECIFICATION_UPDATED.md,abe07ec5a6bcd08a1d99d045a8e7a00de45c17ea,.md,未実施,,未確認,,,未着手
 PageStyles.cs,2eca8ee66926f767fc321da4e5f3d4db07c3aefa,.cs,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Platforms/Android/AndroidManifest.xml,c02385a95aa1f3fc5dec4427e1177841bfbfad22,.xml,未実施,,未確認,,,未着手
-Platforms/Android/MainActivity.cs,574540892228fe9bee75bc401d93a63800cc177c,.cs,未実施,,未確認,,,未着手
-Platforms/Android/MainApplication.cs,45a5a33f4b4a972c053fa9e01fc5189eb24accb2,.cs,未実施,,未確認,,,未着手
+Platforms/Android/MainActivity.cs,574540892228fe9bee75bc401d93a63800cc177c,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
+Platforms/Android/MainApplication.cs,45a5a33f4b4a972c053fa9e01fc5189eb24accb2,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Android/Resources/values/colors.xml,be0637787394c57f40d5bcbce7d42248977cdd1d,.xml,未実施,,未確認,,,未着手
 Platforms/Android/Resources/xml/backup_rules.xml,87887ab47ce26fa48b0b67d6eab518de3dcdc376,.xml,未実施,,未確認,,,未着手
 Platforms/Android/Resources/xml/data_extraction_rules.xml,754c5d684a710046095065c7d2772e61b3a0674e,.xml,未実施,,未確認,,,未着手
-Platforms/MacCatalyst/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,未実施,,未確認,,,未着手
+Platforms/MacCatalyst/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/MacCatalyst/Entitlements.plist,2edb2039d5b7d0ffb2c62ab06e549653c8adca9b,.plist,未実施,,未確認,,,未着手
 Platforms/MacCatalyst/Info.plist,5b54f4af73c609e04d1ea5a08ff93c073e293680,.plist,未実施,,未確認,,,未着手
-Platforms/MacCatalyst/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,未実施,,未確認,,,未着手
-Platforms/Tizen/Main.cs,4399a568c23a837b0c19d8b4836b127d9bfb3633,.cs,未実施,,未確認,,,未着手
+Platforms/MacCatalyst/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
+Platforms/Tizen/Main.cs,4399a568c23a837b0c19d8b4836b127d9bfb3633,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Tizen/tizen-manifest.xml,e675c4460407d2a41403e98557a496ed4c12d308,.xml,未実施,,未確認,,,未着手
 Platforms/Windows/App.xaml,4f38817c8d99a9ebfb3ae6f36556eb4ff648e9c4,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
-Platforms/Windows/App.xaml.cs,8a39325d6d7b8082c0ab4b21d3c0517362014ae6,.cs,未実施,,未確認,,,未着手
+Platforms/Windows/App.xaml.cs,8a39325d6d7b8082c0ab4b21d3c0517362014ae6,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Windows/Package.appxmanifest,37f87257248112fb4e9f7d99e57b379775202de6,.appxmanifest,未実施,,未確認,,,未着手
 Platforms/Windows/app.manifest,397ec01b2820be3b1fa84efe06e6b3cf5cdd22ba,.manifest,未実施,,未確認,,,未着手
-Platforms/iOS/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,未実施,,未確認,,,未着手
+Platforms/iOS/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/iOS/Info.plist,6fb6c47aae9ebe28bf43fac556b4c1039c5c0dcd,.plist,未実施,,未確認,,,未着手
-Platforms/iOS/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,未実施,,未確認,,,未着手
+Platforms/iOS/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/iOS/Resources/PrivacyInfo.xcprivacy,d5dba6ee323ccb7ec93a737ff91debb01b5339d7,.xcprivacy,未実施,,未確認,,,未着手
 PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
