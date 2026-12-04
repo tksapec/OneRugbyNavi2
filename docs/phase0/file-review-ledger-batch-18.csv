@@ -45,14 +45,14 @@ DataModels.cs,77031f516e83c2f4f473a1e5bb624f0bc228041a,.cs,未実施,,未確認,
 HomePage.cs,4d230b2a20e31568b45713681f64ad1116ec0fd4,.cs,未実施,,未確認,,,未着手
 ImageAssetCache.cs,2551867391aa47dd1087882624044b78812e5334,.cs,未実施,,未確認,,,未着手
 InfoPage.cs,1bbd4660823841641f601a94645a84dda0368f18,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs,50436076e7d9183d5deef500b237f8d61821c219,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs,c0d131b619ee370c07f269d113f6a52620e6e9ba,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/BoundedHttpContent.cs,91be91b2fc30912958ee1b48b66be70c73803d83,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs,c2a6d009d12dc36735f032382378e218e8fdbd6a,.cs,部分読取,主担当・独立担当,途中,関連コード抜粋,,全体実読未完了
-Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneSeasonDetector.cs,fa5dd2e4a9e63fb358badbd2608b3c5ba7e7c879,.cs,未実施,,未確認,,,未着手
+Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs,50436076e7d9183d5deef500b237f8d61821c219,.cs,全行実読・呼出関係照合,主担当,実読完了,1-47: 予定モデル、キー優先順位; AttendancePlanStore・Repository照合,現時点で未検出,固定SHA; テスト・横断監査は継続
+Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs,c0d131b619ee370c07f269d113f6a52620e6e9ba,.cs,全行実読・呼出関係照合,主担当,実読完了,1-47: season/categoryと曖昧照合; AttendancePlanStore呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
+Infrastructure/OneRugbyNavi2.Infrastructure/BoundedHttpContent.cs,91be91b2fc30912958ee1b48b66be70c73803d83,.cs,全行実読・呼出関係照合,主担当,実読完了,1-54: origin・上限・取消; ScheduleFetcher・TeamCatalogFetcher呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
+Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs,c2a6d009d12dc36735f032382378e218e8fdbd6a,.cs,全行実読・呼出関係照合,主担当,実読完了,1-580: seed/backup/restore、schema、cache、version比較; R06/R07条件付き残件,R07候補,固定SHA; テスト・横断監査は継続
+Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneSeasonDetector.cs,fa5dd2e4a9e63fb358badbd2608b3c5ba7e7c879,.cs,全行実読・呼出関係照合,主担当,実読完了,1-43: 年度抽出・次年判定; TeamIndexParser呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj,e7b55daf1231e582427e4d91e07f5a038c4d5baa,.csproj,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs,a197f82484cf035467e370e67f10d415541390b3,.cs,部分読取,主担当・独立担当,途中,関連コード抜粋,,全体実読未完了
-Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs,e2e0f147137262b9407d6beaa62de17980cc1455,.cs,未実施,,未確認,,,未着手
+Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogDistributionService.cs,a197f82484cf035467e370e67f10d415541390b3,.cs,全行実読・呼出関係照合,独立担当,実読完了,1-695: v2取得・世代切替・容量・cache・検証; C02条件を独立担当が精査,C02,固定SHA; テスト・横断監査は継続
+Infrastructure/OneRugbyNavi2.Infrastructure/PlayerCatalogUpdateService.cs,e2e0f147137262b9407d6beaa62de17980cc1455,.cs,全行実読・呼出関係照合,主担当,実読完了,1-137: v1 manifest/catalog取得・上限・比較・保存; PlayersPage呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleCacheStore.cs,665174b6041a9dc5246ec4eb3773b02c0fcb8e9f,.cs,未実施,,未確認,,,未着手
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleFetcher.cs,9546646c34beafc244110cd001b20656e450e2ef,.cs,部分読取,主担当・独立担当,途中,関連コード抜粋,,全体実読未完了
 Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleSqliteRepository.cs,2049fe86e4d2c71890a9ad1c541441e8342c4859,.cs,部分読取,主担当・独立担当,途中,関連コード抜粋,,全体実読未完了

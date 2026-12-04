@@ -4,3 +4,9 @@
 - `tools/cloud/doctor-maui11.sh`: exit 0。
 - 全suite、revision11 validator、analyzer、NuGet scan、実機検証は未実施。Batch17の既往証拠を今回の検証として扱わない。
 - 独立担当1名はSQLite・選手配信の一部を静的確認、試験未実施。2候補を主担当が関連コードで照合。全範囲監査は未完了。
+
+## r2 checkpoint 1
+
+- 固定treeと台帳: 368件、path重複0、blob不一致0。指示書remote SHA一致。
+- C02独立レビュー: 対象サービス695行を確認。前回の3世代合計に関する表現を修正。合成fixture未実施。
+- 対象テスト/全suite/validator/analyzer/NuGet/実機は今回未実施。続きはScheduleSqliteRepository.cs全行およびC01の隔離再現から。

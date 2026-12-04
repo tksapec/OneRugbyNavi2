@@ -5,3 +5,7 @@
 Superpowers using-superpowers、requesting-code-review、receiving-code-review、systematic-debugging、verification-before-completionを実際に読み込み、独立担当の指摘をソースで照合した。plugin版は確認不能。独立担当1名は指定 GPT-6.1 Terra / low で起動、実際のモデルと推論強度の確認は不可。主担当は環境通知により GPT-6.1 Terra、推論強度は未確認。固定環境doctor成功。全体検証は未実施。
 
 判定: (c) 監査未完了。下記候補は条件付きの静的根拠であり、再現・重大度確定は未実施。R01〜R08の全面再確認、全ファイルの実読、境界横断監査、テスト/analyzer等は残っている。ローカル移行の判断は保留。
+
+## r2 checkpoint 1
+
+改訂指示書SHA `a42a1d061d17c4e3ca079b277c651ba9247cd9d0`を参照し、台帳368 path/blobを対象treeと照合して不一致0。Infrastructure 7ファイルを全行実読（うち配信サービスは再利用した独立担当が全行確認）。残りを含む横断検証は継続。前回のC02を条件修正し、backup mtime順のC03を条件付き候補として追加。主担当モデルは環境通知 GPT-6.1 Terra、推論強度未確認。Superpowers 5 skillを再読・適用、版情報未確認。
