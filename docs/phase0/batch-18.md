@@ -72,3 +72,8 @@ Player catalog配信/更新、Schedule SQLite repository、Pythonデータ工具
 ### 継続 checkpoint 16
 
 Python data-maintenance/release工具群を実読し、JSON配列rootを含む合成releaseでvalidatorの未処理AttributeErrorを再現（C09）。ネットワーク更新系は実行なし。累積実読155/368、未確認213。
+
+
+### 継続 checkpoint 17
+
+Cloud setup/doctor/env/coverageとlegacy catalog validator/migration toolを完読。C10のmalformed row例外、C11の同revision欠損shardをそれぞれ再現。累積実読165/368、未確認203。

@@ -131,3 +131,24 @@ PlayerCatalogTests (919行)、PlayerCatalogDistributionTests、PlayerCatalogUpda
 ## 継続 checkpoint 16
 
 Pythonのカタログ訂正・Shizuoka roster・重複統合・履歴正規化・画像整形・RugbyDB履歴取込、v2 release builder/update/validatorとそれらのテストを全行確認。v2 validatorの不正root例外を合成in-memory releaseで再現しC09を記録。C08は静的制御フロー候補。既存の取得/適用スクリプトはネットワーク実行していない。累積実読155/368、未確認213。
+
+
+## C10 Legacy catalog validatorの不正nested rowで未処理例外（再現済み、P3）
+
+**根拠:** `tools/validate_player_catalog.py:122-126` は `registrationCategories` を反復し、rowがdictか確認する前に `category.get(...)` を呼ぶ。`main` にも例外処理がないため、壊れたローカルJSONを検証するとtracebackになる。
+
+**再現/影響:** bundled catalogをメモリ上で複製し、1件の `registrationCategories` rowを `null` に置換して `validate()` を呼ぶと `AttributeError: 'NoneType' object has no attribute 'get'`。データの不正自体は検出対象だが、人向けエラー一覧にせずtracebackで終わるため診断性が低い。データ改変・アプリ実行には影響しない。
+
+**推奨/検証:** row typeを明示検査しvalidation errorへ追加。`null`/scalar/malformed collection fixtureで終了コード1、tracebackなし、該当path/rowを含むエラーになることを確認する。今回はファイル変更なし。
+
+## C11 同revision移行ツールが欠損shardを成功扱いする（再現済み、P2）
+
+**根拠:** `tools/migrate_player_catalog_v2.py:32-44` はreleaseを作り直した後、既存manifestと生成manifestが同じrevisionかつ同じ内容なら、shardファイルを調べず「no files changed」で終了する。
+
+**再現/影響:** 出力先を隔離TEMPへ作り、現行bundled catalogをrevision 11で移行してからmanifestの先頭shardを削除し、同一コマンドを再実行。初回・再実行とも終了コード0で、再実行は「Manifest is already at this revision; no files changed.」を表示し、shardは欠損のまま残った。壊れたrelease directoryが正常と誤認され、後続validator/distributionが壊れる可能性がある。実データ配信先を操作した試験ではない。
+
+**推奨/検証:** 同revision no-op前に、manifestが参照する全shardの存在・byte length・SHAを検証する。完全一致ならno-op、欠損/破損時は明示的失敗（または安全に復元する仕様を定義）。正常な同revision no-op、欠損、改変、孤立ファイルを隔離出力で検証する。今回product dataは変更していない。
+
+## 継続 checkpoint 17
+
+cloud setup/doctor/env/coverage群、legacy catalog validator、v1→v2 migration toolを全行確認。既存SDK/環境を変更・再構築していない。C10の不正category row例外を関数呼出しで再現し、C11の欠損shard成功扱いを一時出力でCLI再現。台帳実読165/368、未確認203/368。

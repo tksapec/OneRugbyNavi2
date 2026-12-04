@@ -45,3 +45,6 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 - 継続 checkpoint 16: Python v2 validatorの合成不正shard root `[]` で `AttributeError` が漏れることを関数レベルで再現。CLI tracebackなし動作は未修正のため未検証。
 - maintenance/network toolsは静的読取のみ、外部アクセスなし。
 - 台帳: 368ファイル、実読完了155、未確認213。
+
+- 継続 checkpoint 17: `validate_player_catalog.validate()` へnested null rowを渡してAttributeErrorを再現（C10）。v1→v2 migration toolをTEMP出力で2回実行し、shard削除後も同revision再実行がexit 0で欠損が残ることを確認（C11）。
+- 台帳: 368ファイル、実読完了165、未確認203。
