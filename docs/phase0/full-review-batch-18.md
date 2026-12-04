@@ -41,3 +41,7 @@ Repository全750行を確認。`schedule_fixtures`のPRIMARY KEYはseason/catego
 ## C05 選手画面離脱中の初回読込完了（P3候補・静的）
 
 `PlayersPage.cs:187-200,203-212,215-249` では初回読込中に画面を離れても、読込完了後に旧ページ上で検索・自動更新が始まり得る。共有カタログ更新の継続は意図的な可能性があるため、動作を障害と断定しない。表示状態を明確にして、旧画面のUI反映と不要な自動開始を避ける選択肢を検討する。実機のイベント順序・影響は未確認。
+
+## 継続 checkpoint 5
+
+基準treeのCore 16ファイル（お気に入り解決、画像ヘッダー/寸法検証、試合モデル、選手manifest/catalog parser/cache/search/registration/history、配信モデル等）を全行実読。ScheduleViewModelと関連Core 11ファイルも全行確認し、MainPage/MatchDetail/Attendance/TeamCatalog/Logo等の呼出元を検索。該当Coreテストの有無と主な呼出箇所も照合した。今回の範囲で新規の再現可能指摘は未確定。台帳実読41/368、未確認327。全テスト実行は指示書の固定targetでの全体完了時に扱い、今回未実施。

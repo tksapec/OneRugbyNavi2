@@ -21,3 +21,7 @@ ScheduleSqliteRepository.cs全750行を実読。C01の複合主キー重複時�
 ## 継続 checkpoint 4
 
 MainPage.xaml.cs全1415行、ScheduleCacheStore.cs全414行、ScheduleTableParser.cs全303行を主担当が実読。独立担当はPlayersPage.cs全685行を実読し、条件付きC05を報告。C01は固定SHA隔離worktreeの一時試験で年間表HTMLから実Repositoryまで再現（1成功）、旧snapshotと観戦予定保持を確認。一時worktreeと試験を除去。C04/C05は静的な条件付き候補で実機未確認。次: 残りInfrastructure/関連Coreの実読、C02容量・C03 mtime、R01〜R08横断。
+
+### 継続 checkpoint 5
+
+Core 16ファイルとScheduleViewModel/共通Core 12ファイルの全行読了、主要な呼出箇所および関連テスト参照を確認。入力検証、画像境界、catalog parsing/cache、search scope、team history期間、試合状態、カテゴリ解決、URI検証を確認し、今回範囲で新規の確定指摘なし。累積実読41/368、未確認327。全体監査は継続。
