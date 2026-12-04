@@ -61,7 +61,7 @@ Infrastructure/OneRugbyNavi2.Infrastructure/ScheduleViewModel.cs,fb2d9e2d442eeb7
 Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogFetcher.cs,edfa2b0c35ac25aab0303c040d314a3650a006b8,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
 Infrastructure/OneRugbyNavi2.Infrastructure/TeamCatalogParser.cs,10b899a1edd186ce93fbcf876912c43974551036,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
 Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs,284c02a779337a0958e939af6940be89a978dbc5,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,network/cache/manifest・HTML parser・URI境界・季節/部分状態を確認,,全行確認。新規の確定指摘なし、異常系を含む横断監査継続中
-LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,未実施,,未確認,,,未着手
+LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,全行/メタデータ実読+形式検証,主担当,実読完了,全512行。NOTICE/license本文とpackage referencesを読む。project direct package referencesと照合,Notice includes direct/runtime/native assets; Android transitive APK exact inventory is build artifact specific and not verified here,未着手
 MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 MainPage.xaml.cs,9b02aa3067e76c620c3582b0cd81615fd7cec9e9,.cs,全行実読・関連呼出照合,主担当,実読完了,1-1415: 初期化・日程更新・世代・画面操作・削除,C04,固定SHA; 実機・全呼出横断確認は継続
 MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
@@ -79,11 +79,11 @@ Platforms/Android/Resources/values/colors.xml,be0637787394c57f40d5bcbce7d4224897
 Platforms/Android/Resources/xml/backup_rules.xml,87887ab47ce26fa48b0b67d6eab518de3dcdc376,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/Android/Resources/xml/data_extraction_rules.xml,754c5d684a710046095065c7d2772e61b3a0674e,.xml,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/MacCatalyst/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/MacCatalyst/Entitlements.plist,2edb2039d5b7d0ffb2c62ab06e549653c8adca9b,.plist,未実施,,未確認,,,未着手
+Platforms/MacCatalyst/Entitlements.plist,2edb2039d5b7d0ffb2c62ab06e549653c8adca9b,.plist,全行/メタデータ実読+形式検証,主担当,実読完了,全ファイル読取+XML parse成功。active target/platform scopeとpermission/entitlementを確認,,未着手
 Platforms/MacCatalyst/Info.plist,5b54f4af73c609e04d1ea5a08ff93c073e293680,.plist,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
 Platforms/MacCatalyst/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Tizen/Main.cs,4399a568c23a837b0c19d8b4836b127d9bfb3633,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
-Platforms/Tizen/tizen-manifest.xml,e675c4460407d2a41403e98557a496ed4c12d308,.xml,未実施,,未確認,,,未着手
+Platforms/Tizen/tizen-manifest.xml,e675c4460407d2a41403e98557a496ed4c12d308,.xml,全行/メタデータ実読+形式検証,主担当,実読完了,全ファイル読取+XML parse成功。active target/platform scopeとpermission/entitlementを確認,,未着手
 Platforms/Windows/App.xaml,4f38817c8d99a9ebfb3ae6f36556eb4ff648e9c4,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Platforms/Windows/App.xaml.cs,8a39325d6d7b8082c0ab4b21d3c0517362014ae6,.cs,全行実読,主担当,実読完了,platform entry point・activity lifecycle・main launch attributes,,全行確認。アプリサービス作成の共通経路を確認
 Platforms/Windows/Package.appxmanifest,37f87257248112fb4e9f7d99e57b379775202de6,.appxmanifest,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
@@ -96,83 +96,83 @@ PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,全行実読
 PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 PlayerFiltersPage.cs,0d29f7ccf77d210f2ab884a6448d37589130cb77,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 PlayersPage.cs,5cdc0fffa56548fbbf1513e6d57f7d095b7ae833,.cs,全行実読・関連呼出照合,独立担当,実読完了,1-685: 読込・検索・離脱復帰・更新,C05,固定SHA; 実機・全呼出横断確認は継続
-Properties/launchSettings.json,4f857936f4f5123afe9f16318741b2adb1d746c4,.json,未実施,,未確認,,,未着手
+Properties/launchSettings.json,4f857936f4f5123afe9f16318741b2adb1d746c4,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,JSON parse; project/runtime usage reference checked,,未着手
 RankingPage.cs,4a52f5fc9fdb74d69970f1fd20663ff9db923142,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
-Resources/AppIcon/appicon.png,1e7a8aebfb9d84706d96eb341cadea0aec6fdbd8,.png,未実施,,未確認,,,未着手
-Resources/Fonts/OpenSans-Regular.ttf,29bfd35a2bfdd92b6e8b4ec2970f4d1eebf49357,.ttf,未実施,,未確認,,,未着手
-Resources/Fonts/OpenSans-Semibold.ttf,54e7059cf36359cb5a3860085714a95306af0dea,.ttf,未実施,,未確認,,,未着手
-Resources/Images/Teams/chugoku_electric_power_red_reglions.png,a2465ce9450f6dea6960511876b9f6bea5593d68,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/green_rockets_tokatsu.png,3d32306dc61501e0e1a1133e72a7722e4d5cb465,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/hanazono_kintetsu_liners.png,a4a8fdbf1efb95f6122a052ecf4db6391b4d4d93,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/hino_red_dolphins.png,3e918d20ee247103745db3d027f51b7db003ceb1,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/jr_east_green_warriors_tokatsu_2026.png,ebae434aa7581256e43ff2f5a4924c863c5dd7f5,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/kawagoe_sayama_secom_rugguts_2026.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/kobelco_kobe_steelers.png,204af1f8270c5087b4e3f28fcc6b16ace7bf3361,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/kubota_spears_funabashi_tokyo_bay.png,6f67a322020140edc90097a0c5296008d28ef068,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/kurita_water_gush_akishima.png,c373ddc9865973ce22511d4fb5e6a502cc6c8b58,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/kyuden_voltex.png,4d5905faa5a099b928ae4c713a1602c82d3cc3c1,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/lelir_fukuoka.png,38aeaa416a5531628768407fce52f2736fa2b370,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/maruwa_momotaros_narita_2026.png,1c0db8153d91d314071ddcd6591ea3fdfce4b1bc,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/mazda_skyactivs_hiroshima_2026.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/mie_honda_heat.png,9d1697b2d85c4d770a0d5fa9d9e0b021f24f5d7d,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/mitsubishi_sagamihara_dynaboars.png,21c96092dfb0f717093c88d287a835daaf6e7970,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/nippon_steel_kamaishi_seawaves.png,991cdbcf08ebb03aaca73b5bc162f0701e6486e1,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/red_hurricanes_osaka.png,18f2056eee7323909d3e4975773413d7451dfc4c,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/ricoh_blackrams_tokyo.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/ricoh_blackrams_tokyo_2026.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/saitama_panasonic_wild_knights_2026.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/saitama_wild_knights.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/sayama_secom_rugguts.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/shimizu_koto_blue_sharks.png,843dea85bbd143385e729def19b0f05be570db00,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/shizuoka_blue_revs.png,eae4d9a2fbe552d8f662114fcb3e435dc557d48e,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/skyactivs_hiroshima.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/tochigi_honda_heat_2026.png,3e5ae807abd266af5a65ec9f814e032cf698bdec,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/tokyo_sungoliath.png,d0e385fde2fd6d5bdb1e3f8daa94291c3223b8d3,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/tokyo_suntory_sungoliath_2026.png,e049aff3febf50758cd70587ab131c48660b45ec,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/toshiba_brave_lupus_musashi_2026.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/toshiba_brave_lupus_tokyo.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/toyota_shuttles_aichi.png,2f7ee43488c8d61c38ac0f192ab0e467a4a43f0b,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/toyota_verblitz.png,496a14d54ed81a0bc027a270a50c2bca15d576c3,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/urayasu_d_rocks.jpg,9692ee314e4246d444f8a09a51c45e2bafbe823d,.jpg,未実施,,未確認,,,未着手
-Resources/Images/Teams/yakult_levins_toda.png,d1294cac7ebf58845313d1535917906aa1866468,.png,未実施,,未確認,,,未着手
-Resources/Images/Teams/yokohama_canon_eagles.png,375ae6b3b93f3f8f04541cdc2b1b9d6505c00adf,.png,未実施,,未確認,,,未着手
-Resources/Images/nav_calendar.svg,35c9e573f65a7adf3d17f4337a08dfcff190820d,.svg,未実施,,未確認,,,未着手
-Resources/Images/nav_home.svg,656d39f1280eaff66e6e1e5034695001e6061c99,.svg,未実施,,未確認,,,未着手
-Resources/Images/nav_jersey.svg,9db14a8f32af65f2b39576e26b903bd063eb71ec,.svg,未実施,,未確認,,,未着手
-Resources/Images/nav_more.svg,ec537ede8e1516eb31b21669619915b13c38027e,.svg,未実施,,未確認,,,未着手
-Resources/Images/nav_teams.svg,67204f62784cc530b0f5b99826f38cfaea253696,.svg,未実施,,未確認,,,未着手
-Resources/Images/schedule_filter.svg,3a6f0529b4c392d19503f159108baef51c87fbd3,.svg,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/100/team_logo_7af6f1cfcb85.png,e160d8553f3107485f84ce01a46044eeed65ebd0,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/101/team_logo_bdac70286475.png,204af1f8270c5087b4e3f28fcc6b16ace7bf3361,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/102/team_logo_a8edc4f112c0.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/103/team_logo_3389337fcac4.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/104/team_logo_28af8ed7f66e.png,496a14d54ed81a0bc027a270a50c2bca15d576c3,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/105/team_logo_c562403565ee.png,9d1697b2d85c4d770a0d5fa9d9e0b021f24f5d7d,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/106/team_logo_23943a07203e.png,21c96092dfb0f717093c88d287a835daaf6e7970,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/107/team_logo_e875f4317993.png,375ae6b3b93f3f8f04541cdc2b1b9d6505c00adf,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/108/team_logo_1bf3437ef5b0.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/109/team_logo_fd88b8600fc8.png,3d32306dc61501e0e1a1133e72a7722e4d5cb465,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/110/team_logo_e796c6e56e7c.png,4d5905faa5a099b928ae4c713a1602c82d3cc3c1,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/111/team_logo_39474526cc91.png,843dea85bbd143385e729def19b0f05be570db00,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/112/team_logo_f555986751d8.png,2f7ee43488c8d61c38ac0f192ab0e467a4a43f0b,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/113/team_logo_73e36cab477e.png,991cdbcf08ebb03aaca73b5bc162f0701e6486e1,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/114/team_logo_e5036b2f6b87.png,a4a8fdbf1efb95f6122a052ecf4db6391b4d4d93,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/115/team_logo_0c1621b2510d.png,3e918d20ee247103745db3d027f51b7db003ceb1,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/116/team_logo_77e3654f6775.png,18f2056eee7323909d3e4975773413d7451dfc4c,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/117/team_logo_b64b6f130c9d.png,c373ddc9865973ce22511d4fb5e6a502cc6c8b58,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/118/team_logo_382857794cdf.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/119/team_logo_4a25be7ef0ba.png,a2465ce9450f6dea6960511876b9f6bea5593d68,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/120/team_logo_22df5d963d1d.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/121/team_logo_fb8afbdd796e.png,d1294cac7ebf58845313d1535917906aa1866468,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/122/team_logo_49af731635c8.png,38aeaa416a5531628768407fce52f2736fa2b370,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/97/team_logo_4d25927b7127.png,6f67a322020140edc90097a0c5296008d28ef068,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/98/team_logo_974f9d2dba75.png,eae4d9a2fbe552d8f662114fcb3e435dc557d48e,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache/teams/99/team_logo_f15764bf8fc8.png,e049aff3febf50758cd70587ab131c48660b45ec,.png,未実施,,未確認,,,未着手
-Resources/Raw/cache_manifest.txt,e2e954763d6ba76831afecf8e4d5ec45a8d0717f,.txt,未実施,,未確認,,,未着手
-Resources/Raw/league-one-players-2026-27.json,80c5da0fad2dd2330d84f50de61fa0a12100f70c,.json,未実施,,未確認,,,未着手
-Resources/Raw/leagueone_seed.db,3834b19d3a025cde447599dc1add806997ae67a2,.db,未実施,,未確認,,,未着手
-Resources/Raw/player-catalog-manifest.json,84bccd7e0b0162cc48c8f842888abfd6509f7d38,.json,未実施,,未確認,,,未着手
-Resources/Splash/splash.png,e39fe0b45afb4384ffb57a37926e886a3766cd35,.png,未実施,,未確認,,,未着手
+Resources/AppIcon/appicon.png,1e7a8aebfb9d84706d96eb341cadea0aec6fdbd8,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Fonts/OpenSans-Regular.ttf,29bfd35a2bfdd92b6e8b4ec2970f4d1eebf49357,.ttf,全行/メタデータ実読+形式検証,主担当,実読完了,"Font metadata family/style/version examined; Open Sans Regular/SemiBold, OFL text in LICENSES.txt",,未着手
+Resources/Fonts/OpenSans-Semibold.ttf,54e7059cf36359cb5a3860085714a95306af0dea,.ttf,全行/メタデータ実読+形式検証,主担当,実読完了,"Font metadata family/style/version examined; Open Sans Regular/SemiBold, OFL text in LICENSES.txt",,未着手
+Resources/Images/Teams/chugoku_electric_power_red_reglions.png,a2465ce9450f6dea6960511876b9f6bea5593d68,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/green_rockets_tokatsu.png,3d32306dc61501e0e1a1133e72a7722e4d5cb465,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/hanazono_kintetsu_liners.png,a4a8fdbf1efb95f6122a052ecf4db6391b4d4d93,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/hino_red_dolphins.png,3e918d20ee247103745db3d027f51b7db003ceb1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/jr_east_green_warriors_tokatsu_2026.png,ebae434aa7581256e43ff2f5a4924c863c5dd7f5,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/kawagoe_sayama_secom_rugguts_2026.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/kobelco_kobe_steelers.png,204af1f8270c5087b4e3f28fcc6b16ace7bf3361,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/kubota_spears_funabashi_tokyo_bay.png,6f67a322020140edc90097a0c5296008d28ef068,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/kurita_water_gush_akishima.png,c373ddc9865973ce22511d4fb5e6a502cc6c8b58,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/kyuden_voltex.png,4d5905faa5a099b928ae4c713a1602c82d3cc3c1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/lelir_fukuoka.png,38aeaa416a5531628768407fce52f2736fa2b370,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/maruwa_momotaros_narita_2026.png,1c0db8153d91d314071ddcd6591ea3fdfce4b1bc,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/mazda_skyactivs_hiroshima_2026.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/mie_honda_heat.png,9d1697b2d85c4d770a0d5fa9d9e0b021f24f5d7d,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/mitsubishi_sagamihara_dynaboars.png,21c96092dfb0f717093c88d287a835daaf6e7970,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/nippon_steel_kamaishi_seawaves.png,991cdbcf08ebb03aaca73b5bc162f0701e6486e1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/red_hurricanes_osaka.png,18f2056eee7323909d3e4975773413d7451dfc4c,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/ricoh_blackrams_tokyo.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/ricoh_blackrams_tokyo_2026.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/saitama_panasonic_wild_knights_2026.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/saitama_wild_knights.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/sayama_secom_rugguts.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/shimizu_koto_blue_sharks.png,843dea85bbd143385e729def19b0f05be570db00,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/shizuoka_blue_revs.png,eae4d9a2fbe552d8f662114fcb3e435dc557d48e,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/skyactivs_hiroshima.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/tochigi_honda_heat_2026.png,3e5ae807abd266af5a65ec9f814e032cf698bdec,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/tokyo_sungoliath.png,d0e385fde2fd6d5bdb1e3f8daa94291c3223b8d3,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/tokyo_suntory_sungoliath_2026.png,e049aff3febf50758cd70587ab131c48660b45ec,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/toshiba_brave_lupus_musashi_2026.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/toshiba_brave_lupus_tokyo.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/toyota_shuttles_aichi.png,2f7ee43488c8d61c38ac0f192ab0e467a4a43f0b,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/toyota_verblitz.png,496a14d54ed81a0bc027a270a50c2bca15d576c3,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/urayasu_d_rocks.jpg,9692ee314e4246d444f8a09a51c45e2bafbe823d,.jpg,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/yakult_levins_toda.png,d1294cac7ebf58845313d1535917906aa1866468,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/Teams/yokohama_canon_eagles.png,375ae6b3b93f3f8f04541cdc2b1b9d6505c00adf,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Images/nav_calendar.svg,35c9e573f65a7adf3d17f4337a08dfcff190820d,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Images/nav_home.svg,656d39f1280eaff66e6e1e5034695001e6061c99,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Images/nav_jersey.svg,9db14a8f32af65f2b39576e26b903bd063eb71ec,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Images/nav_more.svg,ec537ede8e1516eb31b21669619915b13c38027e,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Images/nav_teams.svg,67204f62784cc530b0f5b99826f38cfaea253696,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Images/schedule_filter.svg,3a6f0529b4c392d19503f159108baef51c87fbd3,.svg,全行/メタデータ実読+形式検証,主担当,実読完了,SVG XML parsed; 24x24 viewBox/path/color reviewed against app resource usage,,未着手
+Resources/Raw/cache/teams/100/team_logo_7af6f1cfcb85.png,e160d8553f3107485f84ce01a46044eeed65ebd0,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/101/team_logo_bdac70286475.png,204af1f8270c5087b4e3f28fcc6b16ace7bf3361,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/102/team_logo_a8edc4f112c0.png,678a2e960da7180d7fa8e00feba5a0dfc3100e13,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/103/team_logo_3389337fcac4.png,3242192888dc84f0886ebeadaeff3d7431712008,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/104/team_logo_28af8ed7f66e.png,496a14d54ed81a0bc027a270a50c2bca15d576c3,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/105/team_logo_c562403565ee.png,9d1697b2d85c4d770a0d5fa9d9e0b021f24f5d7d,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/106/team_logo_23943a07203e.png,21c96092dfb0f717093c88d287a835daaf6e7970,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/107/team_logo_e875f4317993.png,375ae6b3b93f3f8f04541cdc2b1b9d6505c00adf,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/108/team_logo_1bf3437ef5b0.png,4b10e12a64b25667da122adc0a44c15576710a06,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/109/team_logo_fd88b8600fc8.png,3d32306dc61501e0e1a1133e72a7722e4d5cb465,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/110/team_logo_e796c6e56e7c.png,4d5905faa5a099b928ae4c713a1602c82d3cc3c1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/111/team_logo_39474526cc91.png,843dea85bbd143385e729def19b0f05be570db00,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/112/team_logo_f555986751d8.png,2f7ee43488c8d61c38ac0f192ab0e467a4a43f0b,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/113/team_logo_73e36cab477e.png,991cdbcf08ebb03aaca73b5bc162f0701e6486e1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/114/team_logo_e5036b2f6b87.png,a4a8fdbf1efb95f6122a052ecf4db6391b4d4d93,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/115/team_logo_0c1621b2510d.png,3e918d20ee247103745db3d027f51b7db003ceb1,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/116/team_logo_77e3654f6775.png,18f2056eee7323909d3e4975773413d7451dfc4c,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/117/team_logo_b64b6f130c9d.png,c373ddc9865973ce22511d4fb5e6a502cc6c8b58,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/118/team_logo_382857794cdf.png,32183068398f2120ed5f182979b4c9dc2a490613,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/119/team_logo_4a25be7ef0ba.png,a2465ce9450f6dea6960511876b9f6bea5593d68,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/120/team_logo_22df5d963d1d.png,6fb5f6792584664b90498397fd9d186b23ddafe0,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/121/team_logo_fb8afbdd796e.png,d1294cac7ebf58845313d1535917906aa1866468,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/122/team_logo_49af731635c8.png,38aeaa416a5531628768407fce52f2736fa2b370,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/97/team_logo_4d25927b7127.png,6f67a322020140edc90097a0c5296008d28ef068,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/98/team_logo_974f9d2dba75.png,eae4d9a2fbe552d8f662114fcb3e435dc557d48e,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache/teams/99/team_logo_f15764bf8fc8.png,e049aff3febf50758cd70587ab131c48660b45ec,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
+Resources/Raw/cache_manifest.txt,e2e954763d6ba76831afecf8e4d5ec45a8d0717f,.txt,全ファイル読取+形式/整合性検証,主担当,実読完了,全26 pathを実ファイルと一対一照合; missing/unlistedなし,,未着手
+Resources/Raw/league-one-players-2026-27.json,80c5da0fad2dd2330d84f50de61fa0a12100f70c,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,"全4.1MBを既存validatorで全件検査; 1446 records, 27 teams, 2代表歴出典不足を確認",既知の代表歴provenance欠落2件（validator exit 1）; 製品ソース不具合とは区別,未着手
+Resources/Raw/leagueone_seed.db,3834b19d3a025cde447599dc1add806997ae67a2,.db,全ファイル読取+形式/整合性検証,主担当,実読完了,"read-only SQLite schema/row counts/season/foreign_key_check/integrity_check; 2025-26 seed, 215 matches, 26 teams",,未着手
+Resources/Raw/player-catalog-manifest.json,84bccd7e0b0162cc48c8f842888abfd6509f7d38,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,JSON parse; project/runtime usage reference checked,,未着手
+Resources/Splash/splash.png,e39fe0b45afb4384ffb57a37926e886a3766cd35,.png,全ファイル読取+形式/整合性検証,主担当,実読完了,Pillow全件decode検証+寸法/mode調査+contact sheet視認; logo cache 26件manifestと一致,,未着手
 Resources/Styles/Colors.xaml,73ad3d5f5ddcc0dd700de2c1e9c6c3382ad7cafd,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 Resources/Styles/Styles.xaml,70685bb01c1ee7c753997b95b9a8d4b910cc4c65,.xaml,全行実読+XML整形式検証,主担当,実読完了,theme/resources・navigation/tab・main schedule XAML structure and event bindings,,全行確認。XML parse成功、対応イベント/コード参照を確認
 TeamListPage.cs,30faf8babbaec84cd7da6f7de9b92d34f980e66f,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
@@ -187,28 +187,28 @@ docs/phase0/apk-artifact-license-batch-16.md,bce4bd96c34d97b22a9144a395c0ca149c8
 docs/phase0/apk-artifact-license-batch-17.md,02519aa525feedbedd1ccd6935ba3067e38badfa,.md,未実施,,未確認,,,未着手
 docs/phase0/apk-artifact-sbom-batch-12.csv,68b34d00f6f85d7628caf4b708337ac43cc61bc2,.csv,未実施,,未確認,,,未着手
 docs/phase0/apk-artifact-sbom-batch-13.csv,f4464fb3d943b8932d062208c5c9b89eb1e08112,.csv,未実施,,未確認,,,未着手
-docs/phase0/batch-01-design.md,f2d6b2230f55f57fa5af5b67a3602a251f2d7dfa,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-01-review.md,5b0cd0770fca41a767fdc13f3c605d9244eb9d47,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-01-verification.md,4152c6cf99b53f5f2a0015a6e6510da99d4ea904,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-02.md,a9a71556ecaa4d05859401a7adafe2da91781bdb,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-03.md,0b8735a0a686d2547c72f7baff5685db3e990b76,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-04.md,fb56d7d922775651eda187ead47c154755b8e59d,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-05.md,fb130c7d2592a69524faf97929a90b7cbfde0012,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-06.md,2aa8692c26bddef321877b3c0269a754e8d78ae2,.md,未実施,,未確認,,,未着手
+docs/phase0/batch-01-design.md,f2d6b2230f55f57fa5af5b67a3602a251f2d7dfa,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-01-review.md,5b0cd0770fca41a767fdc13f3c605d9244eb9d47,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-01-verification.md,4152c6cf99b53f5f2a0015a6e6510da99d4ea904,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-02.md,a9a71556ecaa4d05859401a7adafe2da91781bdb,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-03.md,0b8735a0a686d2547c72f7baff5685db3e990b76,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-04.md,fb56d7d922775651eda187ead47c154755b8e59d,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-05.md,fb130c7d2592a69524faf97929a90b7cbfde0012,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-06.md,2aa8692c26bddef321877b3c0269a754e8d78ae2,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
 docs/phase0/batch-07-dependencies.md,39a14426fc75c70f905f80628999010c1ed2f1d8,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-07.md,9062806e601d5407db22c7887d1ff598b9f66d90,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-08.md,dfc5188b7a95ba27f5a9e38e4218cea4bbceb09f,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-09.md,e54dc56906c971d17956dfd41be985493c883fa8,.md,未実施,,未確認,,,未着手
+docs/phase0/batch-07.md,9062806e601d5407db22c7887d1ff598b9f66d90,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-08.md,dfc5188b7a95ba27f5a9e38e4218cea4bbceb09f,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-09.md,e54dc56906c971d17956dfd41be985493c883fa8,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
 docs/phase0/batch-10-review-ledger.md,0c117faacf60923c0825c1e193fb0ce696c57734,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-10.md,3646e7badd8cf194c6f565e5e0bf72bb8eb3f247,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-11.md,825360b022b3d0300be75736e2b738f931baee40,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-12.md,c8804b9de4fd69e8f10cbdbc29f87bf863be10e9,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-13.md,205525b6bbfb55d844d38fb09912a576992ef939,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-14.md,49daf776ef70f963f5dd6d77887874286f3690fd,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-15.md,f50263a591a1f6d11d1e054929d2da99be6e8558,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-16.md,191226067c2ddd01e3dea11700b3ec9b218d8e16,.md,未実施,,未確認,,,未着手
-docs/phase0/batch-17.md,4766044b556dc2581f2fefbaf84f10400d3e8c27,.md,未実施,,未確認,,,未着手
-docs/phase0/cloud-completion-assessment.md,d0005852fb4000de48a8932b9618e19dec5709ed,.md,未実施,,未確認,,,未着手
+docs/phase0/batch-10.md,3646e7badd8cf194c6f565e5e0bf72bb8eb3f247,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-11.md,825360b022b3d0300be75736e2b738f931baee40,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-12.md,c8804b9de4fd69e8f10cbdbc29f87bf863be10e9,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-13.md,205525b6bbfb55d844d38fb09912a576992ef939,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-14.md,49daf776ef70f963f5dd6d77887874286f3690fd,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-15.md,f50263a591a1f6d11d1e054929d2da99be6e8558,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-16.md,191226067c2ddd01e3dea11700b3ec9b218d8e16,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/batch-17.md,4766044b556dc2581f2fefbaf84f10400d3e8c27,.md,全行実読（歴史記録として評価）,主担当,実読完了,各バッチの変更・テスト・制約・残件・モデル/公開境界を読み、時点依存の主張として扱う,各記録は当時の報告。現行ソースへの現在妥当性はこの資料レビューだけでは保証しない,全文を確認。履歴上の検証数値と現行監査結果を混同しない
+docs/phase0/cloud-completion-assessment.md,d0005852fb4000de48a8932b9618e19dec5709ed,.md,全行実読+実装/証拠との照合,主担当,実読完了,全18行。Batch17時点の履歴的Cloud完了/制約表として確認,,未着手
 docs/phase0/coverage-batch-09.md,8c2ed4aa8bf7b4580898c065b3f76a3767c02ace,.md,未実施,,未確認,,,未着手
 docs/phase0/coverage-batch-10.md,b7e5e48f133f2f5d0cc5838266331d7a0a9d5812,.md,未実施,,未確認,,,未着手
 docs/phase0/coverage-batch-11.md,c17e6c5032ea42650fd013f7f66a9fa11861538b,.md,未実施,,未確認,,,未着手
@@ -218,7 +218,7 @@ docs/phase0/coverage-batch-14.md,324aa6eb0b7ab67f7e7e18886644b6cff066f666,.md,�
 docs/phase0/coverage-batch-15.md,cb3c1e085af120e8eef51133d86a22f8ec8a1f07,.md,未実施,,未確認,,,未着手
 docs/phase0/coverage-batch-16.md,60860f43b00b2e04ecb3793bc9af6b36901acc23,.md,未実施,,未確認,,,未着手
 docs/phase0/coverage-batch-17.md,4f6d5ac29a478e8a510d59d3cf659d875b648713,.md,未実施,,未確認,,,未着手
-docs/phase0/current-specification.md,5403c539c2a42be8aec2f473001995b8309c6557,.md,未実施,,未確認,,,未着手
+docs/phase0/current-specification.md,5403c539c2a42be8aec2f473001995b8309c6557,.md,全行実読+実装/証拠との照合,主担当,実読完了,全40行。current runtime/product scopeとhistorical boundaryを確認; code facts later cross checked,,未着手
 docs/phase0/file-inventory-batch-11.csv,b8fe677b1f69516eddfe794975b4e174ab06212b,.csv,未実施,,未確認,,,未着手
 docs/phase0/file-inventory.md,7abc315e33daa8593d036c12ec8f87b0e905a42a,.md,未実施,,未確認,,,未着手
 docs/phase0/license-audit-batch-11.csv,55c166eb2d094a8c2a6a5f198ba54e5f531f6c54,.csv,未実施,,未確認,,,未着手
@@ -247,10 +247,10 @@ docs/phase0/performance-batch-15.md,690675f745036efd952252ed20189f1c2f8a7ac3,.md
 docs/phase0/phase0-a.md,c2032924a10bf1fd55ec6ccefcd49e07c6dfd4a6,.md,未実施,,未確認,,,未着手
 docs/phase0/phase0-a2.md,d6db639e784f956008e8bbe0f36d796e3e278f17,.md,未実施,,未確認,,,未着手
 docs/phase0/player-data-revision-11-review.md,a75d542e2f0db62eb7947c089f51013480c77274,.md,未実施,,未確認,,,未着手
-docs/phase0/progress.md,72596ac9ef3270eabd4bcf399363637acb1f4db6,.md,未実施,,未確認,,,未着手
-docs/phase0/spec-document-review-batch-11.md,d1bae9024205abfb7f366fd1c5c8f3e2616c896b,.md,未実施,,未確認,,,未着手
-docs/player-catalog.md,03fc039880da2f295077ab97b36bfb7daf43efaa,.md,未実施,,未確認,,,未着手
-docs/player-data-maintenance.md,028cabbd8f8cf15506ef2de3c24fd000f0f9b935,.md,未実施,,未確認,,,未着手
+docs/phase0/progress.md,72596ac9ef3270eabd4bcf399363637acb1f4db6,.md,全行実読+実装/証拠との照合,主担当,実読完了,全72行。Phase0旧baseline/R01-R26/backlogを歴史的記録として確認,,未着手
+docs/phase0/spec-document-review-batch-11.md,d1bae9024205abfb7f366fd1c5c8f3e2616c896b,.md,全行実読+実装/証拠との照合,主担当,実読完了,全78行。Batch11時点Markdown文書台帳/優先順位/不整合を確認,,未着手
+docs/player-catalog.md,03fc039880da2f295077ab97b36bfb7daf43efaa,.md,全行実読+実装/証拠との照合,主担当,実読完了,全41行。legacy v1/fallback statusを確認し、現行保守手順へ移行導線あり,,未着手
+docs/player-data-maintenance.md,028cabbd8f8cf15506ef2de3c24fd000f0f9b935,.md,全行実読+実装/証拠との照合,主担当,実読完了,全49行。ChatGPT data ownership、immutable shard/update/protection/publish controlsを確認,,未着手
 docs/superpowers/plans/2026-09-09-2026-27-season-review.md,e0fb80313e928ee10b0798c6bf6fa8111b4d2ce8,.md,未実施,,未確認,,,未着手
 docs/superpowers/plans/2026-09-09-player-team-sync.md,b6be32cdcdfc52e16af0adf61119b842ab0de440,.md,未実施,,未確認,,,未着手
 docs/superpowers/plans/2026-10-03-multi-team-favorites.md,ebd43fb991e4c166e9a6dcd3a154914b934d265c,.md,未実施,,未確認,,,未着手
@@ -274,36 +274,36 @@ docs/superpowers/specs/2026-11-03-schedule-polish-design.md,99ecbc30dbc1d7eb03a2
 docs/superpowers/specs/2026-11-15-div1-player-catalog-audit-design.md,4f4b863564cf06815343a9443526321862026fdf,.md,未実施,,未確認,,,未着手
 docs/superpowers/specs/2026-11-15-div2-div3-player-catalog-audit-design.md,960d840838e65fc49d24c078cff15e37de4cb002,.md,未実施,,未確認,,,未着手
 global.json,6efe68eb3f245fe6dbc8770fe26dd0fd2e63ff9f,.json,全行実読+形式検証,主担当,実読完了,SDK/TFM/package・Android permission/backup・platform manifest/privacy・ignore,,全行確認、形式parse成功
-player-data/manifest.json,6141d2b73b5d829b32c41b901126c348381f0f90,.json,未実施,,未確認,,,未着手
-player-data/schema/manifest.schema.json,2d5b12003b0f0be738c072826bb862ccd667a916,.json,未実施,,未確認,,,未着手
-player-data/schema/shard.schema.json,5256d975014ad55cfefb419082beef6e15a11fa6,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/123/c9c50f043209ed4c0db9f2de4b2199fa5545650819f2f5b5de1b52777611d581.json,3092644fdac8bbf4ea438a0174e9a2a901321826,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/124/2dfbd0605f3737a3908735833db1002f7b3d46eb7a59228445c1c59af8d7d207.json,4bac4f32d24c454b3bc155f4664c9297f68bb347,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/125/3df9654bd84ed986cb8860bfdb9f994e1153b93718d9437b652f9e4fea6b38fc.json,52201c0ecf25ecbd26b054b1e98287559ec73861,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/126/7b8750d67ca5795076212934f90de057b5ecf7a1f87d531b56e377acc9434db1.json,f6523b0e172994a0a947c5d58d441b8601631cbb,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/127/cf12f9a6f743213f26616bc4359c9fe8d33f072d291c96fc23610421b314de0a.json,99d40023edca6a25a1a6e50c95c615de5b17f479,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/128/752c0695e80b26cce23b6b9cb6c28445a0553c8ad2969f3614a0e764b77e65cb.json,648e1affc6039fae0886e90adbfb3d97fe4bfc62,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/129/950fdf96ccd690136ed31ce0d98e654e7a0b67cac723f72f3f397b46292f7a40.json,9796b11dadb34ea02577a4b20de9dd0e7c3debf9,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/130/138ebd05a96cebc84b531c816abd39552d40f86a92de92a083f56a0ca4d5ed0c.json,48f15f083fd22d4d303e283e57efa1d3e5ccc940,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/131/2256a0af052d91ce734aa247e61175aa0d9f54d1592f0dd602902abe8157c40c.json,fa98a4786df6221096a7f85b79b02e85b6fc5ca9,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/132/6bbce9437f4deef78fd3ce20f6bc8572444e54433c1e2d903650167ecb836eca.json,d07c168e656113d5debccc83384faded43112a03,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/133/4a8795584c9d6d010eb1a83f6c1a8adebf1bff5079dc8664d7a8ff9143890485.json,047e271c9c24c058caaf27771afe6cddb122f371,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/134/181b7951f9f1e81a281e087d72b57c210774bb41902aaecd3caa89b888191bd3.json,b07e6065f770a1812fe74a471beb60d5cbaba16f,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/135/2434e5e04e9c1b551e349efd973a55cd1c75c8706ac2e9b33a5035b6a85ad472.json,9a8945d5dd7e6acaca7557c1404282a10628d2ff,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/136/a8c47e6091f4925b198196616ffcd39535fd36c41d31840c2e1d5bd79f39b833.json,b7f78743d864a3188007ceaa031214d3190a0cc6,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/137/a8e4b93e74a5b09cf1394468efe2af564e069b11d8a5a79ed29cbcb34ac1f04a.json,1b6238c01e8c209999396d11edf7db23cf6dfc49,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/138/8584c01353ea7ae89295584d2ea81621fb7f1792841e0bdae0129801f1566b0f.json,9d424dde1f744a6f101f0144ccdd83b65cf96f89,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/139/b4976e0eab0b2585be17a0f580d69ead3f7d686d638d977ab3997873bd4ea729.json,32a561b7810965722ee393f6d99c6b7112b59586,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/140/c200b92a0e3256dedf058c661a9dbfda20bb67196ea55253eff0341e8c430f1d.json,5a2e8ee82a77ea99bac791ab0ce1ba0cb92d0399,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/141/45c7dae08ea237fa7a49114691b936b04712af812af6bce75d6d6dd9b749534a.json,da47d939852a88c05c6f171c2f37e1ddfe59945c,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/142/0e2e096161cb0a5ef6f43ec6d0f2d1ba2658032b851d81860ada7d39af093d5e.json,7ca90717e503d20d8fa4e62224be892302d17c31,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/143/369aafde3a4d36b4c87cb2b1f362c49fdcadc25c64f352057b2e95703d124537.json,af6294f87e700a2c863773bb63b4dc4354df31f3,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/144/c185e09110ee168ed698d9ac1bb4de2f2434624280fa7c9fa367d7ba423bfb1a.json,63bb91cde4214d80b2dbfa28e2b73738815d7949,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/145/0a4d1120942abf901e8e8faf8f800398ee2fa3def8d2f0a7e30395f8f3187182.json,9beb310776affa919d70d83de544b4e926dc23d9,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/146/a6dad316df1bca5c9d0bf4d9ee0d17f6bde9e21220f717c7156b7cfc6e6605ef.json,48c5a691a2861c34733132135f94c22d17270dbc,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/147/b4dec1b2eacf91ea12741bcce895301fb82f5fba83edc499d3fac930d5599bdd.json,3b591a7141276aba5e3fb8b4f4456e934f0f362e,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/148/fe1dd2ef2e99da89f65c37bf2ed517af199f563b1987411d1cb9a15dc6946b14.json,5b77e697b69815c4a680e0e5978fd316a05ec4ce,.json,未実施,,未確認,,,未着手
-player-data/snapshots/2026-27/teams/149/abed3e88a28b4d6fb940f9ed3d4e168465fab4f2122f4596b92542bf699c75f9.json,5ade3a87c839faab2e1d6c0d6da27b1a0d58fe24,.json,未実施,,未確認,,,未着手
+player-data/manifest.json,6141d2b73b5d829b32c41b901126c348381f0f90,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,format/schema/revision/season/team/shard/count/bytes/summaryをvalidatorと個別SHA集計で確認,,未着手
+player-data/schema/manifest.schema.json,2d5b12003b0f0be738c072826bb862ccd667a916,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,JSON Schema全文。runtime validatorとの差と制約を確認,,未着手
+player-data/schema/shard.schema.json,5256d975014ad55cfefb419082beef6e15a11fa6,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,JSON Schema全文。runtime validatorとの差と制約を確認,,未着手
+player-data/snapshots/2026-27/teams/123/c9c50f043209ed4c0db9f2de4b2199fa5545650819f2f5b5de1b52777611d581.json,3092644fdac8bbf4ea438a0174e9a2a901321826,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/124/2dfbd0605f3737a3908735833db1002f7b3d46eb7a59228445c1c59af8d7d207.json,4bac4f32d24c454b3bc155f4664c9297f68bb347,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/125/3df9654bd84ed986cb8860bfdb9f994e1153b93718d9437b652f9e4fea6b38fc.json,52201c0ecf25ecbd26b054b1e98287559ec73861,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/126/7b8750d67ca5795076212934f90de057b5ecf7a1f87d531b56e377acc9434db1.json,f6523b0e172994a0a947c5d58d441b8601631cbb,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/127/cf12f9a6f743213f26616bc4359c9fe8d33f072d291c96fc23610421b314de0a.json,99d40023edca6a25a1a6e50c95c615de5b17f479,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/128/752c0695e80b26cce23b6b9cb6c28445a0553c8ad2969f3614a0e764b77e65cb.json,648e1affc6039fae0886e90adbfb3d97fe4bfc62,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/129/950fdf96ccd690136ed31ce0d98e654e7a0b67cac723f72f3f397b46292f7a40.json,9796b11dadb34ea02577a4b20de9dd0e7c3debf9,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/130/138ebd05a96cebc84b531c816abd39552d40f86a92de92a083f56a0ca4d5ed0c.json,48f15f083fd22d4d303e283e57efa1d3e5ccc940,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/131/2256a0af052d91ce734aa247e61175aa0d9f54d1592f0dd602902abe8157c40c.json,fa98a4786df6221096a7f85b79b02e85b6fc5ca9,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/132/6bbce9437f4deef78fd3ce20f6bc8572444e54433c1e2d903650167ecb836eca.json,d07c168e656113d5debccc83384faded43112a03,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/133/4a8795584c9d6d010eb1a83f6c1a8adebf1bff5079dc8664d7a8ff9143890485.json,047e271c9c24c058caaf27771afe6cddb122f371,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/134/181b7951f9f1e81a281e087d72b57c210774bb41902aaecd3caa89b888191bd3.json,b07e6065f770a1812fe74a471beb60d5cbaba16f,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/135/2434e5e04e9c1b551e349efd973a55cd1c75c8706ac2e9b33a5035b6a85ad472.json,9a8945d5dd7e6acaca7557c1404282a10628d2ff,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/136/a8c47e6091f4925b198196616ffcd39535fd36c41d31840c2e1d5bd79f39b833.json,b7f78743d864a3188007ceaa031214d3190a0cc6,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/137/a8e4b93e74a5b09cf1394468efe2af564e069b11d8a5a79ed29cbcb34ac1f04a.json,1b6238c01e8c209999396d11edf7db23cf6dfc49,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/138/8584c01353ea7ae89295584d2ea81621fb7f1792841e0bdae0129801f1566b0f.json,9d424dde1f744a6f101f0144ccdd83b65cf96f89,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/139/b4976e0eab0b2585be17a0f580d69ead3f7d686d638d977ab3997873bd4ea729.json,32a561b7810965722ee393f6d99c6b7112b59586,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/140/c200b92a0e3256dedf058c661a9dbfda20bb67196ea55253eff0341e8c430f1d.json,5a2e8ee82a77ea99bac791ab0ce1ba0cb92d0399,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/141/45c7dae08ea237fa7a49114691b936b04712af812af6bce75d6d6dd9b749534a.json,da47d939852a88c05c6f171c2f37e1ddfe59945c,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/142/0e2e096161cb0a5ef6f43ec6d0f2d1ba2658032b851d81860ada7d39af093d5e.json,7ca90717e503d20d8fa4e62224be892302d17c31,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/143/369aafde3a4d36b4c87cb2b1f362c49fdcadc25c64f352057b2e95703d124537.json,af6294f87e700a2c863773bb63b4dc4354df31f3,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/144/c185e09110ee168ed698d9ac1bb4de2f2434624280fa7c9fa367d7ba423bfb1a.json,63bb91cde4214d80b2dbfa28e2b73738815d7949,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/145/0a4d1120942abf901e8e8faf8f800398ee2fa3def8d2f0a7e30395f8f3187182.json,9beb310776affa919d70d83de544b4e926dc23d9,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/146/a6dad316df1bca5c9d0bf4d9ee0d17f6bde9e21220f717c7156b7cfc6e6605ef.json,48c5a691a2861c34733132135f94c22d17270dbc,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/147/b4dec1b2eacf91ea12741bcce895301fb82f5fba83edc499d3fac930d5599bdd.json,3b591a7141276aba5e3fb8b4f4456e934f0f362e,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/148/fe1dd2ef2e99da89f65c37bf2ed517af199f563b1987411d1cb9a15dc6946b14.json,5b77e697b69815c4a680e0e5978fd316a05ec4ce,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
+player-data/snapshots/2026-27/teams/149/abed3e88a28b4d6fb940f9ed3d4e168465fab4f2122f4596b92542bf699c75f9.json,5ade3a87c839faab2e1d6c0d6da27b1a0d58fe24,.json,全ファイル読取+形式/整合性検証,主担当,実読完了,全27shardをJSON解析しmanifest byteLength/SHA/path digest/team/season/count、全1446 playerId重複を検証,,未着手
 tests/OneRugbyNavi2.Core.Tests/AndroidBackupPrivacyTests.cs,eb5c8831169247a8cf8033a6f67f3046423a1a03,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/AppInfoCopyTests.cs,b70477f607198c30e90bb266dad060f2cb4800cb,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
 tests/OneRugbyNavi2.Core.Tests/AttendancePlanFixtureMatcherTests.cs,a477c468880a2f1ce5200363f12ddb4fff9e80c8,.cs,全行実読+対象実装/cleanup参照確認,主担当,実読完了,assertion・異常/境界case・test fixture isolation and temporary artifact lifecycle,,全行確認。現行実装/manifestとの対応を照合
