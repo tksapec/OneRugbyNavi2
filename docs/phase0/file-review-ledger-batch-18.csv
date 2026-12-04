@@ -1,13 +1,13 @@
 path,blob_sha,classification,method,reviewer,status,scope,finding,evidence_or_reason
 .gitignore,15088cdb221c36798a1c541d4e2c84ec6a179ee0,[none],未実施,,未確認,,,未着手
 App.xaml,3251786464e827afe5204137982a2dc1c80e64d7,.xaml,未実施,,未確認,,,未着手
-App.xaml.cs,f34f6ec4f715f68fbbb73b6a25ccac2548618606,.cs,未実施,,未確認,,,未着手
-AppServices.cs,276299f82936b52e39afa1bcd195fd4b0ce62218,.cs,未実施,,未確認,,,未着手
+App.xaml.cs,f34f6ec4f715f68fbbb73b6a25ccac2548618606,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+AppServices.cs,276299f82936b52e39afa1bcd195fd4b0ce62218,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 AppShell.xaml,8fb8e338f76426a73e11dca7bd896e11b402033e,.xaml,未実施,,未確認,,,未着手
-AppShell.xaml.cs,27c50b532b69cb3a79b2bef0a0a6ad659f96cdf4,.cs,未実施,,未確認,,,未着手
-AssetImageResolver.cs,ee8bcb633a9ee2e3043108226da27e0eeaad4f1a,.cs,未実施,,未確認,,,未着手
-AttendancePlanPage.cs,ec1e25138045c9903730d4ab10156f303d47449a,.cs,未実施,,未確認,,,未着手
-AttendancePlanStore.cs,e9a1aa52905cc3a39222861b3dfa93f3de21c669,.cs,未実施,,未確認,,,未着手
+AppShell.xaml.cs,27c50b532b69cb3a79b2bef0a0a6ad659f96cdf4,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+AssetImageResolver.cs,ee8bcb633a9ee2e3043108226da27e0eeaad4f1a,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+AttendancePlanPage.cs,ec1e25138045c9903730d4ab10156f303d47449a,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+AttendancePlanStore.cs,e9a1aa52905cc3a39222861b3dfa93f3de21c669,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 Core/OneRugbyNavi2.Core/AppInfoCopy.cs,41d1e44698aa123c31536d0e1c84f9f7b8359a3b,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/BottomNavigationRoute.cs,9fd13ab1377b5797e5145bc3087efcd9b9e05e7b,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/DivisionSwipeGesture.cs,fce05af0dc92a4bff5de92786ce2cb7b943949f4,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
@@ -41,12 +41,12 @@ Core/OneRugbyNavi2.Core/TeamLogoCatalog.cs,29b87c3cb7391bd4931e637644e3c10c5870a
 Core/OneRugbyNavi2.Core/TeamLogoSourceUrl.cs,699de24755d83fa2f2fbe22200abdbcadcc45d39,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/TeamOfficialPageLink.cs,79498e132fb0061e3286dac0c5cb192be12ffa40,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/VenueNameResolver.cs,da626310cc1232084f2bea1778567adc268c9123,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,season/brand・logo・venue解決、プロジェクト設定と呼出元を確認,,全行確認。テスト参照を確認。新規の確定指摘なし
-DataModels.cs,77031f516e83c2f4f473a1e5bb624f0bc228041a,.cs,未実施,,未確認,,,未着手
-HomePage.cs,4d230b2a20e31568b45713681f64ad1116ec0fd4,.cs,未実施,,未確認,,,未着手
-ImageAssetCache.cs,2551867391aa47dd1087882624044b78812e5334,.cs,未実施,,未確認,,,未着手
-InfoPage.cs,1bbd4660823841641f601a94645a84dda0368f18,.cs,未実施,,未確認,,,未着手
-Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs,50436076e7d9183d5deef500b237f8d61821c219,.cs,全行実読・呼出関係照合,主担当,実読完了,1-47: 予定モデル、キー優先順位; AttendancePlanStore・Repository照合,現時点で未検出,固定SHA; テスト・横断監査は継続
-Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs,c0d131b619ee370c07f269d113f6a52620e6e9ba,.cs,全行実読・呼出関係照合,主担当,実読完了,1-47: season/categoryと曖昧照合; AttendancePlanStore呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
+DataModels.cs,77031f516e83c2f4f473a1e5bb624f0bc228041a,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+HomePage.cs,4d230b2a20e31568b45713681f64ad1116ec0fd4,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+ImageAssetCache.cs,2551867391aa47dd1087882624044b78812e5334,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+InfoPage.cs,1bbd4660823841641f601a94645a84dda0368f18,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlan.cs,50436076e7d9183d5deef500b237f8d61821c219,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+Infrastructure/OneRugbyNavi2.Infrastructure/AttendancePlanFixtureMatcher.cs,c0d131b619ee370c07f269d113f6a52620e6e9ba,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 Infrastructure/OneRugbyNavi2.Infrastructure/BoundedHttpContent.cs,91be91b2fc30912958ee1b48b66be70c73803d83,.cs,全行実読・呼出関係照合,主担当,実読完了,1-54: origin・上限・取消; ScheduleFetcher・TeamCatalogFetcher呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneDatabase.cs,c2a6d009d12dc36735f032382378e218e8fdbd6a,.cs,全行実読・呼出関係照合,主担当,実読完了,1-580: seed/backup/restore、schema、cache、version比較; R06/R07条件付き残件,R07候補,固定SHA; テスト・横断監査は継続
 Infrastructure/OneRugbyNavi2.Infrastructure/LeagueOneSeasonDetector.cs,fa5dd2e4a9e63fb358badbd2608b3c5ba7e7c879,.cs,全行実読・呼出関係照合,主担当,実読完了,1-43: 年度抽出・次年判定; TeamIndexParser呼出確認,現時点で未検出,固定SHA; テスト・横断監査は継続
@@ -65,9 +65,9 @@ LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,未実施,,未確認,
 MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,未実施,,未確認,,,未着手
 MainPage.xaml.cs,9b02aa3067e76c620c3582b0cd81615fd7cec9e9,.cs,全行実読・関連呼出照合,主担当,実読完了,1-1415: 初期化・日程更新・世代・画面操作・削除,C04,固定SHA; 実機・全呼出横断確認は継続
 MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,未実施,,未確認,,,未着手
-MauiProgram.cs,833ac692c0a33737a2573e5487405aa4a20f8b3d,.cs,未実施,,未確認,,,未着手
+MauiProgram.cs,833ac692c0a33737a2573e5487405aa4a20f8b3d,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 MauiTypeAliases.cs,0cc5ae86459a19e93b2c2bd6c6bee42abd10d170,.cs,未実施,,未確認,,,未着手
-MorePage.cs,48d83fc6a37b1c3fc436e1e06839fbd25d2c8fd2,.cs,未実施,,未確認,,,未着手
+MorePage.cs,48d83fc6a37b1c3fc436e1e06839fbd25d2c8fd2,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 OneRugbyNavi2.csproj,f1c0c11cdbd83d07bc08abf95560516e409576e0,.csproj,未実施,,未確認,,,未着手
 OneRugbyNavi2.sln,985a1d3d7b5575ce42bcffe4d78e9c7713c5959f,.sln,未実施,,未確認,,,未着手
 OneRugbyNavi2_SPECIFICATION_UPDATED.md,abe07ec5a6bcd08a1d99d045a8e7a00de45c17ea,.md,未実施,,未確認,,,未着手
@@ -92,7 +92,7 @@ Platforms/iOS/AppDelegate.cs,78c4a91affaea71e1cbf42569b9124bc928c9db7,.cs,未実
 Platforms/iOS/Info.plist,6fb6c47aae9ebe28bf43fac556b4c1039c5c0dcd,.plist,未実施,,未確認,,,未着手
 Platforms/iOS/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,未実施,,未確認,,,未着手
 Platforms/iOS/Resources/PrivacyInfo.xcprivacy,d5dba6ee323ccb7ec93a737ff91debb01b5339d7,.xcprivacy,未実施,,未確認,,,未着手
-PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,未実施,,未確認,,,未着手
+PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,未実施,,未確認,,,未着手
 PlayerFiltersPage.cs,0d29f7ccf77d210f2ab884a6448d37589130cb77,.cs,未実施,,未確認,,,未着手
 PlayersPage.cs,5cdc0fffa56548fbbf1513e6d57f7d095b7ae833,.cs,全行実読・関連呼出照合,独立担当,実読完了,1-685: 読込・検索・離脱復帰・更新,C05,固定SHA; 実機・全呼出横断確認は継続
@@ -175,9 +175,9 @@ Resources/Raw/player-catalog-manifest.json,84bccd7e0b0162cc48c8f842888abfd6509f7
 Resources/Splash/splash.png,e39fe0b45afb4384ffb57a37926e886a3766cd35,.png,未実施,,未確認,,,未着手
 Resources/Styles/Colors.xaml,73ad3d5f5ddcc0dd700de2c1e9c6c3382ad7cafd,.xaml,未実施,,未確認,,,未着手
 Resources/Styles/Styles.xaml,70685bb01c1ee7c753997b95b9a8d4b910cc4c65,.xaml,未実施,,未確認,,,未着手
-TeamListPage.cs,30faf8babbaec84cd7da6f7de9b92d34f980e66f,.cs,未実施,,未確認,,,未着手
-TeamLogoResolver.cs,263ec0cd7a041518c26c4b42966740310c8c365e,.cs,未実施,,未確認,,,未着手
-TeamOfficialPageNavigator.cs,1655873101d785a837a496bd5d58c1ba7685d247,.cs,未実施,,未確認,,,未着手
+TeamListPage.cs,30faf8babbaec84cd7da6f7de9b92d34f980e66f,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+TeamLogoResolver.cs,263ec0cd7a041518c26c4b42966740310c8c365e,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
+TeamOfficialPageNavigator.cs,1655873101d785a837a496bd5d58c1ba7685d247,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 TextHelpers.cs,9bce1b698f2f3821e67b4fcf7c8b132faf38e29c,.cs,未実施,,未確認,,,未着手
 ViewExtensions.cs,7be340e9d46f766b969bee1a6cc72462953e6dbc,.cs,未実施,,未確認,,,未着手
 docs/phase0/apk-artifact-license-batch-12.md,d114bfab37e1a9fba2ad4f2b6352790a0c8b3871,.md,未実施,,未確認,,,未着手

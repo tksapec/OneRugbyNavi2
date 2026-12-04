@@ -33,3 +33,7 @@ Core残り5ファイルを全行確認。SeasonCatalogのチームID/所属、se
 ### 継続 checkpoint 7
 
 チーム一覧のfetch/cache/manifest/HTML parsing 3ファイルを全行確認し、DIと実呼出、異常系テスト参照を検索。deadline、body上限、season一致、完全性、変更セット保留、部分状態、許可URIを確認。新規確定指摘なし。累積実読49/368、未確認319。
+
+### 継続 checkpoint 8
+
+起動/DI、ホーム、チーム一覧、その他/情報、観戦予定UI/Repository接続、画像cache、選手catalog loader計18ファイルを全行確認し、呼出関係と制限を検索。座席/メモ保護、cache・画像検証、操作の並列抑止を確認。実データ根拠を伴う新規確定指摘なし。累積実読65/368、未確認303。

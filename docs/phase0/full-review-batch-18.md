@@ -53,3 +53,7 @@ Core残り5ファイル（SeasonCatalog、SecondaryNavigationMenu、TeamLogoCata
 ## 継続 checkpoint 7
 
 TeamCatalogFetcher/TeamCatalogParser/TeamIndexParser全3ファイルを全行実読。season gate、manifestの季節・revision・division・ID整合性、HTTP deadline/response上限、redirect無効の呼出元設定、cache TTL・complete membership・fallback、HTMLのdivision/ID/公式リンク/logo URL処理を確認。既存のparser/fetcher concurrencyテスト参照も検索。今回範囲で新規の再現可能指摘は確定せず。累積実読49/368、未確認319。
+
+## 継続 checkpoint 8
+
+App bootstrap/DI、Home/Team/More/Info/Attendance UI、attendance identity/matcher/store、image asset resolver/cache、PlayerCatalogLoaderを全行実読。MAUI lifecycleからRepository/cache/network、座席/メモ端末内保持、URL/image validation・byte/pixel/cache上限とcleanup、async操作抑止を呼出関係とともに確認。今回確認範囲で新規の再現可能な不具合は確定せず。`AttendancePlanIdentity`のprovisional keyは区切り文字を含む任意入力時に曖昧になり得るが、現行公式フィールドでの発生を確認できず、未確定候補として新規登録しない。累積実読65/368、未確認303。
