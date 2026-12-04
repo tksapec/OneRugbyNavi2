@@ -11,7 +11,7 @@ main基準: ef71554180084bbbecc5575c14581e7a434b8f1c
 ## 0. 適用方法・前提
 元指示書を固定SHAから取得し、本改訂と併せて実施する。相違点は本改訂が優先。元指示書のC01〜C10の原因調査、RED/GREEN、限定修正、最終検証、Git制約をすべて維持する。開始SHAは上記のBatch18最終SHAへ変更。ChatGPTは固定対象368 tracked blobと最終台帳368行のpath・blob SHA一致、状態完了368、途中/未確認0、重複0、Batch17からBatch18の差分が新規監査資料4件のみであることを確認した。画像等は機械/形式検証を含む。全体監査資料は完了承認済みだが、全suite/validator/analyzer/NuGet/実機の今回再実行はない。Batch18の全体監査を再開・反復しない。実機受入・正式配布の承認ではない。
 元指示書の「Batch18未完了」記述は途中時点の履歴であり、最終状態は本改訂とdocs/phase0/batch-18.md末尾に従う。最終監査4文書を保存し、変更しない。
-使用モデル GPT-6.1 Terra、推論強度「軽」、Superpowers実使用。元指示書のusing-superpowers、receiving-code-review、systematic-debugging、writing-plans、test-driven-development、executing-plans、requesting-code-review、verification-before-completion等の手順と制約を継承する。モデル/推論強度の確認不能を明記。範囲外の全面監査をせず、対象指摘の修正に集中する。
+原則としてGPT-6 Luna、推論強度「低」（UI上の「軽」/Low）を使用し、Superpowersを実使用する。元指示書のGPT-6.1 Terra・軽の指定は本改訂で上書きする。今後の作業もGPT-6 Luna・低を原則とし、ユーザーが明示的に別モデル・推論強度を指定した場合のみ、その指定を優先する。無断でモデルや推論強度を変更しない。独立レビュアーも設定可能な範囲で同じ方針に従い、設定確認不能ならその旨を記録する。元指示書のusing-superpowers、receiving-code-review、systematic-debugging、writing-plans、test-driven-development、executing-plans、requesting-code-review、verification-before-completion等の手順と制約を継承する。モデル/推論強度の確認不能を明記。範囲外の全面監査をせず、対象指摘の修正に集中する。
 ChatGPTの確認時点ではcodex-work/batch-19は存在しなかった。既に別セッションで作業開始済みの場合は既存変更を破棄せず、固定Batch17製品基準・既存HEAD・差分を確認し、Batch18最終監査資料との整合を報告する。元指示書開始SHAから既に進行している場合の履歴書換え・force push・無断mergeは禁止。必要なら新規承認を得るまで開始SHAの変更操作を保留し、既存変更を保護する。新規開始ならBatch18最終SHAから通常branch作成。
 
 ## 1. 指摘IDの対応（必須）
