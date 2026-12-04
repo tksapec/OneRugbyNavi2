@@ -29,3 +29,15 @@ Repository全750行を確認。`schedule_fixtures`のPRIMARY KEYはseason/catego
 ### C01 製品Repository試験と取得経路（継続）
 
 既存 `Fixture_insert_failure_rolls_back_snapshot_and_preserves_previous_data` を実行し、製品 `CommitFetchAsync` に同じIDの2行を渡すとSQLite例外となり旧snapshotが残ることを確認（1成功）。複数カテゴリやattendance同時保全はこの試験では確認していない。独立担当が `ScheduleFetcher.cs` 全1147行を実読。IDなしで同一の対戦・日付・kickoffを持つ年間表3行は `ScheduleTableParser.cs:88`、`ScheduleFetcher.cs:393` と `:688` の曖昧判定を通り保持され、保存のfallbackキーが衝突しうる。異なる対戦で同一MatchCodeを持つ場合も保存キーに衝突しうる。年間表からRepositoryまで通した合成実行・現行公式ページでの発生は未確認。
+
+### C01 製品経路の合成再現（継続checkpoint 4）
+
+固定SHAの隔離worktreeに一時試験を作成し、ID/コードなし、日時と対戦が同じ年間表3行の合成HTMLを `ScheduleTableParser.Parse` → `MergeRegularSeason` → `CommitFetchAsync` に渡した。3行を保持した後、2行目のfixture INSERTでSQLite例外となり、先行D2を含むtransaction全体がrollback。旧D1/D2 snapshotと観戦予定のseat/noteが保持された。試験は1成功、ファイルはworktreeごと除去。実際の公式HTMLでの発生は未確認。
+
+## C04 起動時cache読込と手動refreshの競合（P2候補・静的）
+
+`MainPage.xaml.cs:113-142` の `InitAsync` はcache読込await後にgeneration確認をせず、画面や選択シーズンを更新した後、新しいrefreshを開始する。初期読込中に別のrefreshが先に開始・完了した場合、古い初期cache表示や後発の初期refreshがユーザー操作を上書きする可能性がある。遅延cacheと先行refreshのUI harness再現は未実施。初期処理も同じ世代/取消制御に統合し、ユーザー操作後の古い初期結果を無効化する案を検討する。
+
+## C05 選手画面離脱中の初回読込完了（P3候補・静的）
+
+`PlayersPage.cs:187-200,203-212,215-249` では初回読込中に画面を離れても、読込完了後に旧ページ上で検索・自動更新が始まり得る。共有カタログ更新の継続は意図的な可能性があるため、動作を障害と断定しない。表示状態を明確にして、旧画面のUI反映と不要な自動開始を避ける選択肢を検討する。実機のイベント順序・影響は未確認。

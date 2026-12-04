@@ -17,3 +17,7 @@ ScheduleSqliteRepository.cs全750行を実読。C01の複合主キー重複時�
 ## 継続 checkpoint 3
 
 独立担当がScheduleFetcher.cs全1147行を実読し、主担当がC01関連の解析・曖昧判定・保存経路を照合。既存Repositoryテスト1件で重複キーと旧snapshot保持を確認。累積は実読9、途中2、未確認357。前checkpointの文章にある途中5/未確認355は集計誤記で、台帳の実数は途中3/未確認357だった。全368ファイルの台帳自体は変更せず維持。次はMainPage.xaml.csとPlayersPage.csの未読行の読了、C01の年間表から保存までの統合再現、C02境界・C03 mtime fixture。
+
+## 継続 checkpoint 4
+
+MainPage.xaml.cs全1415行、ScheduleCacheStore.cs全414行、ScheduleTableParser.cs全303行を主担当が実読。独立担当はPlayersPage.cs全685行を実読し、条件付きC05を報告。C01は固定SHA隔離worktreeの一時試験で年間表HTMLから実Repositoryまで再現（1成功）、旧snapshotと観戦予定保持を確認。一時worktreeと試験を除去。C04/C05は静的な条件付き候補で実機未確認。次: 残りInfrastructure/関連Coreの実読、C02容量・C03 mtime、R01〜R08横断。

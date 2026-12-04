@@ -18,3 +18,7 @@ Python sqlite3 memory DBの複合PRIMARY KEY重複でIntegrityError、rollback�
 ## 継続 checkpoint 3
 
 `dotnet test tests/OneRugbyNavi2.Core.Tests/OneRugbyNavi2.Core.Tests.csproj --no-restore --filter FullyQualifiedName~Fixture_insert_failure_rolls_back_snapshot_and_preserves_previous_data`: exit 0、1成功/0失敗/0 skip。現行テストは同じIDの2行を直接Repositoryに渡す。Fetch・UI・複数カテゴリ・観戦予定はこの試験の対象外。全suite/validator/analyzer/NuGetは未実施。
+
+## 継続 checkpoint 4
+
+固定SHAの一時worktreeで合成年間表3行→製品parser→merge→SQLite Repositoryを使う一時xUnit試験を実行。1成功/0失敗/0 skip、2カテゴリ旧snapshotと予定seat/note保持をassert。試験・worktreeは除去。独立担当はPlayersPage.cs全行を読みC05を報告、実機試験未実施。全suite/analyzer/validator等は未実施。
