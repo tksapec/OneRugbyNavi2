@@ -57,3 +57,7 @@ TeamCatalogFetcher/TeamCatalogParser/TeamIndexParser全3ファイルを全行実
 ## 継続 checkpoint 8
 
 App bootstrap/DI、Home/Team/More/Info/Attendance UI、attendance identity/matcher/store、image asset resolver/cache、PlayerCatalogLoaderを全行実読。MAUI lifecycleからRepository/cache/network、座席/メモ端末内保持、URL/image validation・byte/pixel/cache上限とcleanup、async操作抑止を呼出関係とともに確認。今回確認範囲で新規の再現可能な不具合は確定せず。`AttendancePlanIdentity`のprovisional keyは区切り文字を含む任意入力時に曖昧になり得るが、現行公式フィールドでの発生を確認できず、未確定候補として新規登録しない。累積実読65/368、未確認303。
+
+## 継続 checkpoint 9
+
+MatchDetailPage/PlayerDetailPage/PlayerFiltersPage/RankingPageと登録カテゴリ規則、検索文字/MAUI view extensionを全行実読。MatchDetailの日本時間Calendar intent、URL許可境界、観戦予定操作、試合ID照合、ランキングWebView遷移制限・再試行、カテゴリフィルター、出典リンクを確認。R04はコード上JST instantからUnix millisecondsへの変換を再照合し、残るのはOS calendar UI実機の未確認であることを区別。今回の新規確定指摘なし。累積実読72/368、未確認296。

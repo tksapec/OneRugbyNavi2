@@ -30,7 +30,7 @@ Core/OneRugbyNavi2.Core/PlayerRegistrationCategoryLogic.cs,ad746f011888ab5aa97fe
 Core/OneRugbyNavi2.Core/PlayerSearch.cs,8f5499b911cfd617f5abf4fc9755c465123d83a0,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/PlayerTeamHistoryDeduplicator.cs,6bde64aba6663417146acb3f75dfdffb04b819bf,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
 Core/OneRugbyNavi2.Core/PlayerTeamHistoryDisplayGroup.cs,92ab7de987b8eeac9ab045cc68301eaa66268275,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,入力検証・境界値・関連サービス/画面/テストの接続を確認,,全行確認。新規の確定指摘なし。横断レビュー継続中
-Core/OneRugbyNavi2.Core/RegistrationCategoryRules.cs,eb88fbaf3dce5e8fb438efa189826856ef9698b6,.cs,未実施,,未確認,,,未着手
+Core/OneRugbyNavi2.Core/RegistrationCategoryRules.cs,eb88fbaf3dce5e8fb438efa189826856ef9698b6,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 Core/OneRugbyNavi2.Core/ScheduleDateGroup.cs,37eb127774947a85b3fa3c09481504bd7563c5c8,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/ScheduleDisplayOrder.cs,74cb1ee6b742b99c47f0df0e6745799b8b6cbe0a,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
 Core/OneRugbyNavi2.Core/ScheduleSemantics.cs,89060e8cf2e6b88f99b594f0d8c1ce74e920f71d,.cs,全行実読+参照検索,主担当,実読完了,処理・境界値・呼出箇所を確認,,全行確認。明確な新規不具合は未確定、横断レビュー継続中
@@ -64,7 +64,7 @@ Infrastructure/OneRugbyNavi2.Infrastructure/TeamIndexParser.cs,284c02a779337a095
 LICENSES.txt,b9169b79628f05d07445ebacaf1721b51e394945,.txt,未実施,,未確認,,,未着手
 MainPage.xaml,c56c14b32b3b9c2f4decb9bc873bc919aaf381e0,.xaml,未実施,,未確認,,,未着手
 MainPage.xaml.cs,9b02aa3067e76c620c3582b0cd81615fd7cec9e9,.cs,全行実読・関連呼出照合,主担当,実読完了,1-1415: 初期化・日程更新・世代・画面操作・削除,C04,固定SHA; 実機・全呼出横断確認は継続
-MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,未実施,,未確認,,,未着手
+MatchDetailPage.cs,610412f9f1ca450352477221971236ab2ae7178d,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 MauiProgram.cs,833ac692c0a33737a2573e5487405aa4a20f8b3d,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 MauiTypeAliases.cs,0cc5ae86459a19e93b2c2bd6c6bee42abd10d170,.cs,未実施,,未確認,,,未着手
 MorePage.cs,48d83fc6a37b1c3fc436e1e06839fbd25d2c8fd2,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
@@ -93,11 +93,11 @@ Platforms/iOS/Info.plist,6fb6c47aae9ebe28bf43fac556b4c1039c5c0dcd,.plist,未実�
 Platforms/iOS/Program.cs,3f3f996d3893a289def479f81c7d00e5e4bee097,.cs,未実施,,未確認,,,未着手
 Platforms/iOS/Resources/PrivacyInfo.xcprivacy,d5dba6ee323ccb7ec93a737ff91debb01b5339d7,.xcprivacy,未実施,,未確認,,,未着手
 PlayerCatalogLoader.cs,80f96f4301e087524b032f177a9dd7a949103975,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
-PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,未実施,,未確認,,,未着手
-PlayerFiltersPage.cs,0d29f7ccf77d210f2ab884a6448d37589130cb77,.cs,未実施,,未確認,,,未着手
+PlayerDetailPage.cs,3f13240b06536de72bb5a6d68d9802a25b9ca188,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
+PlayerFiltersPage.cs,0d29f7ccf77d210f2ab884a6448d37589130cb77,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 PlayersPage.cs,5cdc0fffa56548fbbf1513e6d57f7d095b7ae833,.cs,全行実読・関連呼出照合,独立担当,実読完了,1-685: 読込・検索・離脱復帰・更新,C05,固定SHA; 実機・全呼出横断確認は継続
 Properties/launchSettings.json,4f857936f4f5123afe9f16318741b2adb1d746c4,.json,未実施,,未確認,,,未着手
-RankingPage.cs,4a52f5fc9fdb74d69970f1fd20663ff9db923142,.cs,未実施,,未確認,,,未着手
+RankingPage.cs,4a52f5fc9fdb74d69970f1fd20663ff9db923142,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 Resources/AppIcon/appicon.png,1e7a8aebfb9d84706d96eb341cadea0aec6fdbd8,.png,未実施,,未確認,,,未着手
 Resources/Fonts/OpenSans-Regular.ttf,29bfd35a2bfdd92b6e8b4ec2970f4d1eebf49357,.ttf,未実施,,未確認,,,未着手
 Resources/Fonts/OpenSans-Semibold.ttf,54e7059cf36359cb5a3860085714a95306af0dea,.ttf,未実施,,未確認,,,未着手
@@ -178,8 +178,8 @@ Resources/Styles/Styles.xaml,70685bb01c1ee7c753997b95b9a8d4b910cc4c65,.xaml,未�
 TeamListPage.cs,30faf8babbaec84cd7da6f7de9b92d34f980e66f,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 TeamLogoResolver.cs,263ec0cd7a041518c26c4b42966740310c8c365e,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
 TeamOfficialPageNavigator.cs,1655873101d785a837a496bd5d58c1ba7685d247,.cs,全行実読+呼出参照検索,主担当,実読完了,startup/DI・UI lifecycle・local data・navigation・cache/security boundary確認,,全行確認。関連呼出元を検索。新規確定指摘なし
-TextHelpers.cs,9bce1b698f2f3821e67b4fcf7c8b132faf38e29c,.cs,未実施,,未確認,,,未着手
-ViewExtensions.cs,7be340e9d46f766b969bee1a6cc72462953e6dbc,.cs,未実施,,未確認,,,未着手
+TextHelpers.cs,9bce1b698f2f3821e67b4fcf7c8b132faf38e29c,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
+ViewExtensions.cs,7be340e9d46f766b969bee1a6cc72462953e6dbc,.cs,全行実読+呼出/テスト参照検索,主担当,実読完了,calendar/link actions・registration filter logic・webview lifecycle・UI event/error paths,,全行確認。JST変換・安全URL helper呼出と既存テストを照合。新規確定指摘なし
 docs/phase0/apk-artifact-license-batch-12.md,d114bfab37e1a9fba2ad4f2b6352790a0c8b3871,.md,未実施,,未確認,,,未着手
 docs/phase0/apk-artifact-license-batch-13.md,3f491e7639c08ed63367154448da5c72439fe864,.md,未実施,,未確認,,,未着手
 docs/phase0/apk-artifact-license-batch-14.md,89d9032229b0a8929898f33672315b42aa0c6cfb,.md,未実施,,未確認,,,未着手
