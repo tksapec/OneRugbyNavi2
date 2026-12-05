@@ -13,7 +13,7 @@ public sealed class AttendancePlanPage : ContentPage
     public AttendancePlanPage()
     {
         Title = "観戦予定";
-        _plans.Children.Add(PageStyles.NavigationTitle("観戦予定"));
+        _plans.Children.Add(PageStyles.NavigationBackTitle("観戦予定"));
         _plans.Children.Add(_status);
         Content = new ScrollView { Content = _plans };
         PageStyles.ApplyTheme(this);
@@ -31,7 +31,7 @@ public sealed class AttendancePlanPage : ContentPage
     private async Task LoadAsync()
     {
         _plans.Children.Clear();
-        _plans.Children.Add(PageStyles.NavigationTitle("観戦予定"));
+        _plans.Children.Add(PageStyles.NavigationBackTitle("観戦予定"));
         _status.Text = "端末内に保存されている予定のみ表示します。座席・メモは共有・送信されず、クラウドバックアップや端末移行にも含まれません。";
         _plans.Children.Add(_status);
         try

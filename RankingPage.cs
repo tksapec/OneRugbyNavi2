@@ -48,7 +48,7 @@ public sealed class RankingPage : ContentPage
                     Spacing = 4,
                     Children =
                     {
-                        PageStyles.NavigationTitle("公式ランキング"),
+                        PageStyles.NavigationBackTitle("公式ランキング"),
                         _status.Margin(new Thickness(16, 0, 16, 4)),
                         _retryButton.Margin(new Thickness(16, 0, 16, 8))
                     }

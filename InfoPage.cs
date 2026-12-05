@@ -15,7 +15,7 @@ public sealed class InfoPage : ContentPage
             {
                 Children =
                 {
-                    PageStyles.NavigationTitle("One Rugby Navi2"),
+                    PageStyles.NavigationBackTitle("One Rugby Navi2"),
                     _body.Margin(new Thickness(0, 0, 0, 12))
                 }
             }

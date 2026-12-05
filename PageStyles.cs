@@ -280,6 +280,38 @@ public static class PageStyles
         };
     }
 
+    public static View NavigationBackTitle(string text)
+    {
+        var backButton = SecondaryButton("戻る");
+        backButton.MinimumWidthRequest = 76;
+        backButton.MinimumHeightRequest = 48;
+        SemanticProperties.SetDescription(backButton, "前の画面へ戻る");
+        SemanticProperties.SetHint(backButton, "ひとつ前の画面を表示します");
+        backButton.Clicked += async (_, _) =>
+        {
+            if (Shell.Current is { } shell)
+                await shell.GoToAsync("..");
+        };
+
+        var title = new Label
+        {
+            Text = text,
+            FontSize = 22,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = Navy,
+            FontFamily = "OpenSansSemibold",
+            VerticalTextAlignment = TextAlignment.Center,
+            LineBreakMode = LineBreakMode.WordWrap
+        };
+        return new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 8,
+            Margin = new Thickness(16, 8, 16, 8),
+            Children = { backButton.Column(0), title.Column(1) }
+        };
+    }
+
     public static async Task ShowNavigationMenuAsync(
         ContentPage page,
         IReadOnlyDictionary<string, Func<Task>>? additionalActions = null)

@@ -21,12 +21,22 @@ public static class BottomNavigationRoute
         _ => throw new ArgumentOutOfRangeException(nameof(section), section, null)
     };
 
-    public static string? GetTabRootAfterPushedPage(string currentPageName, string targetRoute)
+    public static string? GetTabRootForTabSelection(string currentPageName, string targetRoute)
     {
-        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage")) return null;
         var normalizedTarget = targetRoute.Trim().TrimEnd('/');
-        return Enum.GetValues<BottomNavigationSection>()
+        var tabRoot = Enum.GetValues<BottomNavigationSection>()
             .Select(RouteFor)
             .FirstOrDefault(route => string.Equals(route, normalizedTarget, StringComparison.OrdinalIgnoreCase));
+
+        if (tabRoot is null) return null;
+
+        // Shell retains each tab's pushed pages. When switching into More from another
+        // tab, explicitly return to its menu root instead of revealing its old child page.
+        if (string.Equals(tabRoot, RouteFor(BottomNavigationSection.More), StringComparison.OrdinalIgnoreCase))
+            return string.Equals(currentPageName, "MorePage", StringComparison.Ordinal) ? null : tabRoot;
+
+        // Pages pushed inside More and MatchDetail also return to the selected tab root.
+        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage" or "RankingPage" or "InfoPage")) return null;
+        return tabRoot;
     }
 }

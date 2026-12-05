@@ -31,7 +31,7 @@ public partial class AppShell : Shell
 		var currentPage = CurrentPage;
 		var pageName = currentPage?.GetType().Name ?? string.Empty;
 		var targetRoute = args.Target.Location.OriginalString;
-		var tabRootRoute = BottomNavigationRoute.GetTabRootAfterPushedPage(pageName, targetRoute);
+		var tabRootRoute = BottomNavigationRoute.GetTabRootForTabSelection(pageName, targetRoute);
 		if (tabRootRoute is null || !args.CanCancel) return;
 		if (!args.Cancel())
 			return;
