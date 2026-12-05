@@ -10,7 +10,7 @@
 | package/version/API/ABI/署名 | 確認 | `com.tksapec.onerugbynavi2`, `1.0.0`/10000, min24, target/compile37, arm64-v8a/x86_64, Debug cert `9a1d8803e3cbb684d32692f2a246a9f8d63f17350855c405e63f56c736bfe8bc` |
 | 端末API/ABI互換 | 確認 | Android 15/API35、arm64-v8aを含む |
 | 専用試験端末 | ユーザー指定 | USB debugging実機1台 |
-| 対象packageが未導入 | **不成立** | `adb shell pm path com.tksapec.onerugbynavi2` が既存package pathを返した |
+| 対象packageが未導入 | **不成立 (再確認済み)** | 初回`pm path`に加え、ユーザー申告後の`pm list packages --user 0`と`dumpsys package`がinstalledを報告。追加profileでもinstalled=true |
 | install判断 | **停止** | `adb install`を実行しない。起動・操作・署名照合・既存データ調査もしない |
 
 ## A01〜A15実施状態
@@ -42,4 +42,4 @@
 5. 合成データだけでA01〜A10、A12、A13を可能な範囲で実施し、各行に日時(JST)、期待/実結果、証拠path、制約を記録。アカウント・個人情報・実座席情報・生ログを保存しない。
 6. A11/A15、障害注入、TalkBack以外の端末設定変更、旧APK導入/上書きは別途計画・許可を得てから行う。検証後もアプリは削除しない。
 
-今回、2〜6の端末変更操作は実施していない。ADBの読み取り確認と既存package存在確認のみ。
+ユーザーから端末UI上で対象アプリが見当たらないとの申告があったためPackage Managerを再照合した。通常のアプリ一覧に見えない状態でも端末内ユーザー/profileではinstalled=trueと報告されたため、対象を削除・無効化せず停止した。今回、2〜6の端末変更操作は実施していない。ADBの読み取り確認のみ。

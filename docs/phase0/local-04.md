@@ -45,6 +45,10 @@ APK SHA-256、package/version/API/ABI、署名fingerprintを専用SDKの`apksign
 
 ADBの読み取りコマンドが返したpackage pathだけで既存packageの存在条件は満たされるため、その時点でアプリに対する操作を終了した。既存のアプリデータがあるかどうかを別途読みに行っていない。
 
+### ユーザーによるアンインストール申告後の再確認
+
+ユーザーから「端末にはありません」と連絡を受けて再照合したが、同じ接続端末のPackage Managerは`pm list packages --user 0`で対象packageを返し、`dumpsys package`でもユーザー0と追加profileの両方を`installed=true`と報告した。`pm path`もAPK pathを返した。ランチャーで見えない状態とpackage manager上の未導入は一致していない。対象package不存在ゲートは引き続き不成立のため、install、起動、既存profile/app dataの調査・削除を行わず停止した。端末serial/profile名/個人データは記録しない。
+
 ## A01〜A15受入表
 
 「未実施」は合格を意味しない。Cloud/Windowsの自動test結果をAndroid実機結果に代用していない。
