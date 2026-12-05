@@ -12,7 +12,7 @@
 
 Windows改行変換の再現と、byte-sensitive対象を限定した`.gitattributes`対策、raw blobに基づく両v2 dataset検証、Python testsは完了。固定.NET SDK/workloadとsolution restore/analyzer/NuGet検査を実施した。C#全464件は460 passed / 4 failed / 0 skipped。4件はWindowsで一時SQLite DB directoryを削除するfinally内のsharing violation。API37のAndroid SDK packageはGoogle license未受諾のため導入せず、Debug buildとAPK生成・検証、実機受入は未完了。
 
-製品C#/XAML、test source、project/SDK指定、manifest/shard Git blob、選手データは変更していない。repo差分は`.gitattributes`と本資料3点のみ。環境packageは専用ユーザーrootへ追加した。global PATH, DOTNET_ROOT, JAVA_HOME, Android SDK, registry, global Git settingsは変更していない。`dotnet workload install`初回にCurrentUser\MyへHTTPS dev certificateが作成されたとCLIが表示した。fingerprint `7573D8C4E81E24823ACC935121A57E5E3CC2BA3C`を確認し、信頼登録はせず、そのcertificate entryだけを削除した。`--trust`は実行せず、信頼ストアは変更していない。既存の期限切れcertificateは残した。
+製品C#/XAML、test source、project/SDK指定、manifest/shard Git blob、選手データは変更していない。repo差分は`.gitattributes`と本資料3点のみ。環境packageは専用ユーザーrootへ追加した。global PATH, DOTNET_ROOT, JAVA_HOME, Android SDK, registry, global Git settingsは変更していない。`dotnet` first-runがCurrentUser\MyへHTTPS dev certificateをinstallしたと2回表示した。最初に確認できたfingerprint `7573D8C4E81E24823ACC935121A57E5E3CC2BA3C`は削除したが、初回前のstore snapshotがなく、これが事前に存在しなかったことを独立確認できない。2回目の`2724569C48A277205D0F51205950160F722D6E41`は実施日当日開始の新規certificateであり、削除した。既存の期限切れcertificateは残した。`--trust`は実行していないため、certificate trust storeは変更していない。SDK導入・確認でCurrentUser\Myに対する副作用が発生した点と1件の事前状態不確実性を報告する。今後このSDKでdotnet CLIを起動するとfirst-run certificateが再作成される可能性がある。
 
 ## 原因調査・再発防止
 
@@ -101,7 +101,7 @@ APKを得た後も、package/version/API/ABI/merged permissions、APK `LICENSES.
 ## Git・レビュー
 
 - 変更: `.gitattributes`, `docs/phase0/local-02.md`, `docs/phase0/local-02-acceptance.md`, `docs/phase0/player-data-byte-handling-windows.md`。
-- Batch20 product/test/data raw blob diffはなし。v2 dataset・LICENSES blobは追加commit前後でSHAが不変。`.gitattributes`属性の独立レビューは別レビュアーに依頼し、結果を後記する。
+- Batch20 product/test/data raw blob diffはなし。v2 dataset・LICENSES blobは追加commit前後でSHAが不変。Superpowers手順の独立レビューを別レビュアーへ依頼し、指摘なし。対象: 指示書、4変更ファイル、属性patternと既存blob不変性、検証記録整合。レビュー担当はtest/byte validatorを再実行していない。実機未確認。
 - Superpowers: `using-superpowers`, `brainstorming`(指示書が詳細で承認済み作業なので対話gateは適用せず)、`writing-plans`, `using-git-worktrees`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`を使用。
 - 実効モデル名/推論強度の取得機能がなく、GPT-6 Luna / Lowの実使用は環境から独立確認できない。未確認事項として報告する。
 - GitHub Actions workflowは開始SHA上で存在しない。branch pushによるActions起動はない。commit/push/remote SHA一致/cleanは完了後に追記する。
