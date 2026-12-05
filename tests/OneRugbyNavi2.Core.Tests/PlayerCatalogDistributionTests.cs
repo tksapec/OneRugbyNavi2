@@ -549,7 +549,7 @@ public sealed class PlayerCatalogDistributionTests
             handler.Revision = 8;
             await service.UpdateAsync();
             handler.Revision = 7;
-            await Assert.ThrowsAsync<InvalidDataException>(() => service.UpdateAsync());
+            await Assert.ThrowsAsync<PlayerCatalogRevisionRollbackException>(() => service.UpdateAsync());
             Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
@@ -573,6 +573,37 @@ public sealed class PlayerCatalogDistributionTests
 
             Assert.Contains("same player data revision", error.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task Missing_manifest_after_v2_install_preserves_active_generation()
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            var currentPath = Path.Combine(directory, "player-data-v2-current.json");
+            var previousPath = Path.Combine(directory, "player-data-v2-previous.json");
+            var markerPath = Path.Combine(directory, "player-data-v2-installed");
+            var currentBefore = await File.ReadAllBytesAsync(currentPath);
+            var previousBefore = await File.ReadAllBytesAsync(previousPath);
+            var markerBefore = await File.ReadAllBytesAsync(markerPath);
+            handler.ManifestStatus = System.Net.HttpStatusCode.NotFound;
+
+            await Assert.ThrowsAsync<PlayerCatalogDistributionUnavailableException>(() => service.UpdateAsync());
+
+            Assert.Equal(currentBefore, await File.ReadAllBytesAsync(currentPath));
+            Assert.Equal(previousBefore, await File.ReadAllBytesAsync(previousPath));
+            Assert.Equal(markerBefore, await File.ReadAllBytesAsync(markerPath));
+            Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -613,6 +644,7 @@ public sealed class PlayerCatalogDistributionTests
         public int ShardRequests { get; private set; }
         public bool Tamper { get; set; }
         public int ManifestDelayMilliseconds { get; set; } = 50;
+        public System.Net.HttpStatusCode? ManifestStatus { get; set; }
         public int Revision { get; set; } = 7;
         public void ResetCounters() { ManifestRequests = 0; ShardRequests = 0; }
         public void ReplaceGeneration(string newManifest, string newPath, byte[] newShard)
@@ -623,6 +655,8 @@ public sealed class PlayerCatalogDistributionTests
             if (request.RequestUri == PlayerCatalogDistributionService.DefaultManifestUri)
             {
                 ManifestRequests++;
+                if (ManifestStatus is { } status)
+                    return Task.FromResult(new HttpResponseMessage(status) { RequestMessage = request });
                 var json = _manifest.Replace("\"revision\":7", $"\"revision\":{Revision}", StringComparison.Ordinal);
                 return RespondAsync(json, request, cancellationToken, ManifestDelayMilliseconds);
             }

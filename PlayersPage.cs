@@ -328,7 +328,9 @@ public sealed class PlayersPage : ContentPage
         catch (Exception ex)
         {
             _pendingCatalogUiStatus = PlayerCatalogUpdateStatus.ErrorMessage(ex, v2Unavailable);
-            _catalogStatus.TextColor = ex is PlayerCatalogNotNewerException ? PageStyles.WarningText : PageStyles.ErrorText;
+            _catalogStatus.TextColor = ex is PlayerCatalogNotNewerException or PlayerCatalogRevisionRollbackException or PlayerCatalogDistributionUnavailableException
+                ? PageStyles.WarningText
+                : PageStyles.ErrorText;
             PageStyles.ThemeSemanticView(_catalogStatus);
             if (_isVisible) _catalogStatus.Text = _pendingCatalogUiStatus;
         }

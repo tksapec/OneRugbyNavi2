@@ -107,7 +107,7 @@ public sealed class PlayerCatalogDistributionService
         {
             var cachedManifest = ParseManifest(cached.ManifestJson);
             if (manifest.Revision < cachedManifest.Revision)
-                throw new InvalidDataException("The downloaded player data revision is older than the active revision.");
+                throw new PlayerCatalogRevisionRollbackException("The downloaded player data revision is older than the active revision.");
             if (manifest.Revision == cachedManifest.Revision)
             {
                 if (!string.Equals(manifestJson, cached.ManifestJson, StringComparison.Ordinal))
@@ -730,6 +730,3 @@ public sealed class PlayerCatalogDistributionService
         List<TeamDefinition> Teams, Dictionary<string, string[]> CategoryDefinitions, Dictionary<string, string[]> LegacyCategoryCodes,
         List<ShardDescriptor> Shards, int PlayerCount, int ActivePlayerCount, int ArchivePlayerCount);
 }
-
-public sealed class PlayerCatalogDistributionUnavailableException(string message, Exception innerException)
-    : HttpRequestException(message, innerException, System.Net.HttpStatusCode.NotFound);

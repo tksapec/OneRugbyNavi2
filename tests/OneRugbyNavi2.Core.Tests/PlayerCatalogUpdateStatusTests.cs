@@ -44,4 +44,28 @@ public sealed class PlayerCatalogUpdateStatusTests
         Assert.Contains("より古いため適用しませんでした", message, StringComparison.Ordinal);
         Assert.Contains("現在のデータを表示", message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Missing_v2_manifest_is_not_reported_as_a_transport_failure()
+    {
+        var exception = new PlayerCatalogDistributionUnavailableException("manifest not found", new HttpRequestException());
+
+        var message = PlayerCatalogUpdateStatus.ErrorMessage(exception, v2Unavailable: true);
+
+        Assert.Contains("分割版データ", message, StringComparison.Ordinal);
+        Assert.Contains("配信先", message, StringComparison.Ordinal);
+        Assert.Contains("現在の表示", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("通信を確認", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void V2_revision_rollback_is_not_reported_as_invalid_data()
+    {
+        var message = PlayerCatalogUpdateStatus.ErrorMessage(
+            new PlayerCatalogRevisionRollbackException("revision is older"));
+
+        Assert.Contains("保存済み", message, StringComparison.Ordinal);
+        Assert.Contains("古い", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("検証できません", message, StringComparison.Ordinal);
+    }
 }
