@@ -26,10 +26,10 @@ public sealed class BottomNavigationRouteTests
     [InlineData("AttendancePlanPage", "//TeamListPage", "//TeamListPage")]
     [InlineData("AttendancePlanPage", "//PlayersPage", "//PlayersPage")]
     [InlineData("AttendancePlanPage", "//MorePage", "//MorePage")]
-    [InlineData("InfoPage", "//HomePage", "//HomePage")]
-    [InlineData("RankingPage", "//HomePage", "//HomePage")]
-    [InlineData("InfoPage", "//SchedulePage", "//SchedulePage")]
-    [InlineData("RankingPage", "//SchedulePage", "//SchedulePage")]
+    [InlineData("InfoPage", "//HomePage", null)]
+    [InlineData("RankingPage", "//HomePage", null)]
+    [InlineData("InfoPage", "//SchedulePage", null)]
+    [InlineData("RankingPage", "//SchedulePage", null)]
     [InlineData("MatchDetailPage", "//AttendancePlanPage", null)]
     [InlineData("HomePage", "//AttendancePlanPage", null)]
     [InlineData("MorePage", "//AttendancePlanPage", null)]
@@ -44,6 +44,9 @@ public sealed class BottomNavigationRouteTests
     [InlineData("MainPage")]
     [InlineData("TeamListPage")]
     [InlineData("PlayersPage")]
+    [InlineData("AttendancePlanPage")]
+    [InlineData("RankingPage")]
+    [InlineData("InfoPage")]
     public void Selecting_more_from_another_tab_returns_to_more_root_even_if_its_child_stack_is_retained(string currentPage)
     {
         Assert.Equal("//MorePage", BottomNavigationRoute.GetTabRootForTabSelection(currentPage, "//MorePage"));

@@ -35,8 +35,9 @@ public static class BottomNavigationRoute
         if (string.Equals(tabRoot, RouteFor(BottomNavigationSection.More), StringComparison.OrdinalIgnoreCase))
             return string.Equals(currentPageName, "MorePage", StringComparison.Ordinal) ? null : tabRoot;
 
-        // Pages pushed inside More and MatchDetail also return to the selected tab root.
-        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage" or "RankingPage" or "InfoPage")) return null;
+        // Keep the existing MatchDetail/attendance normalization. Other More pages use
+        // Shell's retained destination-tab stack when leaving, preserving its history.
+        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage")) return null;
         return tabRoot;
     }
 }
