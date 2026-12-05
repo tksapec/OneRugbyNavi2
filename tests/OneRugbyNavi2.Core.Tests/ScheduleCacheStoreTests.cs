@@ -191,6 +191,17 @@ namespace OneRugbyNavi2.Core.Tests
             => new(Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, "OneRugbyNavi2"),
                 Microsoft.Maui.Storage.FileSystem.OpenAppPackageFileAsync);
 
+        private static void DeleteOwnedDatabaseRoot(string root)
+        {
+            if (!Directory.Exists(root)) return;
+
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                $"Data Source={Path.Combine(root, LeagueOneDatabase.DatabaseFileName)}"))
+                Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
+
+            Directory.Delete(root, recursive: true);
+        }
+
         [Fact]
         public async Task Concurrent_initializations_do_not_collide_on_seed_file()
         {
@@ -221,7 +232,8 @@ namespace OneRugbyNavi2.Core.Tests
             {
                 var initial = new LeagueOneDatabase(root, OpenPackage);
                 await initial.InitializeAsync();
-                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={initial.GetDatabasePath()}"))
+                await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                    $"Data Source={initial.GetDatabasePath()};Pooling=False"))
                 {
                     await connection.OpenAsync();
                     await using var command = connection.CreateCommand();
@@ -242,13 +254,14 @@ namespace OneRugbyNavi2.Core.Tests
                 await new LeagueOneDatabase(root, OpenPackage).InitializeAsync();
                 Assert.Equal(originalHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                     await File.ReadAllBytesAsync(initial.GetDatabasePath()))));
-                await using var verify = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={initial.GetDatabasePath()}");
+                await using var verify = new Microsoft.Data.Sqlite.SqliteConnection(
+                    $"Data Source={initial.GetDatabasePath()};Pooling=False");
                 await verify.OpenAsync();
                 await using var verifyCommand = verify.CreateCommand();
                 verifyCommand.CommandText = "SELECT value FROM preservation_probe";
                 Assert.Equal("keep-me", await verifyCommand.ExecuteScalarAsync());
             }
-            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+            finally { DeleteOwnedDatabaseRoot(root); }
         }
 
         [Fact]
@@ -271,7 +284,7 @@ namespace OneRugbyNavi2.Core.Tests
                 Assert.True(File.Exists(database.GetDatabasePath()));
                 Assert.True((await new LeagueOneDatabase(root, OpenPackage).GetSummaryAsync()).Teams > 0);
             }
-            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+            finally { DeleteOwnedDatabaseRoot(root); }
         }
 
         [Theory]
@@ -330,7 +343,7 @@ namespace OneRugbyNavi2.Core.Tests
                 Assert.True(File.Exists(backup));
                 Assert.Equal(backupHash, await FileHashAsync(backup));
             }
-            finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+            finally { DeleteOwnedDatabaseRoot(root); }
         }
 
         [Fact]
@@ -537,7 +550,7 @@ namespace OneRugbyNavi2.Core.Tests
             }
             finally
             {
-                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+                DeleteOwnedDatabaseRoot(root);
                 if (File.Exists(firstUpdatedSeed)) File.Delete(firstUpdatedSeed);
                 if (File.Exists(secondUpdatedSeed)) File.Delete(secondUpdatedSeed);
                 if (File.Exists(thirdUpdatedSeed)) File.Delete(thirdUpdatedSeed);
