@@ -83,6 +83,19 @@ main validatorはmain ROOTの`SeasonCatalog.cs`、Local08 validatorはCoreへ移
 | Release blocking | main v1 catalogでは8件のfield claim不足、Local08 candidate app dataでは2件不足。 | mainに配るv1 catalogのsource補完またはownerによる文書化した例外が必要。Hunter Paisami/Grant Williamsの出典事実を確認する。 |
 | Owner approval | revision11の各profile/category/sourceの実事実、未確認70件の扱い、source/asset rightsと帰属。 | data owner/権利者の確認を待つ。absenceをfalse factへ変換しない。 |
 | Owner approval | main統合、formal signer/version/release workflow、app data migrationの方針。 | 本branchでは変更・実施していない。 |
+| Low UX residual | 別tabから戻った保持中のSchedule detailが、他画面で解除した予定の古いaction labelを一度表示。 | More/Homeは空で、fixtureを再度開くと「追加」に復帰。予定更新のfixture/`updatedAt`条件付き解除はstale snapshotを拒否する。release受入前に保持tab再活性化時の表示更新を決める。 |
 | Constrained residual | API24、TalkBack/font scaling、特殊cache corruption/WAL/電源断等。 | [Local09受入表](local-09-acceptance.md)に証拠と必要度を分類し、通常端末で無理に故障注入しない。 |
 
 以上により、ロゴの画面修正が完了しても、選手データの公開や正式releaseの承認には到達していない。次のrelease candidateではdata ownerがsource/rightsと不足2件・未確認70件を判断し、正式配信先・main統合・署名計画を一度に指定する必要がある。
+
+## Local 09 修正・検証結果 (2026-12-05)
+
+- 保存予定から生成する`Match`にseason別logo path/badgeが引き継がれない原因を修正した。Home予定カード、保存予定一覧からの詳細、Schedule cache一致からの詳細に同じ`TeamLogoResolver`を渡す。fixture identity/保存照合は変更していない。
+- mapperの6 focused testsはRED (未実装型のCS0103) / GREEN 6 passed。C#全tests 519 passed、0 failed、0 skipped。revision 11 candidate manifestをprocess-localで指定。Python suite 29 passed。analyzer verifyに差分報告なし (workspace読込warning 1件)。4プロジェクトdirect/transitive advisory照会は該当0。
+- Debug clean/buildは0 warning / 0 error、Release publish成功。成果物SHA-256 `12F5CF25A4347FD1FA6E0058B0B3A49BFC1BB3E361BA60D0D63BFEBF67345643`、31,940,900 bytes。package/version/min/target API/arm64-v8a+x86_64/signatureを確認。`LICENSES.txt`は26,425 bytes / `146EDA24ABF115F7839547C6F23737CB8E4E5421C2593E42BD713EE29BF8467C`。正式artifactではなくdebug署名。
+- Motorola Edge 40 / Android15 / API35 user 0へ通常upgrade install成功。合成D2 fixtureでHome予定カード、More予定一覧・詳細、Schedule詳細、seat/noteの保存/再表示を確認。Home、Schedule、More、Teamsの画面とback/tab遷移を確認し、予定解除後に予定一覧が空、既存Home favorite fixture/logoが残ることを確認した。Teams初期表示の6/27 logosを目視確認。詳細と限界は[Local09受入表](local-09-acceptance.md)。
+- `.NET`証明書storeと既存debug keystoreはbuild前後でfingerprint/hash不変。署名鍵の生成・探索なし。`DOTNET_GENERATE_ASPNET_CERTIFICATE=false`をprocess-local指定。
+- v1 catalog/validator 4-way差異の結論は既述のとおり。候補manifest SHAは`3921D57E6BF2936278E983BD9A976C7E7253B4DE8D249809B11A39B1D1F2EC87`のまま。Local08での27shards照合記録を再利用し、今回のC# full suite内candidate integrationを実行。70未確認category、2件の不足field claims、原sourceの実内容・data/logo rightsは未解決。
+- 差異監査のGit archive展開は`C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local09-v1matrix-0c168fdfe06d4e208cf2334fdcac296f`に残存。Local08実行時に削除が実行policyで拒否されており、本工程もpolicyを回避した削除は行わない。
+
+したがって、Local09の修正・指定範囲の端末確認を終えても、**正式release判定は引き続き不可**。上表のowner approval、公開branch、data/source accuracy and rights、正式署名、main統合、未実施の特殊条件受入が残る。
