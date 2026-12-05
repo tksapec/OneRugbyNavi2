@@ -1,0 +1,2 @@
+# v2 release validation depends on exact manifest-declared byte lengths and hashes.
+/player-data/**/*.json -text
