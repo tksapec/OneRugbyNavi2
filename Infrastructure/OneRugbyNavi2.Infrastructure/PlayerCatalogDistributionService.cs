@@ -358,12 +358,14 @@ public sealed class PlayerCatalogDistributionService
             catch (InvalidDataException) { return false; }
         }
         return active == manifest.ActivePlayerCount && archived == manifest.ArchivePlayerCount &&
+               catalog.CategoryDefinitions is not null && catalog.LegacyCategoryCodes is not null &&
                DefinitionsEqual(catalog.CategoryDefinitions, manifest.CategoryDefinitions) &&
                DefinitionsEqual(catalog.LegacyCategoryCodes, manifest.LegacyCategoryCodes);
     }
 
-    private static bool DefinitionsEqual(IReadOnlyDictionary<string, List<string>> actual, IReadOnlyDictionary<string, string[]> expected)
-        => actual.Count == expected.Count && expected.All(pair => actual.TryGetValue(pair.Key, out var codes) &&
+    private static bool DefinitionsEqual(IReadOnlyDictionary<string, List<string>>? actual, IReadOnlyDictionary<string, string[]> expected)
+        => actual is not null && actual.Count == expected.Count && expected.All(pair => actual.TryGetValue(pair.Key, out var codes) &&
+            codes is not null &&
             codes.SequenceEqual(pair.Value, StringComparer.Ordinal));
 
     private static CacheEnvelope CreateEnvelope(string manifestJson, string catalogJson)

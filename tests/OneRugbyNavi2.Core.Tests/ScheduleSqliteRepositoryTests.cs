@@ -509,6 +509,43 @@ public sealed class ScheduleSqliteRepositoryTests
         Assert.Equal("最新メモ", saved.Note);
     }
 
+    [Fact]
+    public async Task Provisional_refresh_for_reused_code_preserves_the_old_plan_and_private_fields()
+    {
+        var repository = CreateRepository();
+        var created = Plan(AttendancePlanIdentity.Create("2026", "D1", "", "M-1", "12月2日", "14:00", "A", "B"), matchCode: "M-1")
+            with { Seat = "バックスタンド", Note = "個人メモ", Attended = true, SeasonTicketUsed = true };
+        await repository.SaveAttendancePlanAsync(created);
+        var replacement = created with
+        {
+            HomeTeam = "X", AwayTeam = "Y", MatchDate = "12月10日", Kickoff = "15:00",
+            UpdatedAtUtc = created.UpdatedAtUtc.AddMinutes(1)
+        };
+
+        Assert.False(await repository.RefreshAttendancePlanAsync(created.PlanKey, created.UpdatedAtUtc, replacement));
+        var saved = Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.Equal("A", saved.HomeTeam);
+        Assert.Equal("B", saved.AwayTeam);
+        Assert.Equal("バックスタンド", saved.Seat);
+        Assert.Equal("個人メモ", saved.Note);
+        Assert.True(saved.Attended);
+        Assert.True(saved.SeasonTicketUsed);
+    }
+
+    [Fact]
+    public async Task Conditional_plan_delete_rejects_a_stale_or_different_fixture()
+    {
+        var repository = CreateRepository();
+        var saved = Plan(AttendancePlanIdentity.Create("2026", "D1", "", "M-1", "12月2日", "14:00", "A", "B"), matchCode: "M-1");
+        await repository.SaveAttendancePlanAsync(saved);
+        var wrongFixture = saved with { HomeTeam = "X", AwayTeam = "Y" };
+
+        Assert.False(await repository.DeleteAttendancePlanForFixtureAsync(wrongFixture, saved.UpdatedAtUtc));
+        Assert.Single(await repository.LoadAttendancePlansAsync());
+        Assert.True(await repository.DeleteAttendancePlanForFixtureAsync(saved, saved.UpdatedAtUtc));
+        Assert.Empty(await repository.LoadAttendancePlansAsync());
+    }
+
     [Theory]
     [InlineData("../../other")]
     [InlineData("bad-season")]

@@ -38,6 +38,18 @@ CloudでのBatch19記録: [`batch-19.md`](batch-19.md)、coverage: [`coverage-ba
 
 実機受入はまだ開始しない。別途指示を受けるまでAPK install、既存アプリ更新、端末データ操作、ローカル移行は行わない。実機工程で参照する最終APK hashと署名・構成はartifact記録を確認する。
 
+## Batch 20追記 — 次回のローカル受入優先順（2026-12-05）
+
+Batch20のCloud実施記録は[`batch-20.md`](batch-20.md)、検証結果は[`coverage-batch-20.md`](coverage-batch-20.md)、最終APK情報は[`apk-artifact-license-batch-20.md`](apk-artifact-license-batch-20.md)。ここでは端末側で未確認の操作だけを引き継ぐ。APKを端末へ入れる作業はユーザーから別途指示されるまで開始しない。
+
+1. **観戦予定保全:** 端末上で観戦予定を追加しseat/note/attended/season-ticketを設定した合成ケースを再現。通常試合詳細の登録・解除、試合詳細表示中に別画面から予定を更新したstale page、Repository読込失敗、旧fixtureと同じmatch codeを持つ別対戦、五カテゴリ（D1/D2/D3/Replacement/Other）を端末SQLiteで確認。失敗時は保存予定の全fieldとDBファイル/sidecarを保全。誤対戦の登録・解除がないことを記録。
+2. **選手画面の離脱・復帰:** revision11を勝手に公開/採用せず、既定の安全な配信/同梱データを用いて更新を遅延させる。選手画面から離脱・復帰中の二重タップ、更新成功/失敗、v2 unavailableから許可されたv1 fallback、検索/filter条件保持、Spinner/ボタン/error表示、復帰後のリスト反映を端末で操作する。更新を画面離脱でcancelしないことと、非表示中に画面操作が凍結しないことを確認。TalkBackも同じ手順で実施。
+3. **offlineと旧版更新:** 最初にnetworkありで日程/選手表示、次に機内モードで保存済み表示と明確な更新失敗通知、network復帰後retryを確認。旧版から上書き更新する前に既存DBを失わないバックアップ計画と証跡を用意し、schema/cache migration、観戦予定private fields、favorite、backup exclusionを検査する。rollbackが起きた場合は旧dbとbackup双方を保存。
+4. **端末matrix・accessibility:** Android 7/API24と現行Android代表機、異なる画面幅/font scale、小/大画面、TalkBack、navigation/検索/更新/解除、button target/読み上げ/状態通知を記録。Cloud build成果をdevice behaviorの代替にしない。
+5. **ログ・成果:** APK SHA-256 `apk-artifact-license-batch-20.md`と同一のdebug署名APKであることを確認してから、端末OS/API、モデル、画面サイズ/density/font scale、操作時刻、APK hash、関連ログの個人情報を除いた記録を保存する。formal signing、store upload、release、main mergeは別承認を必要とする。
+
+既知事項: v1 catalog validatorは1446選手/27チーム/7492 sourcesに代表歴出典不足2件（ハンター・パイサミ、グラント・ウィリアムズ）、warning 0を報告。これはBatch18開始時点からのデータ指摘であり、Batch20では公式選手データを変更していない。Batch19の過去性能測定一部は整合確認が未確定であり、本Batchでは再計測していない。Android実機/ADB/KVMがCloudに無いことから、UI/TalkBack/WAL/power/backup-restoreの確認は端末上で行う。
+
 ## 判定
 
 画面の主要操作・通信失敗・offline・復帰・font scale・TalkBack・SQLiteのデータ保持でblocker/critical不具合がなく、ログと証跡が揃うこと。Cloudで実施済みのvalidator、automated tests、Debug/Release build、APK static checksは実機受入れの代替にしない。

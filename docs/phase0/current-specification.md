@@ -44,3 +44,10 @@
 - 日程のSQLite内部行キーは重複行を区別する保存専用キーであり、公式MatchId/MatchCodeを合成・変更しない。観戦予定操作の一意性判定はD1/D2/D3/Replacement/Other全カテゴリを使う。
 - カタログ同期は保護世代とcache予算を区別し、commit後cleanupの失敗を確定済みgenerationの更新失敗として誤報しない。詳細と検証限界は[`batch-19.md`](batch-19.md)を参照。
 - Batch19 Cloud APKは確認用debug署名であり、実機/アクセシビリティ受入・正式署名・配布承認を意味しない。
+
+## Batch 20の確認事項（2026-12-05）
+
+- 公式IDのない観戦予定はmatch codeだけで現在の日程行へ自動照合しない。同一season/category、同一code、home/awayの一致を確認し、codeがない場合はdate/kickoff/team pairを照合する。公式IDがある場合は同一IDを優先して日程変更を追跡する。既存PlanKey・DB schemaは変更せず、意味の一致と更新時刻を確認した条件付きrefresh/removeを行う。曖昧・不一致・DBエラー時には操作を停止する。実画面と実端末DBは未確認。
+- 選手更新処理の進行状態は初回読込と画面表示状態から独立している。画面非表示時に共有更新をcancelせず、UI更新は再表示後にまとめて適用する。
+- v2 catalog cacheのnull category definition、null legacy codes、null season listはcache-invalidとして扱い、valid previous generationへのfallbackを許可する。
+- Cloud限定のBatch20結果、未解決範囲、coverage、Release APK系譜は[`batch-20.md`](batch-20.md)、[`coverage-batch-20.md`](coverage-batch-20.md)、[`apk-artifact-license-batch-20.md`](apk-artifact-license-batch-20.md)を参照。実機受入・正式署名・配布承認を意味しない。

@@ -17,6 +17,14 @@
 
 Batch17では初回Release publishが診断なしexit 1となった後、single-node detailed clean publishが成功し0 warning/0 errorだった。C#全suite、Python validator、revision11候補、解析、脆弱性確認、Debug/Release、APK署名/manifest/notice/収録assemblyを完了した。Cloud内で指示された重要作業は完了と判断する。API24実機、画面/検索navigation race、電源断/OS kill、active reader/WAL、Android backup/restore、正式署名/権利は未確認。Cloud完了はrelease準備完了・main統合許可を意味しない。ローカルCodex移行は開始していない。
 
+## Batch 20追記（2026-12-05）
+
+Batch20でC18〜C21のCloud対応と限定最終ゲートを実施した。結果は[`batch-20.md`](batch-20.md)、C# coverageは[`coverage-batch-20.md`](coverage-batch-20.md)、最終APK/構成/assembly系譜は[`apk-artifact-license-batch-20.md`](apk-artifact-license-batch-20.md)。
+
+- C# 464 passed / 0 failed / 0 skipped、Core+Infrastructure 85.4% lines / 70.1% branches。Python 29/29成功。revision 11候補v2検証、analyzer、app/Core/Infrastructure/Core.TestsのNuGet vulnerability scan、clean Debug、single-node Release APK publishは成功。既存v1 catalog validatorの代表歴出典不足2件は継続。
+- Cloud内で可能な指定作業に未完了はない。Android実機へのinstall/update、navigation/TalkBack、API24互換の実動作、WAL/active reader/電源断、backup/restore、正式署名・配布権利はCloudで証明できない。`local-codex-handover.md`に受入手順を更新。
+- Batch20完了は実機受入完了、正式release、main merge、ローカルCodex移行の開始許可を意味しない。後続作業は新しいユーザー指示を待つ。
+
 ## Batch 19追記（2026-12-05）
 
 Batch19の修正・検証記録は[`batch-19.md`](batch-19.md)。C01–C17を確認し、独立レビューで追加されたReplacement/Otherカテゴリの観戦予定一意性問題も修正した。Cloud全C# suiteは448/448・skip0、Python suiteは29/29成功。revision11候補v2 validator、analyzer、4 projectの脆弱性検査に問題なし。clean Debug/Release APKのhash、署名、manifest、notice、assembly-store系譜は[`apk-artifact-license-batch-19.md`](apk-artifact-license-batch-19.md)に記録する。実機画面操作、TalkBack、backup/restore、正式署名・権利確認は残件で、Cloud完了はrelease承認やmain統合許可を意味しない。

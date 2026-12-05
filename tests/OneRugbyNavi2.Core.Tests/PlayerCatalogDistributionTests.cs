@@ -31,21 +31,35 @@ public sealed class PlayerCatalogDistributionTests
         {
             var service = new PlayerCatalogDistributionService(http, directory);
             await service.UpdateAsync();
+            handler.Revision = 8;
+            await service.UpdateAsync();
             var currentPath = Path.Combine(directory, "player-data-v2-current.json");
             var previousPath = Path.Combine(directory, "player-data-v2-previous.json");
             var markerPath = Path.Combine(directory, "player-data-v2-installed");
             var currentBefore = await File.ReadAllBytesAsync(currentPath);
+            var previousBefore = await File.ReadAllBytesAsync(previousPath);
             var markerBefore = await File.ReadAllBytesAsync(markerPath);
             var oversized = new byte[32 * 1024 * 1024 + 1];
 
             await Assert.ThrowsAsync<InvalidDataException>(() => service.ActivateEnvelopeAsync(oversized, CancellationToken.None));
 
             Assert.Equal(currentBefore, await File.ReadAllBytesAsync(currentPath));
+            Assert.Equal(previousBefore, await File.ReadAllBytesAsync(previousPath));
             Assert.Equal(markerBefore, await File.ReadAllBytesAsync(markerPath));
-            Assert.False(File.Exists(previousPath));
-            Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
-            handler.Revision = 8;
-            Assert.Equal(8, (await service.UpdateAsync()).Catalog.DistributionRevision);
+            Assert.Equal(8, (await service.LoadCachedAsync())!.DistributionRevision);
+
+            var previousProbe = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(previousProbe);
+                await File.WriteAllBytesAsync(Path.Combine(previousProbe, "player-data-v2-current.json"), previousBefore);
+                Assert.Equal(7, (await PlayerCatalogDistributionService.LoadCachedCatalogAsync(previousProbe))!.DistributionRevision);
+            }
+            finally { if (Directory.Exists(previousProbe)) Directory.Delete(previousProbe, recursive: true); }
+
+            handler.Revision = 9;
+            Assert.Equal(9, (await service.UpdateAsync()).Catalog.DistributionRevision);
+            Assert.Equal(9, (await service.LoadCachedAsync())!.DistributionRevision);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }
@@ -457,6 +471,41 @@ public sealed class PlayerCatalogDistributionTests
             var recovered = await service.LoadCachedAsync();
 
             Assert.Equal(7, recovered!.DistributionRevision);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("categoryDefinitions")]
+    [InlineData("legacyCategoryCodes")]
+    [InlineData("seasonList")]
+    public async Task Hash_consistent_null_definitions_in_current_fall_back_to_previous_and_allow_retry(string nullShape)
+    {
+        var (manifest, shardPath, shardBytes) = Fixture();
+        var handler = new FixtureHandler(manifest, shardPath, shardBytes);
+        using var http = new HttpClient(handler);
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = new PlayerCatalogDistributionService(http, directory);
+            await service.UpdateAsync();
+            handler.Revision = 8;
+            await service.UpdateAsync();
+            var currentPath = Path.Combine(directory, "player-data-v2-current.json");
+            var envelope = JsonNode.Parse(await File.ReadAllTextAsync(currentPath))!;
+            var malformedCatalog = JsonNode.Parse(envelope["catalogJson"]!.GetValue<string>())!;
+            if (nullShape == "seasonList") malformedCatalog["categoryDefinitions"]!["2026-27"] = null;
+            else malformedCatalog[nullShape] = null;
+            envelope["catalogJson"] = malformedCatalog.ToJsonString();
+            envelope["catalogSha256"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                envelope["catalogJson"]!.GetValue<string>()))).ToLowerInvariant();
+            await File.WriteAllTextAsync(currentPath, envelope.ToJsonString());
+
+            Assert.Equal(7, (await service.LoadCachedAsync())!.DistributionRevision);
+            Assert.Equal(7, (await PlayerCatalogDistributionService.LoadCachedCatalogAsync(directory))!.DistributionRevision);
+            handler.Revision = 9;
+            Assert.Equal(9, (await service.UpdateAsync()).Catalog.DistributionRevision);
+            Assert.Equal(9, (await service.LoadCachedAsync())!.DistributionRevision);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
     }

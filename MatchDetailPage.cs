@@ -19,10 +19,14 @@ namespace OneRugbyNavi2
         private readonly IReadOnlyList<MatchItem> _div1;
         private readonly IReadOnlyList<MatchItem> _div2;
         private readonly IReadOnlyList<MatchItem> _div3;
+        private readonly IReadOnlyList<MatchItem> _scheduleCandidates;
         private Button? _attendanceButton;
         private bool _isInAttendancePlan;
+        private bool _attendanceStateReady;
+        private string? _attendanceUnavailableReason;
+        private AttendancePlan? _attendancePlanSnapshot;
         private readonly string? _storedAttendancePlanKey;
-        private readonly bool _attendanceActionAllowed;
+        private bool _attendanceActionAllowed;
 
         public MatchDetailPage(
             MatchItem match,
@@ -36,10 +40,10 @@ namespace OneRugbyNavi2
             _div1 = div1;
             _div2 = div2;
             _div3 = div3;
+            _scheduleCandidates = scheduleCandidates ?? div1.Concat(div2).Concat(div3).ToArray();
             _storedAttendancePlanKey = storedAttendancePlanKey;
             _attendanceActionAllowed = storedAttendancePlanKey is not null ||
-                AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match,
-                    scheduleCandidates ?? div1.Concat(div2).Concat(div3).ToArray());
+                AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match, _scheduleCandidates);
             _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(AttendancePlanStore.ScoresHiddenPreferenceKey, false));
             BackgroundColor = PageStyles.Background;
             Shell.SetNavBarIsVisible(this, false);
@@ -79,19 +83,60 @@ namespace OneRugbyNavi2
             try
             {
                 var key = _storedAttendancePlanKey ?? AttendancePlanStore.ToPlan(_match).PlanKey;
-                _isInAttendancePlan = (await AttendancePlanStore.Repository.LoadAttendancePlansAsync())
-                    .Any(plan => string.Equals(plan.PlanKey, key, StringComparison.Ordinal));
-                if (_attendanceButton is not null)
+                var plans = await AttendancePlanStore.Repository.LoadAttendancePlansAsync();
+                var saved = plans.FirstOrDefault(plan => string.Equals(plan.PlanKey, key, StringComparison.Ordinal));
+                var target = AttendancePlanStore.ToPlan(_match);
+                if (saved is null)
                 {
-                    _attendanceButton.Text = AttendancePlanActionText;
-                    _attendanceButton.IsEnabled = _attendanceActionAllowed;
+                    _isInAttendancePlan = false;
+                    _attendancePlanSnapshot = null;
+                    _attendanceActionAllowed = _storedAttendancePlanKey is null &&
+                        AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(_match, _scheduleCandidates);
+                    _attendanceUnavailableReason = _attendanceActionAllowed ? null :
+                        _storedAttendancePlanKey is not null
+                            ? "この観戦予定は既に削除されています。画面を開き直して確認してください。"
+                            : "候補が重複しています";
                 }
+                else if (_storedAttendancePlanKey is not null || AttendancePlanFixtureMatcher.SameFixture(saved, target))
+                {
+                    _isInAttendancePlan = true;
+                    _attendancePlanSnapshot = saved;
+                    _attendanceActionAllowed = true;
+                    _attendanceUnavailableReason = null;
+                }
+                else
+                {
+                    _isInAttendancePlan = false;
+                    _attendancePlanSnapshot = saved;
+                    _attendanceActionAllowed = false;
+                    _attendanceUnavailableReason = "同じ識別キーの別試合が保存されています。予定を保護するため操作できません。";
+                }
+                _attendanceStateReady = true;
+                UpdateAttendanceButton();
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            catch (Exception ex)
+            {
+                _attendanceStateReady = false;
+                _attendanceActionAllowed = false;
+                _attendanceUnavailableReason = "観戦予定を確認できないため操作を停止しています。";
+                UpdateAttendanceButton();
+                System.Diagnostics.Debug.WriteLine(ex);
+            }
         }
 
-        private string AttendancePlanActionText => !_attendanceActionAllowed ? "候補が重複しています" :
-            _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加";
+        private string AttendancePlanActionText => _attendanceUnavailableReason ??
+            (!_attendanceStateReady ? "観戦予定を確認中…" : !_attendanceActionAllowed ? "候補が重複しています" :
+             _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加");
+
+        private void UpdateAttendanceButton()
+        {
+            if (_attendanceButton is null) return;
+            _attendanceButton.Text = AttendancePlanActionText;
+            _attendanceButton.IsEnabled = _attendanceActionAllowed && _attendanceStateReady;
+            SemanticProperties.SetHint(_attendanceButton, _attendanceUnavailableReason ??
+                (!_attendanceStateReady ? "観戦予定の状態を確認しています。" :
+                 _isInAttendancePlan ? "この試合の観戦予定を解除します。" : "この試合を観戦予定に追加します。"));
+        }
 
         private View BuildHeader()
         {
@@ -301,9 +346,7 @@ namespace OneRugbyNavi2
                 if (isAttendanceAction)
                 {
                     _attendanceButton = button;
-                    button.IsEnabled = _attendanceActionAllowed;
-                    if (!_attendanceActionAllowed)
-                        SemanticProperties.SetHint(button, "同じ識別情報の試合が複数あるため、観戦予定の追加・解除はできません。");
+                    UpdateAttendanceButton();
                 }
                 button.MinimumHeightRequest = 52;
                 button.FontSize = 12;
@@ -569,9 +612,9 @@ namespace OneRugbyNavi2
 
         private async System.Threading.Tasks.Task ToggleAttendancePlanAsync()
         {
-            if (!_attendanceActionAllowed)
+            if (!_attendanceActionAllowed || !_attendanceStateReady)
             {
-                await DisplayAlertAsync("操作できません", "この日程には同じ識別情報の試合が複数あるため、観戦予定の追加・解除を安全に行えません。", "OK");
+                await DisplayAlertAsync("操作できません", _attendanceUnavailableReason ?? "観戦予定の状態を確認できないため、操作を停止しています。", "OK");
                 return;
             }
             if (_attendanceButton is not null) _attendanceButton.IsEnabled = false;
@@ -582,17 +625,28 @@ namespace OneRugbyNavi2
                 if (_isInAttendancePlan)
                 {
                     if (!await DisplayAlertAsync("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;
-                    await AttendancePlanStore.Repository.DeleteAttendancePlanAsync(plan.PlanKey);
+                    var expected = _attendancePlanSnapshot;
+                    if (expected is null || !AttendancePlanFixtureMatcher.SameFixture(expected, plan) ||
+                        !await AttendancePlanStore.Repository.DeleteAttendancePlanForFixtureAsync(expected, expected.UpdatedAtUtc))
+                    {
+                        _attendanceActionAllowed = false;
+                        _attendanceStateReady = false;
+                        _attendanceUnavailableReason = "観戦予定が更新されています。画面を開き直して確認してください。";
+                        UpdateAttendanceButton();
+                        await DisplayAlertAsync("解除できません", _attendanceUnavailableReason, "OK");
+                        return;
+                    }
                     _isInAttendancePlan = false;
+                    _attendancePlanSnapshot = null;
                     await DisplayAlertAsync("完了", "観戦予定を解除しました。", "OK");
                 }
                 else
                 {
-                    await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
+                    _attendancePlanSnapshot = await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
                     _isInAttendancePlan = true;
                     await DisplayAlertAsync("完了", "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
                 }
-                if (_attendanceButton is not null) _attendanceButton.Text = AttendancePlanActionText;
+                UpdateAttendanceButton();
             }
             catch (Exception ex)
             {
@@ -601,7 +655,8 @@ namespace OneRugbyNavi2
             }
             finally
             {
-                if (_attendanceButton is not null) _attendanceButton.IsEnabled = true;
+                if (_attendanceButton is not null)
+                    _attendanceButton.IsEnabled = _attendanceActionAllowed && _attendanceStateReady;
             }
         }
 

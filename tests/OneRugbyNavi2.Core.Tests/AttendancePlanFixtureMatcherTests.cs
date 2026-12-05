@@ -40,7 +40,33 @@ public sealed class AttendancePlanFixtureMatcherTests
     }
 
     [Fact]
-    public void Reused_match_code_for_different_provisional_fixtures_is_ambiguous()
+    public void Official_identity_keeps_a_legitimate_reschedule()
+    {
+        var plan = CreatePlan();
+        var moved = Candidate("2026", "D1", "match-1") with { MatchDate = "2027/02/01", Kickoff = "15:00" };
+
+        Assert.Equal(0, AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, new[] { moved }));
+    }
+
+    [Theory]
+    [InlineData("D1")]
+    [InlineData("D2")]
+    [InlineData("D3")]
+    [InlineData("Replacement")]
+    [InlineData("Other")]
+    public void Reused_code_with_different_opponents_is_not_matched_in_any_category(string category)
+    {
+        var plan = CreatePlan(officialId: "", matchCode: "round-2", category: category);
+        var differentOpponents = Candidate("2026", category, "", "round-2") with
+        {
+            HomeTeam = "Other Home", AwayTeam = "Other Away"
+        };
+
+        Assert.Null(AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, new[] { differentOpponents }));
+    }
+
+    [Fact]
+    public void Reused_match_code_matches_only_the_same_provisional_fixture()
     {
         var plan = CreatePlan(officialId: "", matchCode: "round-2");
         var candidates = new[]
@@ -49,7 +75,35 @@ public sealed class AttendancePlanFixtureMatcherTests
             Candidate("2026", "D1", "", "round-2") with { HomeTeam = "Other Home", AwayTeam = "Other Away" }
         };
 
-        Assert.Null(AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, candidates));
+        Assert.Equal(0, AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, candidates));
+    }
+
+    [Fact]
+    public void A_reused_code_does_not_match_a_different_fixture_after_the_old_fixture_disappears()
+    {
+        var plan = CreatePlan(officialId: "", matchCode: "round-2");
+        var replacement = Candidate("2026", "D1", "", "round-2") with
+        {
+            HomeTeam = "Other Home", AwayTeam = "Other Away"
+        };
+
+        Assert.Null(AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, new[] { replacement }));
+    }
+
+    [Fact]
+    public void Provisional_plan_key_does_not_merge_fallback_team_delimiter_collisions()
+    {
+        var plan = CreatePlan(officialId: "", matchCode: "") with
+        {
+            PlanKey = AttendancePlanIdentity.Create("2026", "D1", "", "", "date|12:00", "Home", "Away", ""),
+            MatchDate = "date|12:00", Kickoff = "Home", HomeTeam = "Away", AwayTeam = ""
+        };
+        var candidate = Candidate("2026", "D1", "", "") with
+        {
+            MatchDate = "date", Kickoff = "12:00|Home", HomeTeam = "Away", AwayTeam = ""
+        };
+
+        Assert.Null(AttendancePlanFixtureMatcher.FindUniqueMatchIndex(plan, new[] { candidate }));
     }
 
     [Theory]

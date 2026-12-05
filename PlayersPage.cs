@@ -28,6 +28,7 @@ public sealed class PlayersPage : ContentPage
         PlayerCatalogUpdateService.DefaultManifestUri,
         Path.Combine(FileSystem.AppDataDirectory, PlayerCatalogCache.CacheFileName));
     private readonly PlayerCatalogDistributionService _distributionService = AppServices.GetRequiredService<PlayerCatalogDistributionService>();
+    private readonly PlayerCatalogPageUpdateState _pageUpdateState = new();
     private readonly ObservableCollection<PlayerRecord> _results = [];
     private readonly SearchBar _searchBar = new()
     {
@@ -86,6 +87,7 @@ public sealed class PlayersPage : ContentPage
         private bool _isVisible;
     private bool _updatingFilters;
     private PlayerCatalogDocument? _catalog;
+    private string? _pendingCatalogUiStatus;
 
     public PlayersPage()
     {
@@ -188,7 +190,12 @@ public sealed class PlayersPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-            _isVisible = true;
+        _isVisible = true;
+        _pageUpdateState.SetVisible(true);
+        if (_loaded && _pageUpdateState.TryConsumePendingCatalogUiRefresh())
+        {
+            ApplyUpdatedCatalogToControls();
+        }
         if (_loaded && _searchInterrupted)
         {
             _searchInterrupted = false;
@@ -196,8 +203,13 @@ public sealed class PlayersPage : ContentPage
         }
         if (!_loaded && !_loading) await LoadAsync();
         if (!_isVisible) return;
-        if (_loaded && !_loading) _updateButton.IsEnabled = true;
-        if (_loaded && _updateButton.IsEnabled && ShouldCheckCatalogAutomatically())
+        if (_loaded && !_pageUpdateState.IsCatalogUpdateInProgress)
+        {
+            _updateActivity.IsRunning = false;
+            _updateActivity.IsVisible = false;
+            _updateButton.IsEnabled = true;
+        }
+        if (_loaded && _updateButton.IsEnabled && !_pageUpdateState.IsCatalogUpdateInProgress && ShouldCheckCatalogAutomatically())
         {
             Preferences.Set(LastCatalogAutoAttemptPreferenceKey, DateTimeOffset.UtcNow.ToString("O"));
             _ = UpdateCatalogAsync(automatic: true);
@@ -207,6 +219,7 @@ public sealed class PlayersPage : ContentPage
     protected override void OnDisappearing()
     {
             _isVisible = false;
+        _pageUpdateState.SetVisible(false);
         _savedSearch = new SearchState(
             _searchBar.Text ?? "", _selectedDivision,
             _loaded ? _teamPicker.SelectedItem as string ?? "" : _savedSearch.Team,
@@ -219,7 +232,7 @@ public sealed class PlayersPage : ContentPage
 
     private async Task LoadAsync()
     {
-        if (_loading) return;
+        if (!_pageUpdateState.TryBeginInitialLoad()) return;
         _loading = true;
         _updateButton.IsEnabled = false;
         _retryButton.IsVisible = false;
@@ -266,13 +279,14 @@ public sealed class PlayersPage : ContentPage
         finally
         {
             _loading = false;
+            _pageUpdateState.CompleteInitialLoad();
             if (_isVisible) _updateButton.IsEnabled = true;
         }
     }
 
     private async Task UpdateCatalogAsync(bool automatic = false)
     {
-        if (_loading || !_updateButton.IsEnabled) return;
+        if (!_updateButton.IsEnabled || !_pageUpdateState.TryBeginCatalogUpdate()) return;
         _updateButton.IsEnabled = false;
         _updateActivity.IsVisible = true;
         _updateActivity.IsRunning = true;
@@ -301,25 +315,12 @@ public sealed class PlayersPage : ContentPage
             _searchIndex = PlayerSearch.CreateIndex(_players);
             _catalogSeason = result.Catalog.Season;
             _loaded = true;
-            _filterButton.IsEnabled = true;
-
-            if (_selectedDivision.Length > 0 && !_players.Any(player => player.Division == _selectedDivision))
-                _selectedDivision = "";
-            if (_selectedAffiliationType.Length > 0 &&
-                !_players.Any(player => (player.TeamHistory ?? []).Any(history => history is not null && history.Type == _selectedAffiliationType)))
-                _selectedAffiliationType = "";
-
-            PopulateTeamPicker();
-            if (_positionPicker.SelectedItem is string position && position != AllPositions &&
-                !_players.Any(player => HasPosition(player, position)))
-                _positionPicker.SelectedIndex = 0;
-            RefreshResults();
-
             var checkedAt = result.CheckedAtUtc.ToLocalTime().ToString("yyyy/M/d H:mm");
-            _catalogStatus.Text = $"{result.Catalog.Season}シーズン · 全{_players.Count:N0}人 · " +
+            _pendingCatalogUiStatus = $"{result.Catalog.Season}シーズン · 全{_players.Count:N0}人 · " +
                 (result.Catalog.DistributionRevision is int revision ? $"v{revision} · " : "") + $"{checkedAt}に" +
                 (result.Changed ? "更新しました" : "確認済みです") +
                 (result.UsedBundledManifest ? " (同梱のファイル一覧)" : "");
+            if (_isVisible) ApplyUpdatedCatalogToControls();
         }
         catch (Exception ex)
         {
@@ -329,14 +330,36 @@ public sealed class PlayersPage : ContentPage
                 HttpRequestException or TaskCanceledException => "通信を確認して、もう一度お試しください。",
                 _ => "時間をおいて、もう一度お試しください。"
             };
-            _catalogStatus.Text = $"選手データを更新できませんでした。現在の表示は維持されています。{reason}";
+            _pendingCatalogUiStatus = $"選手データを更新できませんでした。現在の表示は維持されています。{reason}";
+            if (_isVisible) _catalogStatus.Text = _pendingCatalogUiStatus;
         }
         finally
         {
-            _updateActivity.IsRunning = false;
-            _updateActivity.IsVisible = false;
-            _updateButton.IsEnabled = true;
+            var canApplyUi = _pageUpdateState.CompleteCatalogUpdate();
+            if (canApplyUi)
+            {
+                _updateActivity.IsRunning = false;
+                _updateActivity.IsVisible = false;
+                _updateButton.IsEnabled = true;
+            }
         }
+    }
+
+    private void ApplyUpdatedCatalogToControls()
+    {
+        _filterButton.IsEnabled = true;
+        if (_selectedDivision.Length > 0 && !_players.Any(player => player.Division == _selectedDivision))
+            _selectedDivision = "";
+        if (_selectedAffiliationType.Length > 0 &&
+            !_players.Any(player => (player.TeamHistory ?? []).Any(history => history is not null && history.Type == _selectedAffiliationType)))
+            _selectedAffiliationType = "";
+        PopulateTeamPicker();
+        if (_positionPicker.SelectedItem is string position && position != AllPositions &&
+            !_players.Any(player => HasPosition(player, position)))
+            _positionPicker.SelectedIndex = 0;
+        RefreshResults();
+        if (_pendingCatalogUiStatus is not null) _catalogStatus.Text = _pendingCatalogUiStatus;
+        _pendingCatalogUiStatus = null;
     }
 
     private static bool ShouldCheckCatalogAutomatically()

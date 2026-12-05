@@ -121,6 +121,11 @@ public sealed class ScheduleSqliteRepository
                 transaction.Rollback();
                 return false;
             }
+            if (!AttendancePlanFixtureMatcher.SameFixture(existing, refreshed))
+            {
+                transaction.Rollback();
+                return false;
+            }
             var changed = !string.Equals(existing.MatchDate, refreshed.MatchDate, StringComparison.Ordinal) ||
                 !string.Equals(existing.Kickoff, refreshed.Kickoff, StringComparison.Ordinal) ||
                 !string.Equals(existing.HomeTeam, refreshed.HomeTeam, StringComparison.Ordinal) ||
@@ -226,6 +231,39 @@ public sealed class ScheduleSqliteRepository
             command.CommandText = "DELETE FROM attendance_plans WHERE plan_key=$key;";
             command.Parameters.AddWithValue("$key", planKey);
             command.ExecuteNonQuery();
+        }, cancellationToken);
+    }
+
+    public Task<bool> DeleteAttendancePlanForFixtureAsync(AttendancePlan expected, DateTimeOffset expectedUpdatedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ValidateAttendancePlan(expected);
+        return WithGateAsync(() =>
+        {
+            using var connection = Open();
+            EnsureSchema(connection);
+            using var transaction = connection.BeginTransaction();
+            var existing = LoadAttendancePlan(connection, transaction, expected.PlanKey);
+            if (existing is null || existing.UpdatedAtUtc.ToUniversalTime() != expectedUpdatedAtUtc.ToUniversalTime() ||
+                !AttendancePlanFixtureMatcher.SameFixture(existing, expected))
+            {
+                transaction.Rollback();
+                return false;
+            }
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM attendance_plans WHERE plan_key=$key AND updated_at_utc=$expected;";
+            command.Parameters.AddWithValue("$key", expected.PlanKey);
+            command.Parameters.AddWithValue("$expected", expectedUpdatedAtUtc.ToUniversalTime().ToString("O"));
+            var deleted = command.ExecuteNonQuery() == 1;
+            if (!deleted)
+            {
+                transaction.Rollback();
+                return false;
+            }
+            transaction.Commit();
+            return true;
         }, cancellationToken);
     }
 
