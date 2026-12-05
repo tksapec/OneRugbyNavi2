@@ -21,15 +21,34 @@ public partial class AppShell : Shell
 			ShellNavigationSource.ShellContentChanged))
 			return;
 
-		var pageName = CurrentPage?.GetType().Name ?? string.Empty;
+		var currentPage = CurrentPage;
+		var pageName = currentPage?.GetType().Name ?? string.Empty;
 		var targetRoute = args.Target.Location.OriginalString;
 		var tabRootRoute = BottomNavigationRoute.GetTabRootAfterPushedPage(pageName, targetRoute);
-		if (tabRootRoute is null || !args.CanCancel || !args.Cancel()) return;
+		if (tabRootRoute is null || !args.CanCancel) return;
+		if (!args.Cancel())
+			return;
 
 		_normalizingPushedPageTabChange = true;
 		try
 		{
+			// Let Shell finish the cancelled tab-selection event before starting a new
+			// absolute-route navigation. Navigating reentrantly from this event can
+			// leave the native selected tab and displayed page out of sync.
+			await Task.Yield();
 			await GoToAsync(tabRootRoute, animate: false);
+		}
+		catch (Exception exception)
+		{
+			System.Diagnostics.Debug.WriteLine($"Bottom tab navigation failed: {exception}");
+			try
+			{
+				await DisplayAlertAsync("画面を切り替えられません", "選択したタブを開けませんでした。もう一度お試しください。", "OK");
+			}
+			catch (Exception alertException)
+			{
+				System.Diagnostics.Debug.WriteLine($"Bottom tab navigation error notice failed: {alertException}");
+			}
 		}
 		finally
 		{
@@ -37,4 +56,3 @@ public partial class AppShell : Shell
 		}
 	}
 }
-

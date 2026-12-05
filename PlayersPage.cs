@@ -566,11 +566,7 @@ public sealed class PlayersPage : ContentPage
                 Math.Max(Array.IndexOf(_positionPicker.ItemsSource.Cast<string>().ToArray(), selected.Position), 0);
             _updatingFilters = false;
             RefreshResults();
-        }))
-        {
-            BarBackgroundColor = PageStyles.Surface,
-            BarTextColor = PageStyles.Navy
-        });
+        })));
     }
 
     internal static bool HasPosition(PlayerRecord player, string position)
@@ -639,11 +635,7 @@ public sealed class PlayersPage : ContentPage
 
     private async Task ShowPlayerAsync(PlayerRecord player)
     {
-        await Navigation.PushModalAsync(new NavigationPage(new PlayerDetailPage(player))
-        {
-            BarBackgroundColor = PageStyles.Surface,
-            BarTextColor = PageStyles.Navy
-        });
+        await Navigation.PushModalAsync(new NavigationPage(new PlayerDetailPage(player)));
     }
 }
 
