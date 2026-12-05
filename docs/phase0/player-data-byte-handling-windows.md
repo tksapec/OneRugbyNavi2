@@ -16,7 +16,7 @@ import subprocess
 
 revision = "55949e0b6ac47d35fecfc2286908eed0f1d4d57c"
 relative_path = "player-data/snapshots/2026-27/teams/123/da70dc9f5a70b3a7cb8cc832f106382eda7f44d74ffc8b73b2dadfaae444a6f5.json"
-destination = Path(r"C:\Users\<user>\AppData\Local\Temp\candidate-shard.json")
+destination = Path(r"%LOCALAPPDATA%\Temp\candidate-shard.json")
 raw = subprocess.run(
     ["git", "cat-file", "blob", f"{revision}:{relative_path}"],
     check=True,

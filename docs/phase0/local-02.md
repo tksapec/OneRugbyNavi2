@@ -34,10 +34,10 @@ GitHub公式[gitattributes](https://git-scm.com/docs/gitattributes.html)の`text
 
 既存環境を置換せず、以下のユーザー専用pathに配置した。
 
-- .NET SDK: `C:\Users\e1399\AppData\Local\OneRugbyNavi2\tooling\dotnet11`。公式.NET 11.0 release metadata記載のWindows x64 ZIP SHA-512 `5cdd9122c84873f090038548ebe8a4786e5c50a6b1b9792ca2c6dab82fd74a0d7f1d6cdf59e7dcd25e4903dd44f37af5d7ed73ecd3bca4d0cce948b5572452c3`とダウンロード物を照合、一致後展開。`dotnet --version` = 11.0.100。
+- .NET SDK: `%USERPROFILE%\AppData\Local\OneRugbyNavi2\tooling\dotnet11`。公式.NET 11.0 release metadata記載のWindows x64 ZIP SHA-512 `5cdd9122c84873f090038548ebe8a4786e5c50a6b1b9792ca2c6dab82fd74a0d7f1d6cdf59e7dcd25e4903dd44f37af5d7ed73ecd3bca4d0cce948b5572452c3`とダウンロード物を照合、一致後展開。`dotnet --version` = 11.0.100。
 - workload set 11.0.100.1、`maui-android` workload 11.0.0を上記SDKへ追加。Android workload pack 37.2.31。
 - 検証process限定の`DOTNET_ROOT`, `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `PATH`を使用。既存Microsoft JDK 17.0.16.8を再利用。build時に`JavaSdkDirectory`を明示し、PATH上のOracle JRE 8誤検出を解消。
-- 専用Android SDK root: `C:\Users\e1399\AppData\Local\OneRugbyNavi2\tooling\android-sdk`。SDK Managerで公式package ID `platforms;android-37.0` / `build-tools;37.0.0` の存在を確認。license 8件が未受諾で、license本文と対話promptを表示するところまで確認した。自動入力なしで両packageをskipし、導入していない。Android SDKのplatform-tools/emulatorも導入していない。
+- 専用Android SDK root: `%USERPROFILE%\AppData\Local\OneRugbyNavi2\tooling\android-sdk`。SDK Managerで公式package ID `platforms;android-37.0` / `build-tools;37.0.0` の存在を確認。license 8件が未受諾で、license本文と対話promptを表示するところまで確認した。自動入力なしで両packageをskipし、導入していない。Android SDKのplatform-tools/emulatorも導入していない。
 - 実機/ADB: `adb devices -l`は空。Emulatorなし。
 - 環境構築時のSDK/CLI挙動・受諾後の再開手順は以下。Android licenseはユーザー本人による確認・対話受諾が必要。
 

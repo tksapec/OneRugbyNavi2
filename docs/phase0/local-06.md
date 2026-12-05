@@ -7,7 +7,7 @@
 - 作業・保存: `codex-work/local-06` (開始時HEADは開始SHAと一致)
 - 対象: Local05最終APKのみ。今回、製品/test/config/data変更、build、APK再生成/install/updateは実施していない。
 - 実施端末: Motorola Edge 40 / Android 15 / API 35 / arm64-v8a / 1080x2400 / density override 446 dpi / font scale 1.0 / dark theme。user 0のみ。端末serial、アカウント、追加profile情報は保存していない。
-- 証拠: `C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local06-evidence`。アカウント、serial、実ユーザーデータを含まない画面画像をローカル保持しGitに含めない。選手一覧・選手詳細の画像は人物固有情報を含むため保存していない。端末上の一時screenshot/XMLは試験後に削除。
+- 証拠: `%LOCALAPPDATA%\Temp\OneRugbyNavi2-Local06-evidence`。アカウント、serial、実ユーザーデータを含まない画面画像をローカル保持しGitに含めない。選手一覧・選手詳細の画像は人物固有情報を含むため保存していない。端末上の一時screenshot/XMLは試験後に削除。
 
 ## 実施概要
 

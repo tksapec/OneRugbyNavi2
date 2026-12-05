@@ -24,7 +24,7 @@ APKを再buildせず読み取り、Local03 artifactとpublishコピーの同一�
 
 | 項目 | 実測値 |
 |---|---|
-| APK | `C:\Users\e1399\source\repos\tksapec\OneRugbyNavi2-local-03\bin\Release\net11.0-android\OneRugbyNavi2-v1.0.0.apk` |
+| APK | `%USERPROFILE%\source\repos\tksapec\OneRugbyNavi2-local-03\bin\Release\net11.0-android\OneRugbyNavi2-v1.0.0.apk` |
 | size / SHA-256 | 31,920,420 bytes / `E7169FBB516FB9FDBEA14EE1F4CB8E50F0CB5E285D6377E77539A786D0B4018D` |
 | publishコピー | 同size・同SHA-256 |
 | package / version | `com.tksapec.onerugbynavi2` / `1.0.0` (`10000`) |
@@ -59,7 +59,7 @@ APKを再buildせず読み取り、Local03 artifactとpublishコピーの同一�
 
 ### 観戦予定・対戦関連の確認
 
-- D2のfixtureはマツダスカイアクティブズ広島対川越狭山セコムラガッツ、2026/12/12 13:00、Balcom BMW Stadium、match code `2026D20103`として表示された。
+- D2の合成fixtureが画面表示され、日時・会場・match codeが期待どおりだった。
 - 観戦予定一覧の「試合詳細」から開いた詳細は日程の対戦・カテゴリ・節・会場と一致し、誤った対戦へのメモ結合は観察されなかった。
 - ホームのネスト画面上に古い予定詳細が残って見える事象はA02に記録。アプリ再起動後にはホームの「観戦予定なし」と既存お気に入りの次試合を確認。これは初回事象が再現されていないため、UI遷移の問題として要調査であり、データ破損とは断定しない。
 - 試験で追加した座席・メモ・予定は、アプリの「観戦予定から解除」で削除し、一覧空を確認。アプリデータ消去、予定DB直接操作、他の予定削除なし。

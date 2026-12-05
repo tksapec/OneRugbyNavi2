@@ -38,6 +38,6 @@
 
 - user0 only; no install/update/uninstall, `pm clear`, app-private data extraction, DB/cache deletion, settings changes, other profile access, fault injection, or external publishing.
 - One synthetic plan was removed using the app's confirmation UI; final plan list empty. Existing favorite remained visible with both logos.
-- Evidence images live in `C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local06-evidence`; not tracked in Git. Player list/profile captures were not retained because they contain person-specific data. Device serial and account details are omitted.
+- Evidence images live in `%LOCALAPPDATA%\Temp\OneRugbyNavi2-Local06-evidence`; not tracked in Git. Player list/profile captures were not retained because they contain person-specific data. Device serial and account details are omitted.
 - Local05 historical C# 513/0/0, Python 29 pass, analyzer exit 0, Debug build/Release publish, 27 logo resolver tests are historical only; no suite/build was rerun.
 - Overall final product acceptance is **not complete** while U03 High remains unresolved. This docs-only Local06 recording can be committed/pushed; no product fix, APK regeneration, or reinstall is authorized by this task.

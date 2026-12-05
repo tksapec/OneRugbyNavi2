@@ -7,7 +7,7 @@
 - 作業・保存: `codex-work/local-07`
 - 実機: Motorola Edge 40 / Android 15 / API 35 / arm64-v8a / 1080x2400 / density override 446 dpi / font scale 1.0。user 0のみ。
 - 専用環境: .NET SDK 11.0.100 / workload 11.0.100.1 / MAUI 11.0.10 / JDK 17 / Android SDK API 37 / build-tools 37.0.0。
-- 証拠: `C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local07-evidence`。画像・診断traceはGitに含めない。
+- 証拠: `%LOCALAPPDATA%\Temp\OneRugbyNavi2-Local07-evidence`。画像・診断traceはGitに含めない。
 
 ## U03 根因と修正
 

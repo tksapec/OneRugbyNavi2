@@ -37,9 +37,9 @@ main/Local08 validator × catalogの固定4-way matrixは8 / 2 / 8 / 2 errors、
 
 revision 11 candidateの既存固定manifest SHA-256 `3921D57E6BF2936278E983BD9A976C7E7253B4DE8D249809B11A39B1D1F2EC87`を再確認し、過去Local08の全shard hash/size照合を再利用した。C#全suite中のcandidate integrationも含めた。再配布権、事実確認、未確認category 70件、正式配信branch、正式署名・main統合は別途owner判断が必要。
 
-差異監査用の一時展開は`C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local09-v1matrix-0c168fdfe06d4e208cf2334fdcac296f`に残っている。Local08でその監査rootの削除が実行環境の実行policyにより拒否されているため、Local09では制約回避による削除を行わなかった。内容は公開v1 catalog、manifest、validator、SeasonCatalog、matrix比較用スクリプト/ログのGit archive展開で、APKや選手個人データdumpは含めない。
+差異監査用の一時展開は`%LOCALAPPDATA%\\Temp\\Local09-audit-archive`に残っている。Local08でその監査rootの削除が実行環境の実行policyにより拒否されているため、Local09では制約回避による削除を行わなかった。内容は公開v1 catalog、manifest、validator、SeasonCatalog、matrix比較用スクリプト/ログのGit archive展開で、APKや選手個人データdumpは含めない。
 
-今回撮影した画面画像/XMLとinstalled APK hash確認用に端末からpullしたAPKもTempに生成した。完了時に自作ファイルだけを列挙削除しようとしたが同じexecution policyで拒否されたため、削除制約を回避せず残した。対象ファイル名は`OneRugbyNavi2-Local09-*`および`onerugby-local09-installed-base.apk`。Gitには含めない。
+今回撮影した画面画像/XMLとinstalled APK hash確認用に端末からpullしたAPKもTempに生成した。完了時に自作ファイルだけを列挙削除しようとしたが同じexecution policyで拒否されたため、削除制約を回避せず残した。対象ファイル名はLocal09-generated screenshots/XMLおよびpulled APK artifact。Gitには含めない。
 
 ## レビュー・残件・Git
 

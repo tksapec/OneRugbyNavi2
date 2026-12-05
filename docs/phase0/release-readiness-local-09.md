@@ -96,6 +96,6 @@ main validatorはmain ROOTの`SeasonCatalog.cs`、Local08 validatorはCoreへ移
 - Motorola Edge 40 / Android15 / API35 user 0へ通常upgrade install成功。合成D2 fixtureでHome予定カード、More予定一覧・詳細、Schedule詳細、seat/noteの保存/再表示を確認。Home、Schedule、More、Teamsの画面とback/tab遷移を確認し、予定解除後に予定一覧が空、既存Home favorite fixture/logoが残ることを確認した。Teams初期表示の6/27 logosを目視確認。詳細と限界は[Local09受入表](local-09-acceptance.md)。
 - `.NET`証明書storeと既存debug keystoreはbuild前後でfingerprint/hash不変。署名鍵の生成・探索なし。`DOTNET_GENERATE_ASPNET_CERTIFICATE=false`をprocess-local指定。
 - v1 catalog/validator 4-way差異の結論は既述のとおり。候補manifest SHAは`3921D57E6BF2936278E983BD9A976C7E7253B4DE8D249809B11A39B1D1F2EC87`のまま。Local08での27shards照合記録を再利用し、今回のC# full suite内candidate integrationを実行。70未確認category、2件の不足field claims、原sourceの実内容・data/logo rightsは未解決。
-- 差異監査のGit archive展開は`C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local09-v1matrix-0c168fdfe06d4e208cf2334fdcac296f`に残存。Local08実行時に削除が実行policyで拒否されており、本工程もpolicyを回避した削除は行わない。
+- 差異監査のGit archive展開は`%LOCALAPPDATA%\\Temp\\Local09-audit-archive`に残存。Local08実行時に削除が実行policyで拒否されており、本工程もpolicyを回避した削除は行わない。
 
 したがって、Local09の修正・指定範囲の端末確認を終えても、**正式release判定は引き続き不可**。上表のowner approval、公開branch、data/source accuracy and rights、正式署名、main統合、未実施の特殊条件受入が残る。

@@ -38,7 +38,7 @@
 
 - 合成fixtureは1件のみ追加。最終APK受入後、fixture名を確認した解除dialogから当該1件だけ解除し、予定一覧の空表示を確認。既存Home favoriteとその2 logosは維持。
 - APK上書きは user 0 だけ。`pm clear`、uninstall、DB/cache消去、private data抽出、他profile操作、system theme/font/TalkBack設定変更はしていない。
-- local evidenceは`C:\Users\e1399\AppData\Local\Temp\OneRugbyNavi2-Local07-evidence`に保存しGitへ含めない。player detailの一時画像は確認後削除。端末serial/user dataは記録しない。
+- local evidenceは`%LOCALAPPDATA%\Temp\OneRugbyNavi2-Local07-evidence`に保存しGitへ含めない。player detailの一時画像は確認後削除。端末serial/user dataは記録しない。
 - system themeはDark。Light mode検査のためシステムテーマをユーザー自身で切り替えるよう依頼中。切替完了前はU02/A12を全完了にしない。
 
 ## 全体判定

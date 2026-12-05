@@ -8,9 +8,16 @@ public partial class AppShell : Shell
 	{
 		InitializeComponent();
 		Navigating += OnNavigating;
+		Navigated += OnNavigated;
 		Routing.RegisterRoute(nameof(RankingPage), typeof(RankingPage));
 		Routing.RegisterRoute(nameof(InfoPage), typeof(InfoPage));
 		Routing.RegisterRoute(nameof(AttendancePlanPage), typeof(AttendancePlanPage));
+	}
+
+	private void OnNavigated(object? sender, ShellNavigatedEventArgs args)
+	{
+		if (CurrentPage is MatchDetailPage matchDetailPage)
+			matchDetailPage.RefreshAttendanceStateFromShell();
 	}
 
 	private async void OnNavigating(object? sender, ShellNavigatingEventArgs args)

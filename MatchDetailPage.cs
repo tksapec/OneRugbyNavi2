@@ -21,13 +21,9 @@ namespace OneRugbyNavi2
         private readonly IReadOnlyList<MatchItem> _div3;
         private readonly IReadOnlyList<MatchItem> _scheduleCandidates;
         private Button? _attendanceButton;
-        private bool _isInAttendancePlan;
-        private bool _attendanceStateReady;
-        private string? _attendanceUnavailableReason;
-        private AttendancePlan? _attendancePlanSnapshot;
+        private readonly AttendancePlanActionStateController _attendanceState = new();
+        private readonly SemaphoreSlim _attendanceOperationGate = new(1, 1);
         private readonly string? _storedAttendancePlanKey;
-        private bool _attendanceActionAllowed;
-
         public MatchDetailPage(
             MatchItem match,
             IReadOnlyList<MatchItem> div1,
@@ -42,8 +38,6 @@ namespace OneRugbyNavi2
             _div3 = div3;
             _scheduleCandidates = scheduleCandidates ?? div1.Concat(div2).Concat(div3).ToArray();
             _storedAttendancePlanKey = storedAttendancePlanKey;
-            _attendanceActionAllowed = storedAttendancePlanKey is not null ||
-                AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(match, _scheduleCandidates);
             _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(AttendancePlanStore.ScoresHiddenPreferenceKey, false));
             BackgroundColor = PageStyles.Background;
             Shell.SetNavBarIsVisible(this, false);
@@ -80,64 +74,74 @@ namespace OneRugbyNavi2
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+            await RefreshAttendanceStateAsync();
+        }
+
+        internal void RefreshAttendanceStateFromShell()
+        {
+            _ = RefreshAttendanceStateAsync();
+        }
+
+        private async Task RefreshAttendanceStateAsync()
+        {
+            var generation = _attendanceState.BeginRefresh();
+            UpdateAttendanceButton();
             try
             {
                 var key = _storedAttendancePlanKey ?? AttendancePlanStore.ToPlan(_match).PlanKey;
-                var plans = await AttendancePlanStore.Repository.LoadAttendancePlansAsync();
+                await _attendanceOperationGate.WaitAsync();
+                IReadOnlyList<AttendancePlan> plans;
+                try
+                {
+                    plans = await AttendancePlanStore.Repository.LoadAttendancePlansAsync();
+                }
+                finally
+                {
+                    _attendanceOperationGate.Release();
+                }
+
                 var saved = plans.FirstOrDefault(plan => string.Equals(plan.PlanKey, key, StringComparison.Ordinal));
                 var target = AttendancePlanStore.ToPlan(_match);
-                if (saved is null)
-                {
-                    _isInAttendancePlan = false;
-                    _attendancePlanSnapshot = null;
-                    _attendanceActionAllowed = _storedAttendancePlanKey is null &&
-                        AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(_match, _scheduleCandidates);
-                    _attendanceUnavailableReason = _attendanceActionAllowed ? null :
-                        _storedAttendancePlanKey is not null
-                            ? "この観戦予定は既に削除されています。画面を開き直して確認してください。"
-                            : "候補が重複しています";
-                }
-                else if (_storedAttendancePlanKey is not null || AttendancePlanFixtureMatcher.SameFixture(saved, target))
-                {
-                    _isInAttendancePlan = true;
-                    _attendancePlanSnapshot = saved;
-                    _attendanceActionAllowed = true;
-                    _attendanceUnavailableReason = null;
-                }
-                else
-                {
-                    _isInAttendancePlan = false;
-                    _attendancePlanSnapshot = saved;
-                    _attendanceActionAllowed = false;
-                    _attendanceUnavailableReason = "同じ識別キーの別試合が保存されています。予定を保護するため操作できません。";
-                }
-                _attendanceStateReady = true;
+                _attendanceState.TryCompleteRefresh(generation, saved, target,
+                    isStoredPlan: _storedAttendancePlanKey is not null,
+                    hasUniqueScheduleIdentity: AttendancePlanFixtureMatcher.HasUniqueScheduleIdentity(_match, _scheduleCandidates));
                 UpdateAttendanceButton();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _attendanceStateReady = false;
-                _attendanceActionAllowed = false;
-                _attendanceUnavailableReason = "観戦予定を確認できないため操作を停止しています。";
+                _attendanceState.TryFailRefresh(generation, "観戦予定を確認できないため操作を停止しています。");
                 UpdateAttendanceButton();
-                System.Diagnostics.Debug.WriteLine(ex);
             }
         }
 
-        private string AttendancePlanActionText => _attendanceUnavailableReason ??
-            (!_attendanceStateReady ? "観戦予定を確認中…" : !_attendanceActionAllowed ? "候補が重複しています" :
-             _isInAttendancePlan ? "観戦予定から解除" : "観戦予定に追加");
+        protected override void OnDisappearing()
+        {
+            _attendanceState.Invalidate();
+            UpdateAttendanceButton();
+            base.OnDisappearing();
+        }
+
+        private string AttendancePlanActionText
+        {
+            get
+            {
+                var state = _attendanceState.State;
+                return state.UnavailableReason ??
+                    (!state.IsReady ? "観戦予定を確認中…" : !state.IsAllowed ? "候補が重複しています" :
+                     state.IsInPlan ? "観戦予定から解除" : "観戦予定に追加");
+            }
+        }
 
         private void UpdateAttendanceButton()
         {
             if (_attendanceButton is null) return;
+            var state = _attendanceState.State;
             _attendanceButton.Text = AttendancePlanActionText;
-            _attendanceButton.IsEnabled = _attendanceActionAllowed && _attendanceStateReady;
-            SemanticProperties.SetHint(_attendanceButton, _attendanceUnavailableReason ??
-                (!_attendanceStateReady ? "観戦予定の状態を確認しています。" :
-                 _isInAttendancePlan ? "この試合の観戦予定を解除します。" : "この試合を観戦予定に追加します。"));
+            _attendanceButton.IsEnabled = state.IsReady && state.IsAllowed && !state.IsMutationInProgress;
+            SemanticProperties.SetHint(_attendanceButton, state.UnavailableReason ??
+                (!state.IsReady ? "観戦予定の状態を確認しています。" :
+                 state.IsInPlan ? "この試合の観戦予定を解除します。" : "この試合を観戦予定に追加します。"));
         }
-
         private View BuildHeader()
         {
             return new Border
@@ -612,54 +616,70 @@ namespace OneRugbyNavi2
 
         private async System.Threading.Tasks.Task ToggleAttendancePlanAsync()
         {
-            if (!_attendanceActionAllowed || !_attendanceStateReady)
+            var generation = _attendanceState.Generation;
+            var state = _attendanceState.State;
+            if (!_attendanceState.TryBeginMutation(generation))
             {
-                await DisplayAlertAsync("操作できません", _attendanceUnavailableReason ?? "観戦予定の状態を確認できないため、操作を停止しています。", "OK");
+                await DisplayAlertAsync("操作できません", state.UnavailableReason ?? "観戦予定の状態を確認できないため、操作を停止しています。", "OK");
                 return;
             }
-            if (_attendanceButton is not null) _attendanceButton.IsEnabled = false;
+            UpdateAttendanceButton();
+            var operationCompleted = false;
+            var cancelled = false;
+            string? failureMessage = null;
             try
             {
-                var plan = AttendancePlanStore.ToPlan(_match);
-                if (_storedAttendancePlanKey is not null) plan = plan with { PlanKey = _storedAttendancePlanKey };
-                if (_isInAttendancePlan)
+                if (state.IsInPlan && !await DisplayAlertAsync("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る"))
                 {
-                    if (!await DisplayAlertAsync("観戦予定を解除", "この試合を観戦予定から解除しますか？", "解除", "戻る")) return;
-                    var expected = _attendancePlanSnapshot;
-                    if (expected is null || !AttendancePlanFixtureMatcher.SameFixture(expected, plan) ||
-                        !await AttendancePlanStore.Repository.DeleteAttendancePlanForFixtureAsync(expected, expected.UpdatedAtUtc))
+                    cancelled = true;
+                    return;
+                }
+                if (!_attendanceState.IsCurrent(generation)) return;
+
+                await _attendanceOperationGate.WaitAsync();
+                try
+                {
+                    var plan = AttendancePlanStore.ToPlan(_match);
+                    if (_storedAttendancePlanKey is not null) plan = plan with { PlanKey = _storedAttendancePlanKey };
+                    if (state.IsInPlan)
                     {
-                        _attendanceActionAllowed = false;
-                        _attendanceStateReady = false;
-                        _attendanceUnavailableReason = "観戦予定が更新されています。画面を開き直して確認してください。";
-                        UpdateAttendanceButton();
-                        await DisplayAlertAsync("解除できません", _attendanceUnavailableReason, "OK");
-                        return;
+                        var expected = state.PlanSnapshot;
+                        if (expected is null || !AttendancePlanFixtureMatcher.SameFixture(expected, plan) ||
+                            !await AttendancePlanStore.Repository.DeleteAttendancePlanForFixtureAsync(expected, expected.UpdatedAtUtc))
+                            failureMessage = "観戦予定が更新されています。最新の状態を確認してください。";
+                        else
+                            operationCompleted = true;
                     }
-                    _isInAttendancePlan = false;
-                    _attendancePlanSnapshot = null;
-                    await DisplayAlertAsync("完了", "観戦予定を解除しました。", "OK");
+                    else
+                    {
+                        await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
+                        operationCompleted = true;
+                    }
                 }
-                else
+                finally
                 {
-                    _attendancePlanSnapshot = await AttendancePlanStore.Repository.SaveAttendancePlanAsync(plan);
-                    _isInAttendancePlan = true;
-                    await DisplayAlertAsync("完了", "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
+                    _attendanceOperationGate.Release();
                 }
-                UpdateAttendanceButton();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                await DisplayAlertAsync("更新できません", "観戦予定を更新できませんでした。", "OK");
-                System.Diagnostics.Debug.WriteLine(ex);
+                failureMessage = "観戦予定を更新できませんでした。";
             }
             finally
             {
-                if (_attendanceButton is not null)
-                    _attendanceButton.IsEnabled = _attendanceActionAllowed && _attendanceStateReady;
+                _attendanceState.TryEndMutation(generation);
+                if (_attendanceState.IsCurrent(generation))
+                    await RefreshAttendanceStateAsync();
+                else
+                    UpdateAttendanceButton();
             }
-        }
 
+            if (cancelled) return;
+            if (failureMessage is not null)
+                await DisplayAlertAsync("更新できません", failureMessage, "OK");
+            else if (operationCompleted)
+                await DisplayAlertAsync("完了", state.IsInPlan ? "観戦予定を解除しました。" : "観戦予定に追加しました。座席・メモはこの端末内に保存されます。", "OK");
+        }
         private async System.Threading.Tasks.Task ShareAsync()
         {
             try

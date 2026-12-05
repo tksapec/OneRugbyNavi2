@@ -15,10 +15,10 @@ GPT-6 Luna / Lowを使用するよう指定されたが、実行環境から実�
 ## 環境診断
 
 - OS: Windows 10.0.26300 x64。C:空き約25.8 GiB。
-- Git worktree: `C:\Users\e1399\source\repos\tksapec\OneRugbyNavi2-local-01`、branch `codex-work/local-01`。
+- Git worktree: `%USERPROFILE%\source\repos\tksapec\OneRugbyNavi2-local-01`、branch `codex-work/local-01`。
 - .NET: SDK 8.0.412/9.0.313のみ。固定 `global.json` 要求11.0.100、workload set 11.0.100.1は不在。実行時dotnet host 10.0.12。
 - Java: `JAVA_HOME`はMicrosoft JDK 17.0.16.8。PATH先頭はOracle Java 8だった。検証プロセス内のみPATH先頭に既存JDK 17を指定し、SDK Managerの読取に使用。永続環境変数は変更していない。
-- Android SDK: `C:\Users\e1399\AppData\Local\Android\Sdk`。platforms 35/36/36.1、build-tools 34/35/36のみ。API24と37.0.0、emulatorは不在。ADBはPATH上の`C:\platform-tools\adb.exe` v33.0.3、SDK内platform-toolsは36.0.0。`adb devices -l`は空 (daemon起動のみ、端末操作なし)。`apkanalyzer.bat`はcmdline-tools/latestに存在。SDK managerでインストール一覧を読取確認。SDK/IDE/JDKは変更していない。
+- Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk`。platforms 35/36/36.1、build-tools 34/35/36のみ。API24と37.0.0、emulatorは不在。ADBはPATH上の`C:\platform-tools\adb.exe` v33.0.3、SDK内platform-toolsは36.0.0。`adb devices -l`は空 (daemon起動のみ、端末操作なし)。`apkanalyzer.bat`はcmdline-tools/latestに存在。SDK managerでインストール一覧を読取確認。SDK/IDE/JDKは変更していない。
 - Python 3.11.7。jsonschema packageは未導入だが、下記Python tests/validatorsは追加依存なしで実行可能。
 - Emulator/仮想化は実機確認できず。Android SDK emulator package不在。
 
