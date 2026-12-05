@@ -16,7 +16,7 @@ public class MainActivity : MauiAppCompatActivity
         // SetStatusBarColor is ignored there. Keep the legacy color on older OSes.
         if (!OperatingSystem.IsAndroidVersionAtLeast(35))
         {
-            Window?.SetStatusBarColor(Android.Graphics.Color.ParseColor("#0B376D"));
+            Window?.SetStatusBarColor(Android.Graphics.Color.ParseColor("#10233F"));
         }
     }
 }

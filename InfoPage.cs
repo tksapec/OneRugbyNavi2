@@ -20,6 +20,7 @@ public sealed class InfoPage : ContentPage
                 }
             }
         }, BottomNavigationSection.More);
+        PageStyles.ApplyTheme(this);
     }
 
     protected override async void OnAppearing()
@@ -60,7 +61,7 @@ public sealed class InfoPage : ContentPage
             _body.Children.Add(PageStyles.Card(new Label
             {
                 Text = $"情報の読み込みに失敗しました: {ex.Message}",
-                TextColor = PageStyles.WarningText
+                TextColor = PageStyles.ErrorText
             }));
         }
     }

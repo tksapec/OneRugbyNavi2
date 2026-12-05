@@ -211,7 +211,7 @@ public sealed class PlayerCatalogDistributionService
             catch (UnauthorizedAccessException) { }
             catch (OperationCanceledException) { }
         }
-        return new PlayerCatalogUpdateResult(parsedCatalog, DateTimeOffset.UtcNow, true);
+        return new PlayerCatalogUpdateResult(parsedCatalog, DateTimeOffset.UtcNow, true, HasNewerData: true);
     }
 
     private static void AddValidatedPlayer(PlayerRecord player, ShardDescriptor shard, CatalogManifest manifest,

@@ -290,6 +290,7 @@ public sealed class PlayersPage : ContentPage
         _updateButton.IsEnabled = false;
         _updateActivity.IsVisible = true;
         _updateActivity.IsRunning = true;
+        var v2Unavailable = false;
         if (!automatic) _catalogStatus.Text = "GitHubから選手データを確認しています...";
 
         try
@@ -301,6 +302,7 @@ public sealed class PlayersPage : ContentPage
             }
             catch (PlayerCatalogDistributionUnavailableException)
             {
+                v2Unavailable = true;
                 var v2CachePath = Path.Combine(FileSystem.AppDataDirectory, "player-data-v2");
                 if (PlayerCatalogDistributionService.WasV2Installed(v2CachePath) ||
                     (await PlayerCatalogDistributionService.LoadCachedCatalogAsync(v2CachePath)) is not null)
@@ -317,20 +319,17 @@ public sealed class PlayersPage : ContentPage
             _loaded = true;
             var checkedAt = result.CheckedAtUtc.ToLocalTime().ToString("yyyy/M/d H:mm");
             _pendingCatalogUiStatus = $"{result.Catalog.Season}シーズン · 全{_players.Count:N0}人 · " +
-                (result.Catalog.DistributionRevision is int revision ? $"v{revision} · " : "") + $"{checkedAt}に" +
-                (result.Changed ? "更新しました" : "確認済みです") +
-                (result.UsedBundledManifest ? " (同梱のファイル一覧)" : "");
+                (result.Catalog.DistributionRevision is int revision ? $"v{revision} · " : "") + $"{checkedAt} · " +
+                PlayerCatalogUpdateStatus.SuccessMessage(result, v2Unavailable);
+            _catalogStatus.TextColor = PageStyles.Muted;
+            PageStyles.ThemeSemanticView(_catalogStatus);
             if (_isVisible) ApplyUpdatedCatalogToControls();
         }
         catch (Exception ex)
         {
-            var reason = ex switch
-            {
-                InvalidDataException => "GitHubの選手データを検証できませんでした。",
-                HttpRequestException or TaskCanceledException => "通信を確認して、もう一度お試しください。",
-                _ => "時間をおいて、もう一度お試しください。"
-            };
-            _pendingCatalogUiStatus = $"選手データを更新できませんでした。現在の表示は維持されています。{reason}";
+            _pendingCatalogUiStatus = PlayerCatalogUpdateStatus.ErrorMessage(ex, v2Unavailable);
+            _catalogStatus.TextColor = ex is PlayerCatalogNotNewerException ? PageStyles.WarningText : PageStyles.ErrorText;
+            PageStyles.ThemeSemanticView(_catalogStatus);
             if (_isVisible) _catalogStatus.Text = _pendingCatalogUiStatus;
         }
         finally

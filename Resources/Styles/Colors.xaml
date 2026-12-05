@@ -6,7 +6,7 @@
 
     <!-- One Rugby Navi palette. Android native colors are kept in sync in Platforms/Android/Resources/values/colors.xml. -->
     <Color x:Key="Primary">#0057B8</Color>
-    <Color x:Key="PrimaryDark">#0B376D</Color>
+    <Color x:Key="PrimaryDark">#10233F</Color>
     <Color x:Key="PrimaryDarkText">#FFFFFF</Color>
     <Color x:Key="Secondary">#EDF3FF</Color>
     <Color x:Key="SecondaryDarkText">#10233F</Color>
@@ -16,9 +16,12 @@
     <Color x:Key="AppSurface">#FFFFFF</Color>
     <Color x:Key="AppText">#172033</Color>
     <Color x:Key="AppNavy">#10233F</Color>
+    <Color x:Key="AppPrimaryDark">#6EAFFF</Color>
+    <Color x:Key="AppNavyDark">#D8E7FB</Color>
     <Color x:Key="AppMuted">#667085</Color>
     <Color x:Key="AppStroke">#E5EAF3</Color>
     <Color x:Key="AppChipBackground">#EDF3FF</Color>
+    <Color x:Key="AppChipBackgroundDark">#233D5C</Color>
     <Color x:Key="AppInformationBackground">#EAF3FF</Color>
     <Color x:Key="AppInformationStroke">#BBD7FF</Color>
     <Color x:Key="AppWarningBackground">#FFF8E6</Color>
@@ -28,14 +31,25 @@
     <Color x:Key="AppOnStrongBlue">#DCEBFF</Color>
     <Color x:Key="AppSuccessBackground">#E8F5E2</Color>
     <Color x:Key="AppSuccessText">#2E7D32</Color>
-    <Color x:Key="AppNoticeBackground">#FFF3D9</Color>
+    <Color x:Key="AppSuccessBackgroundDark">#1E3C2B</Color>
+    <Color x:Key="AppSuccessTextDark">#8FD39E</Color>
+    <Color x:Key="AppErrorBackground">#FDECEF</Color>
+    <Color x:Key="AppErrorText">#9B1C2B</Color>
+    <Color x:Key="AppErrorBackgroundDark">#4A222A</Color>
+    <Color x:Key="AppErrorTextDark">#FF9AA8</Color>
+    <Color x:Key="AppNoticeBackground">#FFF8E6</Color>
     <Color x:Key="AppNoticeText">#7A4E00</Color>
+    <Color x:Key="AppWarningBackgroundDark">#42351A</Color>
+    <Color x:Key="AppWarningStrokeDark">#8B7137</Color>
+    <Color x:Key="AppWarningTextDark">#FFD36B</Color>
+    <Color x:Key="AppInformationBackgroundDark">#1B3654</Color>
+    <Color x:Key="AppInformationStrokeDark">#42668F</Color>
 
     <Color x:Key="AppBackgroundDark">#101B2B</Color>
     <Color x:Key="AppSurfaceDark">#192A40</Color>
     <Color x:Key="AppTextDark">#F3F6FA</Color>
-    <Color x:Key="AppMutedDark">#B7C3D3</Color>
     <Color x:Key="AppStrokeDark">#35465D</Color>
+    <Color x:Key="AppMutedDark">#B7C3D3</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>

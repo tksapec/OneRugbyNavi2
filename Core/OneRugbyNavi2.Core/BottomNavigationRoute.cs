@@ -20,4 +20,13 @@ public static class BottomNavigationRoute
         BottomNavigationSection.More => "//MorePage",
         _ => throw new ArgumentOutOfRangeException(nameof(section), section, null)
     };
+
+    public static string? GetTabRootAfterPushedPage(string currentPageName, string targetRoute)
+    {
+        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage")) return null;
+        var normalizedTarget = targetRoute.Trim().TrimEnd('/');
+        return Enum.GetValues<BottomNavigationSection>()
+            .Select(RouteFor)
+            .FirstOrDefault(route => string.Equals(route, normalizedTarget, StringComparison.OrdinalIgnoreCase));
+    }
 }

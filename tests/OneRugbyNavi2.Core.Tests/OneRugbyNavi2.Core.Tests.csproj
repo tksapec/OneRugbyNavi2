@@ -26,6 +26,9 @@
 
   <ItemGroup>
     <None Include="../../MainPage.xaml" Link="Fixtures/MainPage.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../PageStyles.cs" Link="Fixtures/PageStyles.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Resources/Styles/Colors.xaml" Link="Fixtures/Colors.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Platforms/Android/Resources/values/colors.xml" Link="Fixtures/AndroidColors.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/leagueone_seed.db" Link="Fixtures/leagueone_seed.db" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/league-one-players-2026-27.json" Link="Fixtures/league-one-players-2026-27.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/player-catalog-manifest.json" Link="Fixtures/player-catalog-manifest.json" CopyToOutputDirectory="PreserveNewest" />

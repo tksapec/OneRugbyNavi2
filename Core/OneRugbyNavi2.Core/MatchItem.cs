@@ -1,6 +1,7 @@
 using System.Linq;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace OneRugbyNavi2
 {
@@ -96,6 +97,8 @@ namespace OneRugbyNavi2
 
         public string HomeVsAway => $"{HomeTeam} vs {AwayTeam}";
         public string DateTimeCompact => $"{MatchDate}  {KickoffTime}";
+        [JsonIgnore]
+        public string DateTimeDisplay => ScheduleSemantics.FormatMatchDateTime(SeasonStartYear, MatchDate, KickoffTime);
         public string RoundTimeCompact => string.IsNullOrWhiteSpace(KickoffTime) ? Section : $"{Section} · {KickoffTime}";
         public string VenueCompact => string.IsNullOrWhiteSpace(Prefecture) ? VenueDisplayName : $"{Prefecture}\u30FB{VenueDisplayName}";
         public string StatusText => string.IsNullOrWhiteSpace(MatchStatus) ? (HasResult ? "\u8A66\u5408\u7D42\u4E86" : "\u8A66\u5408\u524D") : MatchStatus;

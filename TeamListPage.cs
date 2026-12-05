@@ -214,7 +214,7 @@ public sealed class TeamListPage : ContentPage
             Margin = new Thickness(16, 16, 16, 4)
         };
         heading.SetBinding(Label.TextProperty, nameof(TeamGroup.Title));
-        return heading;
+        return PageStyles.ThemeSemanticView(heading);
     }
 
     private static string BuildRegistrationSummary(PlayerCatalogDocument? catalog, string teamId)

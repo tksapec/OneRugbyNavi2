@@ -82,4 +82,5 @@ public sealed record PlayerCatalogUpdateResult(
     PlayerCatalogDocument Catalog,
     DateTimeOffset CheckedAtUtc,
     bool Changed,
-    bool UsedBundledManifest = false);
+    bool UsedBundledManifest = false,
+    bool HasNewerData = false);

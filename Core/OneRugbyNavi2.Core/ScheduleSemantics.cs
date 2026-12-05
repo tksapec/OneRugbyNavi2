@@ -6,6 +6,7 @@ namespace OneRugbyNavi2;
 public static partial class ScheduleSemantics
 {
     private static readonly TimeSpan JapanOffset = TimeSpan.FromHours(9);
+    private static readonly CultureInfo JapaneseCulture = CultureInfo.GetCultureInfo("ja-JP");
 
     public static string NormalizeCategoryCode(string? category)
     {
@@ -48,7 +49,12 @@ public static partial class ScheduleSemantics
             Regex.Matches(dateText, @"\d{1,2}月", RegexOptions.CultureInvariant).Count > 1)
             return false;
 
-        var match = JapaneseDateRegex().Match(dateText);
+        var dateMatches = JapaneseDateRegex().Matches(dateText);
+        if (dateMatches.Count != 1 ||
+            Regex.IsMatch(dateText, @"(?:[〜～–—・,、-]\s*\d{1,2}日?|から\s*\d{1,2}日?)", RegexOptions.CultureInvariant))
+            return false;
+
+        var match = dateMatches[0];
         if (!match.Success) return false;
         if (!int.TryParse(match.Groups["month"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var month) ||
             !int.TryParse(match.Groups["day"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var day)) return false;
@@ -61,6 +67,25 @@ public static partial class ScheduleSemantics
             return true;
         }
         catch (ArgumentOutOfRangeException) { return false; }
+    }
+
+    public static string FormatMatchDateTime(int seasonStartYear, string? dateText, string? kickoffText)
+    {
+        var hasDate = TryGetMatchDate(seasonStartYear, dateText, out var date);
+        var dateLabel = hasDate
+            ? date.ToString("yyyy/MM/dd (ddd)", JapaneseCulture)
+            : string.IsNullOrWhiteSpace(dateText) ? "日付未定" : dateText.Trim();
+
+        var time = KickoffRegex().Match(kickoffText ?? "");
+        var hour = 0;
+        var minute = 0;
+        var hasTime = time.Success && int.TryParse(time.Groups["hour"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out hour) &&
+            int.TryParse(time.Groups["minute"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out minute) && hour <= 23 && minute <= 59;
+        var timeLabel = hasTime
+            ? $"{hour:00}:{minute:00}"
+            : string.IsNullOrWhiteSpace(kickoffText) ? "開始時刻未定" : $"開始時刻不明 ({kickoffText.Trim()})";
+
+        return hasDate ? $"{dateLabel} {timeLabel}" : $"{dateLabel} · {timeLabel}";
     }
 
     public static bool TryGetMatchStart(int seasonStartYear, string? dateText, string? kickoffText, out DateTime start)

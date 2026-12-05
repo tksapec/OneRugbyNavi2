@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Collections.Specialized;
+using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
@@ -642,6 +643,7 @@ namespace OneRugbyNavi2
         {
             button.BackgroundColor = active ? PageStyles.Blue : Colors.Transparent;
             button.TextColor = active ? Colors.White : PageStyles.Navy;
+            PageStyles.ThemeSemanticView(button);
             button.Opacity = active ? 1.0 : 0.85;
         }
 
@@ -963,7 +965,11 @@ namespace OneRugbyNavi2
                          .GroupBy(match => string.IsNullOrWhiteSpace(match.MatchDate) ? "日付未定" : match.MatchDate,
                              StringComparer.Ordinal))
             {
-                _scheduleDateGroups.Add(new ScheduleDateGroup(group.Key, group));
+                var firstMatch = group.FirstOrDefault();
+                var dateLabel = firstMatch is not null && ScheduleSemantics.TryGetMatchDate(firstMatch.SeasonStartYear, group.Key, out var date)
+                    ? date.ToString("yyyy年M月d日 (ddd)", CultureInfo.GetCultureInfo("ja-JP"))
+                    : group.Key;
+                _scheduleDateGroups.Add(new ScheduleDateGroup(dateLabel, group));
             }
         }
 

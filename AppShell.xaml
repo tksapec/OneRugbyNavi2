@@ -6,9 +6,9 @@
     xmlns:local="clr-namespace:OneRugbyNavi2"
     Title="One Rugby Navi2"
     Shell.NavBarIsVisible="False"
-    Shell.BackgroundColor="{AppThemeBinding Light={StaticResource AppSurface}, Dark={StaticResource AppNavy}}"
-    Shell.ForegroundColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppSurface}}"
-    Shell.TitleColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppSurface}}"
+    Shell.BackgroundColor="{AppThemeBinding Light={StaticResource AppSurface}, Dark={StaticResource AppBackgroundDark}}"
+    Shell.ForegroundColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppNavyDark}}"
+    Shell.TitleColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppNavyDark}}"
     FlyoutBehavior="Disabled">
     <TabBar Shell.TabBarBackgroundColor="{AppThemeBinding Light={StaticResource AppNavy}, Dark={StaticResource AppNavy}}"
             Shell.TabBarForegroundColor="White"

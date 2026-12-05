@@ -83,8 +83,13 @@ public sealed class PlayerCatalogUpdateService
         if (cached is not null && PlayerCatalogCache.HasExpectedCoverage(cached) &&
             (reference is null || PlayerCatalogCache.CompareCatalogs(cached, reference) > 0))
             reference = cached;
-        if (reference is not null && PlayerCatalogCache.CompareCatalogs(catalog, reference) < 0)
-            throw new InvalidDataException("The downloaded player catalog is older or less complete than the current catalog.");
+        var hasNewerData = false;
+        if (reference is not null)
+        {
+            var comparison = PlayerCatalogCache.CompareCatalogs(catalog, reference);
+            if (comparison < 0) throw new PlayerCatalogNotNewerException();
+            hasNewerData = comparison > 0;
+        }
 
         var previousJson = File.Exists(_cachePath) && new FileInfo(_cachePath).Length <= PlayerCatalogCache.MaximumCacheBytes
             ? await File.ReadAllTextAsync(_cachePath, Encoding.UTF8, timeout.Token).ConfigureAwait(false)
@@ -93,7 +98,7 @@ public sealed class PlayerCatalogUpdateService
         if (changed)
             await PlayerCatalogCache.SaveAtomicallyAsync(_cachePath, catalogJson, timeout.Token).ConfigureAwait(false);
 
-        return new PlayerCatalogUpdateResult(catalog, DateTimeOffset.UtcNow, changed, usedBundledManifest);
+        return new PlayerCatalogUpdateResult(catalog, DateTimeOffset.UtcNow, changed, usedBundledManifest, hasNewerData);
     }
 
     private async Task<string> FetchTextAsync(Uri uri, int maximumBytes, CancellationToken cancellationToken)

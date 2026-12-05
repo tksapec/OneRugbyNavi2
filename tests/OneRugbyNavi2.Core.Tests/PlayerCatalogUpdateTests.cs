@@ -105,6 +105,7 @@ public sealed class PlayerCatalogUpdateServiceTests
         var result = await CreateService(handler, cachePath).UpdateAsync();
 
         Assert.False(result.Changed);
+        Assert.False(result.HasNewerData);
         Assert.Equal(originalWriteTime, File.GetLastWriteTimeUtc(cachePath));
         Assert.True(result.CheckedAtUtc <= DateTimeOffset.UtcNow);
     }
@@ -130,6 +131,7 @@ public sealed class PlayerCatalogUpdateServiceTests
         var result = await CreateService(handler, cachePath).UpdateAsync(ManifestJson, bundled);
 
         Assert.True(result.Changed);
+        Assert.True(result.HasNewerData);
         Assert.Equal("2026-12-02", result.Catalog.CatalogRevision);
         Assert.True(result.Catalog.Players.Count < parsed.Players.Count);
         Assert.True(PlayerCatalogParser.TryParse(await File.ReadAllTextAsync(cachePath), out var saved, out var savedErrors),
@@ -145,7 +147,8 @@ public sealed class PlayerCatalogUpdateServiceTests
         var older = new PlayerCatalogDocument
         {
             SchemaVersion = parsed.SchemaVersion,
-            Season = "2025-26",
+            Season = parsed.Season,
+            CatalogRevision = "2026-11-22",
             Players = parsed.Players
         };
         var partial = new PlayerCatalogDocument
@@ -170,11 +173,30 @@ public sealed class PlayerCatalogUpdateServiceTests
             var handler = new QueueHandler(Reply(HttpStatusCode.OK, ManifestJson),
                 Reply(HttpStatusCode.OK, System.Text.Json.JsonSerializer.Serialize(response)));
 
-            await Assert.ThrowsAsync<InvalidDataException>(() => CreateService(handler, cachePath)
-                .UpdateAsync(ManifestJson, bundled));
+            if (ReferenceEquals(response, older))
+                await Assert.ThrowsAsync<PlayerCatalogNotNewerException>(() => CreateService(handler, cachePath)
+                    .UpdateAsync(ManifestJson, bundled));
+            else
+                await Assert.ThrowsAsync<InvalidDataException>(() => CreateService(handler, cachePath)
+                    .UpdateAsync(ManifestJson, bundled));
 
             Assert.Equal(bundled, await File.ReadAllTextAsync(cachePath));
         }
+    }
+
+    [Fact]
+    public async Task Update_does_not_call_current_bundled_catalog_a_newer_release()
+    {
+        var manifest = await File.ReadAllTextAsync(Path.Combine("Fixtures", "player-catalog-manifest.json"));
+        var catalog = await File.ReadAllTextAsync(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        using var temp = new TemporaryDirectory();
+        var handler = new QueueHandler(Reply(HttpStatusCode.OK, ManifestJson), Reply(HttpStatusCode.OK, catalog));
+
+        var result = await CreateService(handler, Path.Combine(temp.Path, "players.json"))
+            .UpdateAsync(manifest, catalog);
+
+        Assert.True(result.Changed); // Cache initialization is separate from publishing newer player data.
+        Assert.False(result.HasNewerData);
     }
 
     [Theory]

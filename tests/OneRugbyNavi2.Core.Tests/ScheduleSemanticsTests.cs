@@ -1,4 +1,6 @@
 using OneRugbyNavi2;
+using System.Globalization;
+using System.Text.Json;
 using Xunit;
 
 public sealed class ScheduleSemanticsTests
@@ -36,6 +38,46 @@ public sealed class ScheduleSemanticsTests
         Assert.True(ScheduleSemantics.TryGetMatchStartJst(2026, "12月12日", "13:00", out var start));
         Assert.Equal(TimeSpan.FromHours(9), start.Offset);
         Assert.Equal(new DateTimeOffset(2026, 12, 12, 4, 0, 0, TimeSpan.Zero), start.ToUniversalTime());
+    }
+
+    [Theory]
+    [InlineData(2026, "12月12日", "13:00", "2026/12/12 (土) 13:00")]
+    [InlineData(2026, "1月3日", "09:05", "2027/01/03 (日) 09:05")]
+    [InlineData(2026, "2028年2月29日", "14:30", "2028/02/29 (火) 14:30")]
+    public void Match_item_formats_explicit_japanese_wall_date( int season, string date, string time, string expected)
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var item = new MatchItem { SeasonStartYear = season, MatchDate = date, KickoffTime = time };
+            Assert.Equal(expected, item.DateTimeDisplay);
+        }
+        finally { CultureInfo.CurrentCulture = originalCulture; }
+    }
+
+    [Theory]
+    [InlineData("", "13:00", "日付未定 · 13:00")]
+    [InlineData("12月12日 or 12月19日", "13:00", "12月12日 or 12月19日 · 13:00")]
+    [InlineData("12月12日〜13日", "13:00", "12月12日〜13日 · 13:00")]
+    [InlineData("12月12日から13日", "13:00", "12月12日から13日 · 13:00")]
+    [InlineData("2月30日", "13:00", "2月30日 · 13:00")]
+    [InlineData("12月12日", "", "2026/12/12 (土) 開始時刻未定")]
+    [InlineData("12月12日", "25:00", "2026/12/12 (土) 開始時刻不明 (25:00)")]
+    public void Match_item_preserves_unresolved_date_or_time_without_guessing(string date, string time, string expected)
+    {
+        var item = new MatchItem { SeasonStartYear = 2026, MatchDate = date, KickoffTime = time };
+        Assert.Equal(expected, item.DateTimeDisplay);
+    }
+
+    [Fact]
+    public void Date_display_is_not_added_to_serialized_match_data()
+    {
+        var json = JsonSerializer.Serialize(new MatchItem
+        {
+            SeasonStartYear = 2026, MatchDate = "12月12日", KickoffTime = "13:00", MatchId = "fixture"
+        });
+        Assert.DoesNotContain("DateTimeDisplay", json, StringComparison.Ordinal);
     }
 
     [Theory]
