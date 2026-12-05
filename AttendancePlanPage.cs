@@ -114,7 +114,8 @@ public sealed class AttendancePlanPage : ContentPage
 
     private async Task OpenMatchDetailsAsync(AttendancePlan plan)
     {
-        var result = await AttendancePlanStore.CreateMatchDetailPageAsync(plan);
+        var result = await AttendancePlanStore.CreateMatchDetailPageAsync(plan,
+            logoPathResolver: TeamLogoResolver.GetLogoPath);
         if (!result.MatchedSavedSchedule)
             await DisplayAlertAsync("保存時点の試合情報", "一致する日程キャッシュがないため、観戦予定に保存した情報を表示します。", "OK");
         await Navigation.PushAsync(result.Page);

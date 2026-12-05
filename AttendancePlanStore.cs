@@ -22,23 +22,8 @@ internal static class AttendancePlanStore
     }
 
     public static MatchItem ToMatch(AttendancePlan plan)
-    {
-        var seasonYear = int.TryParse(plan.SeasonKey, out var year) ? year : SeasonCatalog.CurrentSeasonStartYear;
-        var categoryLabel = plan.CategoryCode switch
-        {
-            "D1" => "Division 1", "D2" => "Division 2", "D3" => "Division 3",
-            "Replacement" => "入替戦", _ => "その他"
-        };
-        return new MatchItem
-        {
-            SeasonKey = plan.SeasonKey, SeasonLabel = plan.SeasonLabel, SeasonStartYear = seasonYear,
-            CategoryCode = plan.CategoryCode, CategoryLabel = categoryLabel, Division = categoryLabel,
-            Section = plan.MatchCode, MatchDate = plan.MatchDate, KickoffTime = plan.Kickoff,
-            HomeTeam = plan.HomeTeam, AwayTeam = plan.AwayTeam, Venue = plan.Venue,
-            VenueDisplayName = plan.Venue, MatchStatus = plan.MatchStatus, MatchId = plan.OfficialMatchId,
-            MatchCode = plan.MatchCode, AreScoresHidden = Microsoft.Maui.Storage.Preferences.Get(ScoresHiddenPreferenceKey, false)
-        };
-    }
+        => AttendancePlanMatchMapper.ToMatch(plan, TeamLogoResolver.GetLogoPath,
+            Microsoft.Maui.Storage.Preferences.Get(ScoresHiddenPreferenceKey, false));
 
     public static string GetDisplayStatus(AttendancePlan plan)
     {
@@ -53,9 +38,12 @@ internal static class AttendancePlanStore
     }
 
     public static async Task<(MatchDetailPage Page, bool MatchedSavedSchedule)> CreateMatchDetailPageAsync(
-        AttendancePlan plan, CancellationToken cancellationToken = default)
+        AttendancePlan plan, CancellationToken cancellationToken = default,
+        Func<string, int, string?>? logoPathResolver = null)
     {
-        var fallback = ToMatch(plan);
+        logoPathResolver ??= TeamLogoResolver.GetLogoPath;
+        var fallback = AttendancePlanMatchMapper.ToMatch(plan, logoPathResolver,
+            Microsoft.Maui.Storage.Preferences.Get(ScoresHiddenPreferenceKey, false));
         try
         {
             var cache = await ScheduleCacheStore.LoadAsync(plan.SeasonKey, plan.SeasonLabel);
@@ -65,10 +53,10 @@ internal static class AttendancePlanStore
                 var current = FindUniqueScheduleMatch(plan, all);
                 if (current is not null)
                 {
-                    var div1 = cache.Div1.Select(ScheduleViewModel.ToMatch).ToArray();
-                    var div2 = cache.Div2.Select(ScheduleViewModel.ToMatch).ToArray();
-                    var div3 = cache.Div3.Select(ScheduleViewModel.ToMatch).ToArray();
-                    return (new MatchDetailPage(ScheduleViewModel.ToMatch(current), div1, div2, div3, plan.PlanKey), true);
+                    var div1 = cache.Div1.Select(item => ScheduleViewModel.ToMatch(item, logoPathResolver)).ToArray();
+                    var div2 = cache.Div2.Select(item => ScheduleViewModel.ToMatch(item, logoPathResolver)).ToArray();
+                    var div3 = cache.Div3.Select(item => ScheduleViewModel.ToMatch(item, logoPathResolver)).ToArray();
+                    return (new MatchDetailPage(ScheduleViewModel.ToMatch(current, logoPathResolver), div1, div2, div3, plan.PlanKey), true);
                 }
             }
         }
