@@ -38,4 +38,4 @@ GPT-6 Luna / Lowの独立レビューを実施。全差分の初回レビュー�
 
 ## 未完了・制約
 
-修正版APKを用いたU03タブ遷移は実機確認済み。タブ遷移後のBackスタック詳細、light theme、文字倍率/TalkBack、全受入A01-A15の網羅は別途受入表のとおり。GitHub Actions、PR、merge、release、正式配布は行っていない。
+U03タブ遷移は、U04 review finding修正前のAPK (SHA-256 `9874052C036F673E6E4152E5082968FBCD3D3A7CE549F3339F79750E24A82814`) で同条件の実機確認済み。U04分類修正後の最終APK (SHA-256 `A3891720C74EC62F0B9B0A74B7443EC85AD6D8F8508540FE8020A063D2CA1725`) はuser 0へinstallし、installed base APKのSHA一致とアプリprocess起動を確認。端末がロック/スリープ画面に戻ったため、最終APKの画面表示までは目視できなかった。U04の導入済みv2 404/rollback表示は、端末にそのv2 cacheがないため自動テストのみで確認。タブ遷移後のBackスタック詳細、light theme、文字倍率/TalkBack、全受入A01-A15の網羅は別途受入表のとおり。GitHub Actions、PR、merge、release、正式配布は行っていない。

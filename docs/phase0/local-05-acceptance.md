@@ -21,7 +21,7 @@
 |---|---|---|
 | U01 日付・曜日・時刻 | 部分確認 | 日程カードに年月日・曜日・時刻が表示された。D1/D2 cardsで年付き日付と時刻を視認。日付parserは曖昧候補・年跨ぎ・locale・未定/不正時刻をunit test。狭い画面/拡大文字は未確認。 |
 | U02 semantic colors | 部分確認 | dark themeのHome、Schedule、Team、Players、MatchDetail、AttendancePlanを視認。日付、注意文、選択、本文と背景のrolesが維持されることを確認。light theme/system-size/TalkBackは未確認。色pair contrast tests pass。 |
-| U03 tab後のstale detail | 修正・確認 | 修正版をuser 0にinstallし、合成予定を作成。MatchDetailからHomeタブを押すとHome内容へ遷移し、次の観戦予定にそのfixtureを表示。観戦予定一覧から同じ1件を削除し、空一覧を確認。 |
+| U03 tab後のstale detail | 修正・確認 | U04のreview finding対応前APKで同じ追加→MatchDetail→Homeを実機確認し、Home内容と合成予定カードへの遷移を視認。予定を削除し空一覧を確認。最終APKは後述のとおりinstall/hash一致を確認したが、screen lock後で画面表示は未確認。U03コードはreview finding対応で変更していない。 |
 | U04 選手更新失敗 | 部分確認 | v2公開manifestは404、v1は同梱より古いため適用しない表示。画面は1,446人の既存データを保持。追加review finding対応で、v2導入後の404/rollback時の分類文言とcache不変を自動テスト。端末に導入済みv2世代はないため両状態の表示は未確認。実通信障害/復旧は未注入。 |
 | ロゴ表示 | 部分確認 | Homeのお気に入り試合、D1/D2日程、チーム一覧でロゴ表示を目視。全27チームのbundled resolver test pass。Player avatarは選手略号表示でありteam logo欠落として扱わない。 |
 
