@@ -21,10 +21,10 @@ public sealed class BottomNavigationRouteTests
     [InlineData("MatchDetailPage", "//TeamListPage", "//TeamListPage")]
     [InlineData("MatchDetailPage", "//PlayersPage", "//PlayersPage")]
     [InlineData("MatchDetailPage", "//MorePage", "//MorePage")]
-    [InlineData("AttendancePlanPage", "//HomePage", "//HomePage")]
-    [InlineData("AttendancePlanPage", "//SchedulePage", "//SchedulePage")]
-    [InlineData("AttendancePlanPage", "//TeamListPage", "//TeamListPage")]
-    [InlineData("AttendancePlanPage", "//PlayersPage", "//PlayersPage")]
+    [InlineData("AttendancePlanPage", "//HomePage", null)]
+    [InlineData("AttendancePlanPage", "//SchedulePage", null)]
+    [InlineData("AttendancePlanPage", "//TeamListPage", null)]
+    [InlineData("AttendancePlanPage", "//PlayersPage", null)]
     [InlineData("AttendancePlanPage", "//MorePage", "//MorePage")]
     [InlineData("InfoPage", "//HomePage", null)]
     [InlineData("RankingPage", "//HomePage", null)]
@@ -50,6 +50,18 @@ public sealed class BottomNavigationRouteTests
     public void Selecting_more_from_another_tab_returns_to_more_root_even_if_its_child_stack_is_retained(string currentPage)
     {
         Assert.Equal("//MorePage", BottomNavigationRoute.GetTabRootForTabSelection(currentPage, "//MorePage"));
+    }
+
+    [Theory]
+    [InlineData("AttendancePlanPage", "//HomePage")]
+    [InlineData("AttendancePlanPage", "//SchedulePage")]
+    [InlineData("AttendancePlanPage", "//TeamListPage")]
+    [InlineData("AttendancePlanPage", "//PlayersPage")]
+    [InlineData("InfoPage", "//HomePage")]
+    [InlineData("RankingPage", "//SchedulePage")]
+    public void Leaving_more_child_pages_preserves_destination_tab_history(string currentPage, string targetRoute)
+    {
+        Assert.Null(BottomNavigationRoute.GetTabRootForTabSelection(currentPage, targetRoute));
     }
 
     [Fact]

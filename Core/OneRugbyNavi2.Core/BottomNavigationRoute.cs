@@ -35,9 +35,9 @@ public static class BottomNavigationRoute
         if (string.Equals(tabRoot, RouteFor(BottomNavigationSection.More), StringComparison.OrdinalIgnoreCase))
             return string.Equals(currentPageName, "MorePage", StringComparison.Ordinal) ? null : tabRoot;
 
-        // Keep the existing MatchDetail/attendance normalization. Other More pages use
-        // Shell's retained destination-tab stack when leaving, preserving its history.
-        if (currentPageName is not ("MatchDetailPage" or "AttendancePlanPage")) return null;
+        // More children use Shell's retained destination-tab stack when leaving,
+        // preserving its history. Match details keep the existing normalization.
+        if (!string.Equals(currentPageName, "MatchDetailPage", StringComparison.Ordinal)) return null;
         return tabRoot;
     }
 }

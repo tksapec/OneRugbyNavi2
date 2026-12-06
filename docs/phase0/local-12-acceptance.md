@@ -6,12 +6,12 @@
 
 | 確認 | 結果 | 根拠 |
 |---|---|---|
-| C#全テスト | PASS | 545 passed、failed 0、skipped 0。revision 11 candidate manifestを指定。 |
+| C#全テスト | PASS | 551 passed、failed 0、skipped 0。revision 11 candidate manifestを指定。 |
 | Python tests | PASS | 29 passed。 |
 | Analyzer / vulnerable package scan | PASS | analyzer verify成功。4 projectで脆弱packageなし。 |
 | Debug / Release build | PASS | clean Debug build、clean Release publish成功。 |
 | APK metadata / signature / payload | PASS | package、version、API、ABI、permission、backup exclusion、署名、license、両ABI store payloadを確認。 |
-| user 0 APK上書き | PASS | インストール成功。installed base APK SHA-256はlocal Release APKと一致。 |
+| user 0 APK上書き | PASS | 最終再build APKのインストール成功。installed base APK SHA-256 `e48960fdf0939518f822d1f663cd23edba3957a935668bfd58c28e6b7c839146` はlocal Release APKと一致。 |
 
 ## 画面受入
 
