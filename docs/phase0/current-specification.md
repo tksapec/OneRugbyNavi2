@@ -1,4 +1,4 @@
-# OneRugbyNavi2 現行製品仕様（2026-12-02）
+# OneRugbyNavi2 現行製品仕様（2026-12-06）
 
 この文書はコード、Android manifest、Release build設定、試験記録から確認した実装仕様をまとめる。古い提案との優先関係はこの文書に従う。確認不能な実機動作や外部公開状況は仕様上の事実とみなさない。
 
@@ -18,7 +18,7 @@
 
 - 2026-27のチーム・選手カタログを同梱する。検索は名前、チーム、ポジション、登録区分、学校/チーム歴等のカタログ項目を使う。写真キャッシュはサイズ・画像署名/bounds・content hashを検証する。
 - 選手データはv2 manifest + immutable shardsでアプリ本体から独立して配信できる。固定HTTPS配信先のmanifest revision、shard hash/byte/count/schemaを検証し、完全世代だけを採用する。更新失敗では最後に有効だった世代を維持する。v1同梱/キャッシュは初回・offline fallback。
-- 2026-12-02時点のrevision 11は別ブランチ候補であり、アプリ製品データへの取り込みや正式公開を意味しない。事実編集・公開手順は[`../player-data-maintenance.md`](../player-data-maintenance.md)に従う。
+- 現在の公開v2配信revisionとsource/category/rightsの未解決項目は本書末尾と[`../player-data-maintenance.md`](../player-data-maintenance.md)を参照する。アプリrepoに同梱・追跡される過去のmigration candidateと公開配信branchは同一ではない。
 - 公式ランキングは許可済みLeague One WebViewで表示する。選手比較、学校別統計、選手スタッツ管理、独自ランキング/集計、プロフィール全件の自動クローリングは現行機能ではない。
 
 ## オフライン、ネットワーク、エラー状態
@@ -51,3 +51,12 @@
 - 選手更新処理の進行状態は初回読込と画面表示状態から独立している。画面非表示時に共有更新をcancelせず、UI更新は再表示後にまとめて適用する。
 - v2 catalog cacheのnull category definition、null legacy codes、null season listはcache-invalidとして扱い、valid previous generationへのfallbackを許可する。
 - Cloud限定のBatch20結果、未解決範囲、coverage、Release APK系譜は[`batch-20.md`](batch-20.md)、[`coverage-batch-20.md`](coverage-batch-20.md)、[`apk-artifact-license-batch-20.md`](apk-artifact-license-batch-20.md)を参照。実機受入・正式署名・配布承認を意味しない。
+
+## Local 05〜13の現行状態（2026-12-06）
+
+- Local05では日程の年月日/曜日/時刻表示、共通semantic color、画面遷移の補正、選手更新失敗時の表示を変更し、対象APKで範囲限定の実機確認を記録した。全Android設定・全画面状態の確認ではない。[Local 05](local-05.md)。
+- Local09ではlogo表示の修正・代表画面確認が記録されている。全27チーム、全route、破損cache fallbackを直接確認したことを意味しない。[Local 09](local-09-acceptance.md)。
+- Local10では保持されたMatchDetailへ戻る時の観戦予定state再読込を修正し、自動テストとAPKを確認した。Local11/12の保持detail表示は画面取得できず、Local13指示書に記載された5項目のユーザー報告もこの個別stateを特定していない。U06実機受入は未確定。[Local 10](local-10.md)、[Local 11](local-11.md)。
+- Local12ではMore再入時のroot復帰とAttendancePlan/Ranking/Infoの戻る導線を変更し、遷移先tab stackを維持する。端末hierarchyは取得できなかったが、Local13指示書に記載された後日ユーザー報告ではMore復帰、Ranking/Info復帰、戻る操作が合格。利用者報告であり、Codex直接実測や全route確認とは区別する。[Local 12](local-12.md)、[Local 13受入追補](local-13-acceptance.md)。
+- 2026-12-06にread-onlyで確認した公開`player-data` branchはrevision 11 / 2026-27 / 1,451 players / 27 teams / 27 shards。ユーザーはLocal12最終APKでの選手更新を合格と報告したが、画面上のrevision/count等の詳細は報告していない。category/source/rightsの未解決項目と通常更新手順は[`../player-data-maintenance.md`](../player-data-maintenance.md)を参照。
+- Local12最終APKはdebug署名の個人受入用artifact。Local13はユーザー報告と資料を更新する工程で、製品コード、test、APK、署名、選手データを変更・再生成・再配信しない。一般配布、正式署名、main統合の承認を意味しない。[Local 13](local-13.md)、[release readiness](release-readiness-local-13.md)。
