@@ -14,7 +14,7 @@ AttendancePlan、Ranking、Infoに48dp以上の操作領域を持つ共通「戻
 
 ## 独立レビュー
 
-GPT-6 Luna / Lowによるread-only独立レビューを実施した。Critical指摘なし。Important指摘として、初期案でInfo/Rankingから別tabへ移ると遷移先stackをrootへ戻す経路があった。さらに最終whole-branch reviewではAttendancePlanから別tabへの同様の履歴消去可能性が指摘された。各修正はテストを先に失敗させてから修正した。追加したAttendancePlan履歴テストは修正前8件失敗し、修正後Focused route/header/U06 testsは50件、全C# suiteは551件成功。cause記録は仮説として留保した。最終修正差分のscoped re-review結果は後続で追記する。
+GPT-6 Luna / Lowによるread-only独立レビューを実施した。Critical指摘なし。Important指摘として、初期案でInfo/Rankingから別tabへ移ると遷移先stackをrootへ戻す経路があった。さらに最終whole-branch reviewではAttendancePlanから別tabへの同様の履歴消去可能性が指摘された。各修正はテストを先に失敗させてから修正した。追加したAttendancePlan履歴テストは修正前8件失敗し、修正後Focused route/header/U06 testsは50件、全C# suiteは551件成功。原因記録は仮説として留保した。修正差分のscoped re-reviewではCritical/Importantなし。Minorとしてテスト名の範囲が現在のtest casesより狭い点、実Shell/Android動作をhelper testで証明できない点が残る。前者は軽微な名前の明瞭さ、後者は画面取得不能による受入未確認であり、後者は手動確認待ちとする。
 
 Minor残件: helper/source-contract testは実際のMAUI Shell stack、Android Back、端末アクセシビリティtreeの実行時動作を保証しない。端末画面を取得できなかったため未確認として残す。
 
