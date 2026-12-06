@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "season": "2026-27",
-  "catalogRevision": "2026-11-22",
+  "catalogRevision": "2026-12-01",
   "players": [
     {
       "playerId": "leagueone-123-kengo-kitagawa",
@@ -10365,6 +10365,14 @@
             "weightKg",
             "schools"
           ]
+        },
+        {
+          "publisher": "New Zealand Rugby",
+          "url": "https://www.nzrugby.co.nz/news-and-events/latest-news/new-zealand-under-20-squad-named-for-world-rugby-u20-championship",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
+          ]
         }
       ],
       "birthDate": "2004-09-24",
@@ -16449,6 +16457,22 @@
             "birthDate",
             "heightCm",
             "weightKg"
+          ]
+        },
+        {
+          "publisher": "Irish Rugby",
+          "url": "https://www.irishrugby.ie/2017/03/06/leinster-complete-signing-of-maori-all-black-lowe",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
+          ]
+        },
+        {
+          "publisher": "Irish Rugby",
+          "url": "https://www.irishrugby.ie/2026/01/21/farrell-names-ireland-squad-for-2026-guinness-mens-six-nations",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
           ]
         }
       ],
@@ -28817,6 +28841,14 @@
             "schools",
             "registrationCategories"
           ]
+        },
+        {
+          "publisher": "New Zealand Rugby",
+          "url": "https://www.allblacks.com/news/george-bridge-signs-with-montpellier",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
+          ]
         }
       ],
       "birthDate": "1995-04-01",
@@ -34393,6 +34425,14 @@
             "heightCm",
             "weightKg",
             "schools"
+          ]
+        },
+        {
+          "publisher": "World Rugby",
+          "url": "https://www.world.rugby/u20/en/teams/australia/squad",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
           ]
         }
       ],
@@ -135331,6 +135371,14 @@
             "nameJa",
             "positions"
           ]
+        },
+        {
+          "publisher": "NSW Waratahs",
+          "url": "https://waratahs.rugby/players/jack-bowen/2165",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
+          ]
         }
       ],
       "birthDate": "2003-12-30",
@@ -147653,6 +147701,14 @@
             "heightCm",
             "weightKg",
             "schools"
+          ]
+        },
+        {
+          "publisher": "New Zealand Rugby",
+          "url": "https://www.allblacks.com/news/new-zealand-under-20-team-named-for-first-match-against-the-junior-wallabies",
+          "checkedOn": "2026-12-01",
+          "fields": [
+            "representativeHistory"
           ]
         }
       ],

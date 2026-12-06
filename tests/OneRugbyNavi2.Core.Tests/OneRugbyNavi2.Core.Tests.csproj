@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -8,9 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj" />
+    <ProjectReference Include="../../Infrastructure/OneRugbyNavi2.Infrastructure/OneRugbyNavi2.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.Maui.Storage" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.12.2" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -21,6 +26,9 @@
 
   <ItemGroup>
     <None Include="../../MainPage.xaml" Link="Fixtures/MainPage.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../PageStyles.cs" Link="Fixtures/PageStyles.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Resources/Styles/Colors.xaml" Link="Fixtures/Colors.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Platforms/Android/Resources/values/colors.xml" Link="Fixtures/AndroidColors.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/leagueone_seed.db" Link="Fixtures/leagueone_seed.db" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/league-one-players-2026-27.json" Link="Fixtures/league-one-players-2026-27.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Resources/Raw/player-catalog-manifest.json" Link="Fixtures/player-catalog-manifest.json" CopyToOutputDirectory="PreserveNewest" />
@@ -28,41 +36,5 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../PlayerCatalogModels.cs" Link="Production/PlayerCatalogModels.cs" />
-    <Compile Include="../../PlayerCatalogUpdateModels.cs" Link="Production/PlayerCatalogUpdateModels.cs" />
-    <Compile Include="../../PlayerCatalogCache.cs" Link="Production/PlayerCatalogCache.cs" />
-    <Compile Include="../../PlayerCatalogUpdateService.cs" Link="Production/PlayerCatalogUpdateService.cs" />
-    <Compile Include="../../PlayerTeamHistoryDeduplicator.cs" Link="Production/PlayerTeamHistoryDeduplicator.cs" />
-    <Compile Include="../../PlayerTeamHistoryDisplayGroup.cs" Link="Production/PlayerTeamHistoryDisplayGroup.cs" />
-    <Compile Include="../../PlayerCatalogDuplicateDetector.cs" Link="Production/PlayerCatalogDuplicateDetector.cs" />
-    <Compile Include="../../PlayerSearch.cs" Link="Production/PlayerSearch.cs" />
-    <Compile Include="../../PlayerPositionMatcher.cs" Link="Production/PlayerPositionMatcher.cs" />
-    <Compile Include="../../PlayerCatalogParser.cs" Link="Production/PlayerCatalogParser.cs" />
-    <Compile Include="../../LeagueOneSyncModels.cs" Link="Production/LeagueOneSyncModels.cs" />
-    <Compile Include="../../LeagueOneSeasonDetector.cs" Link="Production/LeagueOneSeasonDetector.cs" />
-    <Compile Include="../../TeamCatalogParser.cs" Link="Production/TeamCatalogParser.cs" />
-    <Compile Include="../../TeamIndexParser.cs" Link="Production/TeamIndexParser.cs" />
-    <Compile Include="../../TeamCatalogFetcher.cs" Link="Production/TeamCatalogFetcher.cs" />
-    <Compile Include="../../ImageSignatureValidator.cs" Link="Production/ImageSignatureValidator.cs" />
-    <Compile Include="../../SeasonCatalog.cs" Link="Production/SeasonCatalog.cs" />
-    <Compile Include="../../ScheduleTableParser.cs" Link="Production/ScheduleTableParser.cs" />
-    <Compile Include="../../ScheduleFetcher.cs" Link="Production/ScheduleFetcher.cs" />
-    <Compile Include="../../ScheduleCacheStore.cs" Link="Production/ScheduleCacheStore.cs" />
-    <Compile Include="../../LeagueOneDatabase.cs" Link="Production/LeagueOneDatabase.cs" />
-    <Compile Include="../../OfficialRankingUrl.cs" Link="Production/OfficialRankingUrl.cs" />
-    <Compile Include="../../ScheduleDisplayOrder.cs" Link="Production/ScheduleDisplayOrder.cs" />
-    <Compile Include="../../DivisionSwipeNavigation.cs" Link="Production/DivisionSwipeNavigation.cs" />
-    <Compile Include="../../DivisionSwipeGesture.cs" Link="Production/DivisionSwipeGesture.cs" />
-    <Compile Include="../../AppInfoCopy.cs" Link="Production/AppInfoCopy.cs" />
-    <Compile Include="../../TeamOfficialPageLink.cs" Link="Production/TeamOfficialPageLink.cs" />
-    <Compile Include="../../TeamClubPageLink.cs" Link="Production/TeamClubPageLink.cs" />
-    <Compile Include="../../MatchItem.cs" Link="Production/MatchItem.cs" />
-    <Compile Include="../../FavoriteTeamLogic.cs" Link="Production/FavoriteTeamLogic.cs" />
-    <Compile Include="../../ScheduleViewModel.cs" Link="Production/ScheduleViewModel.cs" />
-    <Compile Include="../../ScheduleDateGroup.cs" Link="Production/ScheduleDateGroup.cs" />
-    <Compile Include="../../BottomNavigationRoute.cs" Link="Production/BottomNavigationRoute.cs" />
-    <Compile Include="../../SecondaryNavigationMenu.cs" Link="Production/SecondaryNavigationMenu.cs" />
-    <Compile Include="../../TeamLogoResolver.cs" Link="Production/TeamLogoResolver.cs" />
-    <Compile Include="../../VenueNameResolver.cs" Link="Production/VenueNameResolver.cs" />
   </ItemGroup>
 </Project>

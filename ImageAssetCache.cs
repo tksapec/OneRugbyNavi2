@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -6,16 +7,20 @@ namespace OneRugbyNavi2;
 public static class ImageAssetCache
 {
     private const int MaxImageBytes = 8 * 1024 * 1024;
+    private const long MaxEntityCacheBytes = 16 * 1024 * 1024;
+    private const int MaxEntityImages = 2;
     private static readonly TimeSpan CacheMaxAge = TimeSpan.FromDays(90);
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
+    { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly SemaphoreSlim DownloadGate = new(4, 4);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> EntityGates = new(StringComparer.OrdinalIgnoreCase);
 
     public static string? GetCachedPath(string entityId)
     {
         if (!IsValidEntityId(entityId)) return null;
         var directory = GetEntityDirectory(entityId);
         var metadata = ReadMetadata(directory);
-        if (metadata is not null && IsMetadataPathValid(directory, metadata) && IsValidImage(metadata.FilePath))
+        if (metadata is not null && IsMetadataPathValid(directory, metadata) && IsVerifiedCacheImage(metadata.FilePath))
         {
             return metadata.FilePath;
         }
@@ -42,7 +47,7 @@ public static class ImageAssetCache
             return null;
         }
 
-        return IsValidImage(metadata.FilePath) ? metadata.FilePath : null;
+        return IsVerifiedCacheImage(metadata.FilePath) ? metadata.FilePath : null;
     }
 
     public static async Task<string?> FetchAndCacheAsync(
@@ -50,8 +55,7 @@ public static class ImageAssetCache
         string entityId,
         CancellationToken cancellationToken = default)
     {
-        if (!Uri.TryCreate(sourceUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
-            !IsValidEntityId(entityId))
+        if (!TeamLogoSourceUrl.TryCreateUri(sourceUrl, out var uri) || !IsValidEntityId(entityId))
         {
             return null;
         }
@@ -60,72 +64,80 @@ public static class ImageAssetCache
         try
         {
             Directory.CreateDirectory(entityDirectory);
-            await DownloadGate.WaitAsync(cancellationToken);
+            var entityGate = EntityGates.GetOrAdd(entityDirectory, _ => new SemaphoreSlim(1, 1));
+            await entityGate.WaitAsync(cancellationToken);
             try
             {
-                using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-                response.EnsureSuccessStatusCode();
-                if (response.Content.Headers.ContentLength is > MaxImageBytes)
+                await DownloadGate.WaitAsync(cancellationToken);
+                try
                 {
-                    return FindFallback(entityId, sourceUrl);
-                }
-
-                await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
-                await using var buffer = new MemoryStream();
-                var chunk = new byte[16 * 1024];
-                while (true)
-                {
-                    var count = await source.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken);
-                    if (count == 0) break;
-                    if (buffer.Length + count > MaxImageBytes)
+                    using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                    response.EnsureSuccessStatusCode();
+                    if (response.Content.Headers.ContentLength is > MaxImageBytes)
                     {
                         return FindFallback(entityId, sourceUrl);
                     }
 
-                    await buffer.WriteAsync(chunk.AsMemory(0, count), cancellationToken);
-                }
+                    await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
+                    await using var buffer = new MemoryStream();
+                    var chunk = new byte[16 * 1024];
+                    while (true)
+                    {
+                        var count = await source.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken);
+                        if (count == 0) break;
+                        if (buffer.Length + count > MaxImageBytes)
+                        {
+                            return FindFallback(entityId, sourceUrl);
+                        }
 
-                var bytes = buffer.ToArray();
-                var extension = ImageSignatureValidator.GetExtension(bytes);
-                if (extension is null)
-                {
-                    return FindFallback(entityId, sourceUrl);
-                }
+                        await buffer.WriteAsync(chunk.AsMemory(0, count), cancellationToken);
+                    }
 
-                var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-                var targetPath = Path.Combine(entityDirectory, $"{hash}{extension}");
-                if (File.Exists(targetPath))
-                {
-                    await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
-                    return targetPath;
-                }
+                    var bytes = buffer.ToArray();
+                    var extension = ImageSignatureValidator.GetExtension(bytes);
+                    if (extension is null || !ImageBoundsValidator.IsWithinLimits(bytes))
+                    {
+                        return FindFallback(entityId, sourceUrl);
+                    }
 
-                var temporaryPath = Path.Combine(entityDirectory, $".{Guid.NewGuid():N}.tmp");
-                try
-                {
-                    await File.WriteAllBytesAsync(temporaryPath, bytes, cancellationToken);
+                    var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                    var targetPath = Path.Combine(entityDirectory, $"{hash}{extension}");
+                    if (IsVerifiedCacheImage(targetPath))
+                    {
+                        await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
+                        PruneEntityCache(entityDirectory, targetPath);
+                        return targetPath;
+                    }
+
+                    var temporaryPath = Path.Combine(entityDirectory, $".{Guid.NewGuid():N}.tmp");
                     try
                     {
-                        File.Move(temporaryPath, targetPath);
-                    }
-                    catch (IOException) when (File.Exists(targetPath))
-                    {
-                        // Another request stored the same verified content.
-                    }
+                        await File.WriteAllBytesAsync(temporaryPath, bytes, cancellationToken);
+                        try
+                        {
+                            File.Move(temporaryPath, targetPath, overwrite: true);
+                        }
+                        catch (IOException) when (File.Exists(targetPath))
+                        {
+                            // Another process may have installed the same verified content.
+                        }
 
-                    if (!File.Exists(targetPath)) return null;
-                    await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
-                    return targetPath;
+                        if (!IsVerifiedCacheImage(targetPath)) return FindFallback(entityId, sourceUrl);
+                        await WriteMetadataAsync(entityDirectory, sourceUrl, targetPath, cancellationToken);
+                        PruneEntityCache(entityDirectory, targetPath);
+                        return targetPath;
+                    }
+                    finally
+                    {
+                        if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+                    }
                 }
                 finally
                 {
-                    if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+                    DownloadGate.Release();
                 }
-            }
-            finally
-            {
-                DownloadGate.Release();
-            }
+                }
+            finally { entityGate.Release(); }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -138,7 +150,7 @@ public static class ImageAssetCache
     }
 
     private static string GetEntityDirectory(string entityId)
-        => Path.Combine(LeagueOneDatabase.AppDataRoot, "cache", "images", "teams", entityId);
+        => Path.Combine(AppServices.Database.AppDataRoot, "cache", "images", "teams", entityId);
 
     private static bool IsValidEntityId(string entityId)
         => !string.IsNullOrWhiteSpace(entityId) && entityId.All(char.IsAsciiDigit);
@@ -158,7 +170,7 @@ public static class ImageAssetCache
             return null;
         }
 
-        return IsValidImage(metadata.FilePath) ? metadata.FilePath : null;
+        return IsVerifiedCacheImage(metadata.FilePath) ? metadata.FilePath : null;
     }
 
     private static CacheMetadata? ReadMetadata(string directory)
@@ -216,7 +228,7 @@ public static class ImageAssetCache
             {
                 try
                 {
-                    if (IsValidImage(path)) return path;
+                    if (IsVerifiedCacheImage(path)) return path;
                 }
                 catch
                 {
@@ -232,23 +244,34 @@ public static class ImageAssetCache
         return null;
     }
 
-    private static bool IsValidImage(string path)
+    private static bool IsVerifiedCacheImage(string path) => CachedImageValidator.IsVerified(path, MaxImageBytes);
+
+    private static void PruneEntityCache(string directory, string currentPath)
     {
         try
         {
-            if (!File.Exists(path)) return false;
-            var expectedExtension = Path.GetExtension(path).ToLowerInvariant();
-            if (expectedExtension is not (".png" or ".jpg" or ".gif" or ".webp")) return false;
-            var fileInfo = new FileInfo(path);
-            if (fileInfo.Length <= 0 || fileInfo.Length > MaxImageBytes) return false;
-            Span<byte> signature = stackalloc byte[12];
-            using var stream = File.OpenRead(path);
-            var count = stream.Read(signature);
-            return string.Equals(ImageSignatureValidator.GetExtension(signature[..count]), expectedExtension, StringComparison.Ordinal);
+            var images = Directory.EnumerateFiles(directory)
+                .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".gif" or ".webp")
+                .Select(path => new FileInfo(path))
+                .OrderByDescending(file => string.Equals(file.FullName, currentPath, StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(file => file.LastWriteTimeUtc)
+                .ToArray();
+            long total = 0;
+            var kept = 0;
+            foreach (var image in images)
+            {
+                if (kept < MaxEntityImages && total + image.Length <= MaxEntityCacheBytes)
+                {
+                    total += image.Length;
+                    kept++;
+                    continue;
+                }
+                if (!string.Equals(image.FullName, currentPath, StringComparison.OrdinalIgnoreCase)) image.Delete();
+            }
         }
         catch
         {
-            return false;
+            // Cache cleanup failures do not affect the downloaded image or the schedule.
         }
     }
 

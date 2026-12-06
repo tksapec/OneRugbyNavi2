@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import collections
+import argparse
 import json
 import re
 import sys
@@ -23,7 +24,7 @@ def normalized_name(value: str) -> str:
 
 
 def current_teams() -> dict[str, tuple[str, str]]:
-    source = (ROOT / "SeasonCatalog.cs").read_text(encoding="utf-8")
+    source = (ROOT / "Core" / "OneRugbyNavi2.Core" / "SeasonCatalog.cs").read_text(encoding="utf-8")
     pattern = re.compile(
         r'new TeamSeasonInfo\("([^"]+)", "(DIV[123])", LeagueOneTeamId: "(\d+)"'
     )
@@ -112,10 +113,23 @@ def validate(catalog: dict) -> tuple[list[str], list[str]]:
         if normalize_player(player) != history:
             errors.append(f"{name}: teamHistory is not normalized or sorted")
 
-        for category in player.get("registrationCategories") or []:
-            if category.get("category") not in ("A", "A-1", "A-2", "B", "C"):
+        categories = player.get("registrationCategories")
+        if categories is None:
+            categories = []
+        elif not isinstance(categories, list):
+            errors.append(f"{name}: registrationCategories must be an array")
+            categories = []
+        for index, category in enumerate(categories):
+            if not isinstance(category, dict):
+                errors.append(f"{name}: registrationCategories[{index}] must be an object")
+                continue
+            category_code = category.get("category")
+            if not isinstance(category_code, str) or category_code not in ("A", "A-1", "A-2", "B", "C"):
                 errors.append(f"{name}: invalid registration category")
-            if category.get("season") and not SEASON.fullmatch(category["season"]):
+            category_season = category.get("season")
+            if category_season is not None and category_season != "" and (
+                not isinstance(category_season, str) or not SEASON.fullmatch(category_season)
+            ):
                 errors.append(f"{name}: malformed registration category season")
 
     for player_id, count in player_ids.items():
@@ -153,8 +167,14 @@ def validate(catalog: dict) -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
-def main() -> int:
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8-sig"))
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", nargs="?", type=Path, default=CATALOG)
+    args = parser.parse_args(argv)
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8-sig"))
+    if not isinstance(catalog, dict):
+        print("ERROR: catalog root must be an object")
+        return 1
     errors, warnings = validate(catalog)
     players = catalog.get("players", [])
     sources = sum(len(player.get("sources") or []) for player in players if isinstance(player, dict))

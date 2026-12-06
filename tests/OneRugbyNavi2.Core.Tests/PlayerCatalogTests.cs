@@ -1,10 +1,59 @@
 using OneRugbyNavi2;
+using System.Diagnostics;
+using Xunit.Abstractions;
 using Xunit;
+using System.Text.Json;
 
 namespace OneRugbyNavi2.Core.Tests;
 
 public sealed class PlayerCatalogTests
 {
+    private readonly ITestOutputHelper _output;
+    public PlayerCatalogTests(ITestOutputHelper output) => _output = output;
+
+    [Fact]
+    public void Reusable_search_index_matches_legacy_query_results_and_scopes()
+    {
+        var json = File.ReadAllText(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        Assert.True(PlayerCatalogParser.TryParse(json, out var catalog, out var errors), string.Join(Environment.NewLine, errors));
+        var index = PlayerSearch.CreateIndex(catalog.Players);
+        foreach (var (query, scope) in new[]
+        {
+            ("カウリ・ティペネグレース", PlayerSearchScope.All),
+            ("静岡ブルーレヴズ", PlayerSearchScope.CurrentTeam),
+            ("東海大学", PlayerSearchScope.School),
+            ("2024-25", PlayerSearchScope.All),
+        })
+        {
+            var expected = PlayerSearch.Search(catalog.Players, query, scope).Select(player => player.PlayerId).ToArray();
+            var actual = PlayerSearch.Search(index, query, scope).Select(player => player.PlayerId).ToArray();
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void Search_index_local_performance_measurement_for_catalog_and_synthetic_10x_catalog()
+    {
+        var json = File.ReadAllText(Path.Combine("Fixtures", "league-one-players-2026-27.json"));
+        Assert.True(PlayerCatalogParser.TryParse(json, out var catalog, out var errors), string.Join(Environment.NewLine, errors));
+        Measure(catalog.Players, "catalog 1x");
+        Measure(Enumerable.Range(0, 10).SelectMany(_ => catalog.Players).ToArray(), "synthetic 10x");
+
+        void Measure(IReadOnlyList<PlayerRecord> players, string label)
+        {
+            var build = Stopwatch.StartNew();
+            var index = PlayerSearch.CreateIndex(players);
+            build.Stop();
+            var repeated = Stopwatch.StartNew();
+            for (var i = 0; i < 5; i++) PlayerSearch.Search(players, "静岡");
+            repeated.Stop();
+            var indexed = Stopwatch.StartNew();
+            for (var i = 0; i < 5; i++) PlayerSearch.Search(index, "静岡");
+            indexed.Stop();
+            _output.WriteLine($"{label}: players={players.Count}; index={build.Elapsed.TotalMilliseconds:F1}ms; 5 searches rebuilding={repeated.Elapsed.TotalMilliseconds:F1}ms; 5 searches reusing={indexed.Elapsed.TotalMilliseconds:F1}ms");
+        }
+    }
+
     [Fact]
     public void Bundled_catalog_has_sourced_players_for_catalogued_teams()
     {
@@ -45,6 +94,35 @@ public sealed class PlayerCatalogTests
         var player = new PlayerRecord { Positions = ["ユーティリティバックス"] };
 
         Assert.True(PlayerPositionMatcher.HasPosition(player, "UTB"));
+    }
+
+    [Theory]
+    [InlineData("PR", "プロップ")]
+    [InlineData("HO", "hooker")]
+    [InlineData("LO", "ロック")]
+    [InlineData("FL", "flanker")]
+    [InlineData("No.8", "number 8")]
+    [InlineData("SH", "スクラムハーフ")]
+    [InlineData("SO", "stand off")]
+    [InlineData("CTB", "センター")]
+    [InlineData("WTB", "ウィング")]
+    [InlineData("FB", "full-back")]
+    [InlineData("UTB", "ユーティリティーバック")]
+    [InlineData("CUSTOM", "custom role")]
+    public void Position_filter_resolves_position_aliases_and_normalizes_punctuation(string filter, string storedPosition)
+    {
+        var player = new PlayerRecord { Positions = [null!, " ", storedPosition] };
+
+        Assert.True(PlayerPositionMatcher.HasPosition(player, filter));
+        Assert.False(PlayerPositionMatcher.HasPosition(new PlayerRecord { Positions = ["Unrelated"] }, filter));
+    }
+
+    [Fact]
+    public void Position_filter_rejects_missing_player_or_blank_filter()
+    {
+        Assert.Throws<ArgumentNullException>(() => PlayerPositionMatcher.HasPosition(null!, "PR"));
+        Assert.Throws<ArgumentNullException>(() => PlayerPositionMatcher.HasPosition(new PlayerRecord(), null!));
+        Assert.Throws<ArgumentException>(() => PlayerPositionMatcher.HasPosition(new PlayerRecord(), "  "));
     }
 
     [Fact]
@@ -683,6 +761,29 @@ public sealed class PlayerCatalogTests
 
         for (var i = 0; i < malformed.Length; i++)
             Assert.False(PlayerCatalogParser.TryParse(malformed[i], out _, out _), $"Malformed case {i} was accepted.");
+    }
+
+    [Fact]
+    public void Typed_catalog_validation_matches_json_parse_and_roundtrip_contract()
+    {
+        var json = ValidPlayerJson();
+        Assert.True(PlayerCatalogParser.TryParse(json, out var parsed, out var parseErrors),
+            string.Join(Environment.NewLine, parseErrors));
+        Assert.True(PlayerCatalogParser.TryValidate(parsed, out var typedErrors),
+            string.Join(Environment.NewLine, typedErrors));
+
+        var roundTripJson = JsonSerializer.Serialize(parsed, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.True(PlayerCatalogParser.TryParse(roundTripJson, out var roundTripped, out var roundTripErrors),
+            string.Join(Environment.NewLine, roundTripErrors));
+        Assert.Equal(parsed.Players.Select(player => player.PlayerId), roundTripped.Players.Select(player => player.PlayerId));
+
+        var malformedJson = json.Replace("\"registrationCategories\": []", "\"registrationCategories\": null", StringComparison.Ordinal);
+        Assert.False(PlayerCatalogParser.TryParse(malformedJson, out _, out var malformedParseErrors));
+        var typedMalformed = JsonSerializer.Deserialize<PlayerCatalogDocument>(malformedJson,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.False(PlayerCatalogParser.TryValidate(typedMalformed, out var malformedTypedErrors));
+        Assert.Contains(malformedParseErrors, error => error.Contains("registrationCategories", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(malformedTypedErrors, error => error.Contains("registrationCategories", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

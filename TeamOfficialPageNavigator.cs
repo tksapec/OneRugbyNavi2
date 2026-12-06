@@ -4,18 +4,16 @@ namespace OneRugbyNavi2;
 
 public static class TeamOfficialPageNavigator
 {
-    private static readonly TeamCatalogFetcher CatalogFetcher = new();
-
     public static async Task OpenAsync(ContentPage page, string teamName)
     {
         try
         {
             var seasonYear = SeasonCatalog.CurrentSeasonStartYear;
-            var catalog = await CatalogFetcher.GetAsync(seasonYear);
+            var catalog = await AppServices.GetRequiredService<TeamCatalogFetcher>().GetAsync(seasonYear);
             if (!TeamOfficialPageLink.TryFindTeamUrl(catalog.Snapshot.Teams, teamName, seasonYear, out var teamUrl) ||
                 !TeamOfficialPageLink.TryCreateUri(teamUrl, out var uri))
             {
-                await page.DisplayAlert("確認", "チーム公式ページのURLを確認できません。", "OK");
+                await page.DisplayAlertAsync("確認", "チーム公式ページのURLを確認できません。", "OK");
                 return;
             }
 
@@ -23,7 +21,7 @@ public static class TeamOfficialPageNavigator
         }
         catch (Exception ex)
         {
-            await page.DisplayAlert("確認", $"チーム公式ページを開けませんでした。\n{ex.Message}", "OK");
+            await page.DisplayAlertAsync("確認", $"チーム公式ページを開けませんでした。\n{ex.Message}", "OK");
         }
     }
 }

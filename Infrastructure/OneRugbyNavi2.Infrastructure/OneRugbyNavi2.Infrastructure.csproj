@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OneRugbyNavi2.Core.Tests" />
+    <InternalsVisibleTo Include="OneRugbyNavi2" />
+    <InternalsVisibleTo Include="PerformanceHarness" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/OneRugbyNavi2.Core/OneRugbyNavi2.Core.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.12.2" />
+  </ItemGroup>
+</Project>

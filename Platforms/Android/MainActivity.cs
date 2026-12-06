@@ -12,9 +12,11 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Lollipop)
+        // Android 15+ enforces edge-to-edge for apps targeting the current SDK;
+        // SetStatusBarColor is ignored there. Keep the legacy color on older OSes.
+        if (!OperatingSystem.IsAndroidVersionAtLeast(35))
         {
-            Window?.SetStatusBarColor(Android.Graphics.Color.ParseColor("#0B376D"));
+            Window?.SetStatusBarColor(Android.Graphics.Color.ParseColor("#10233F"));
         }
     }
 }

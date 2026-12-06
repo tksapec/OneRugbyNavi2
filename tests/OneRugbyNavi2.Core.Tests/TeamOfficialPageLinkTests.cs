@@ -22,6 +22,7 @@ public sealed class TeamOfficialPageLinkTests
     [InlineData("http://league-one.jp/team/123")]
     [InlineData("https://example.com/team/123")]
     [InlineData("https://league-one.jp/other/123")]
+    [InlineData("https://attacker.example@league-one.jp/team/123")]
     public void Rejects_empty_relative_or_non_http_team_urls(string source)
     {
         Assert.False(TeamOfficialPageLink.TryCreateUri(source, out _));

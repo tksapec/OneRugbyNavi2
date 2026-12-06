@@ -1,4 +1,5 @@
 using OneRugbyNavi2;
+using System.Net;
 using Xunit;
 
 namespace OneRugbyNavi2.Core.Tests;
@@ -6,10 +7,74 @@ namespace OneRugbyNavi2.Core.Tests;
 public sealed class ScheduleParserTests
 {
     [Fact]
+    public void Cached_match_normalization_preserves_ambiguous_fixture_groups()
+    {
+        var matches = Enumerable.Range(0, 3).Select(index => new ScheduleFetcher.Item
+        {
+            SeasonKey = "2026", SeasonStartYear = 2026, CategoryCode = "D1", Date = "2027-01-01",
+            Home = "Home RFC", Away = "Away RFC", MatchId = $"unverified-{index}"
+        }).ToArray();
+
+        var normalized = ScheduleFetcher.NormalizeCachedMatches(matches);
+
+        Assert.Equal(3, normalized.Count);
+    }
+
+    [Fact]
+    public void Annual_schedule_parser_distinguishes_recognized_empty_table_from_unknown_response()
+    {
+        var validEmpty = ScheduleTableParser.ParseWithReadiness(
+            "<table><tr><th>ホストチーム</th><th>ビジターチーム</th><th>キックオフ</th><th>開催会場</th></tr></table>",
+            "2026", "D1", "https://league-one.jp/schedule/2026/division1");
+        var unknown = ScheduleTableParser.ParseWithReadiness("<html><body><table><tr><td>Maintenance</td></tr></table></body></html>",
+            "2026", "D1", "https://league-one.jp/schedule/2026/division1");
+        Assert.True(validEmpty.Recognized);
+        Assert.Empty(validEmpty.Items);
+        Assert.False(unknown.Recognized);
+    }
+
+    [Fact]
     public void Detail_page_schema_check_accepts_empty_recognized_sections_only()
     {
         Assert.False(ScheduleFetcher.HasRecognizedDetailSchema("<html><body><h2>2026-27シーズン</h2></body></html>"));
         Assert.True(ScheduleFetcher.HasRecognizedDetailSchema("<html><body><div id='tab4'></div></body></html>"));
+    }
+
+    [Fact]
+    public async Task Overall_deadline_marks_only_the_slow_category_and_keeps_successful_categories()
+    {
+        using var client = new HttpClient(new SlowDivisionHandler("div2")) { Timeout = Timeout.InfiniteTimeSpan };
+
+        var result = await ScheduleFetcher.FetchSeasonAsync("2026", client, TimeSpan.FromMilliseconds(150));
+
+        Assert.Null(result.Div1Error);
+        Assert.Contains("overall schedule refresh timed out", result.Div2Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(result.Div3Error);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_remains_distinct_from_overall_deadline()
+    {
+        using var client = new HttpClient(new SlowDivisionHandler("/schedule/")) { Timeout = Timeout.InfiniteTimeSpan };
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(40));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ScheduleFetcher.FetchSeasonAsync("2026", client, TimeSpan.FromSeconds(2), cancellation.Token));
+    }
+
+    private sealed class SlowDivisionHandler(string slowPathPart) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri?.AbsolutePath ?? "";
+            if (path.Contains(slowPathPart, StringComparison.OrdinalIgnoreCase))
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+
+            var html = path == "/schedule/"
+                ? "<html><body><h2>2026-27シーズン</h2><div id='tab4'></div></body></html>"
+                : "<table><tr><th>ホストチーム</th><th>ビジターチーム</th><th>キックオフ</th><th>開催会場</th></tr></table>";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html) };
+        }
     }
 
     [Fact]

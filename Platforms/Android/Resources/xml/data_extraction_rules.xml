@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="schedule-user-v1.db" />
+    <exclude domain="file" path="schedule-user-v1.db-wal" />
+    <exclude domain="file" path="schedule-user-v1.db-shm" />
+    <exclude domain="file" path="schedule-user-v1.db-journal" />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="schedule-user-v1.db" />
+    <exclude domain="file" path="schedule-user-v1.db-wal" />
+    <exclude domain="file" path="schedule-user-v1.db-shm" />
+    <exclude domain="file" path="schedule-user-v1.db-journal" />
+  </device-transfer>
+</data-extraction-rules>
