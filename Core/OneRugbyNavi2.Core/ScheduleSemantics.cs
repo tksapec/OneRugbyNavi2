@@ -111,6 +111,8 @@ public static partial class ScheduleSemantics
     {
         var value = status?.Trim() ?? "";
         return value.Contains("試合中", StringComparison.Ordinal) || value.Contains("開催中", StringComparison.Ordinal) ||
+               value.Contains("ハーフタイム", StringComparison.Ordinal) || value.Contains("前半", StringComparison.Ordinal) ||
+               value.Contains("後半", StringComparison.Ordinal) || value.Contains("延長", StringComparison.Ordinal) ||
                value.Contains("LIVE", StringComparison.OrdinalIgnoreCase) ||
                value.Contains("IN PROGRESS", StringComparison.OrdinalIgnoreCase);
     }

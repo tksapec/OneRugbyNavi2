@@ -15,6 +15,13 @@ public sealed class BottomNavigationRouteTests
         Assert.Equal(expected, BottomNavigationRoute.RouteFor(section));
     }
 
+    [Fact]
+    public void Team_players_route_preserves_escaped_team_id_season_and_display_name()
+    {
+        Assert.Equal("//PlayersPage?teamId=team%20%26%20123&season=2026&teamName=%E6%B5%A6%E5%AE%89%20D-Rocks%20%26%20Friends",
+            BottomNavigationRoute.RouteForPlayersTeam("team & 123", "2026", "浦安 D-Rocks & Friends"));
+    }
+
     [Theory]
     [InlineData("MatchDetailPage", "//HomePage", "//HomePage")]
     [InlineData("MatchDetailPage", "//SchedulePage", "//SchedulePage")]

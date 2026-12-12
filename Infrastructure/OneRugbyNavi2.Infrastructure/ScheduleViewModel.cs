@@ -19,7 +19,9 @@ namespace OneRugbyNavi2
         {
             All,
             Upcoming,
-            Past
+            Past,
+            Today,
+            Results
         }
 
         public ObservableCollection<MatchItem> ItemsDiv1 { get; } = new();
@@ -44,6 +46,7 @@ namespace OneRugbyNavi2
         public string? TeamFilter { get; set; }
         public IReadOnlyCollection<string> FavoriteTeamFilters { get; set; } = Array.Empty<string>();
         public bool ShowFavoritesAcrossDivisions { get; set; }
+        public bool ShowAllCategoriesForPeriod { get; set; }
         public string? VenueFilter { get; set; }
         public DateRangeFilter PeriodFilter { get; set; } = DateRangeFilter.All;
         public int CurrentDivision { get; private set; } = 1;
@@ -111,9 +114,11 @@ namespace OneRugbyNavi2
                 return;
             }
 
-            var query = (ShowFavoritesAcrossDivisions
-                ? new[] { ItemsDiv1, ItemsDiv2, ItemsDiv3 }.SelectMany(items => items)
-                : _currentSource.AsEnumerable());
+            var query = ShowAllCategoriesForPeriod
+                ? _itemsByCategory.Values.SelectMany(items => items)
+                : ShowFavoritesAcrossDivisions
+                    ? new[] { ItemsDiv1, ItemsDiv2, ItemsDiv3 }.SelectMany(items => items)
+                    : _currentSource.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(TeamFilter))
             {
@@ -350,6 +355,16 @@ namespace OneRugbyNavi2
             }
 
             var today = now.Date;
+            if (filter == DateRangeFilter.Today)
+            {
+                return matchDate == today;
+            }
+
+            if (filter == DateRangeFilter.Results)
+            {
+                return matchDate <= today && match.IsCompleted;
+            }
+
             var finishedTodayOrEarlier = matchDate < today || (matchDate == today && IsCompletedMatch(match));
             if (filter == DateRangeFilter.Past)
             {
@@ -391,6 +406,24 @@ namespace OneRugbyNavi2
                     .OrderBy(item => item.HasDate ? 0 : 1)
                     .ThenByDescending(item => item.Date)
                     .ThenBy(item => TryGetMatchStart(item.Match, out _) ? 0 : 1)
+                    .ThenByDescending(item => TryGetMatchStart(item.Match, out var start) ? start : DateTime.MinValue)
+                    .Select(item => item.Match);
+            }
+
+            if (filter == DateRangeFilter.Today)
+            {
+                return sortable
+                    .Where(item => item.HasDate && item.Date.Date == now.Date)
+                    .OrderBy(item => item.Match.IsInProgress ? 0 : item.Match.IsCompleted ? 2 : 1)
+                    .ThenBy(item => TryGetMatchStart(item.Match, out var start) ? start : DateTime.MaxValue)
+                    .Select(item => item.Match);
+            }
+
+            if (filter == DateRangeFilter.Results)
+            {
+                return sortable
+                    .Where(item => item.HasDate && item.Date.Date <= now.Date && item.Match.IsCompleted)
+                    .OrderByDescending(item => item.Date)
                     .ThenByDescending(item => TryGetMatchStart(item.Match, out var start) ? start : DateTime.MinValue)
                     .Select(item => item.Match);
             }

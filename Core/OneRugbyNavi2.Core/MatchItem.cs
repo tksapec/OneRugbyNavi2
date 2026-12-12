@@ -17,14 +17,7 @@ namespace OneRugbyNavi2
             get => _areScoresHidden;
             set
             {
-                if (_areScoresHidden == value || (value && !HasResult)) return;
-                _areScoresHidden = value;
-                OnPropertyChanged(nameof(AreScoresHidden));
-                OnPropertyChanged(nameof(HomeScoreText));
-                OnPropertyChanged(nameof(AwayScoreText));
-                OnPropertyChanged(nameof(ScoreText));
-                OnPropertyChanged(nameof(ResultVisibilityActionText));
-                OnPropertyChanged(nameof(ScoreVisibilityDescription));
+                SetScoresHidden(value);
             }
         }
         public string SeasonKey { get; set; } = "";
@@ -57,16 +50,29 @@ namespace OneRugbyNavi2
         public string HomeBadgeText { get; set; } = "";
         public string AwayBadgeText { get; set; } = "";
 
-        public bool HasResult => !ScheduleSemantics.IsCancelledOrPostponed(MatchStatus) && HomeScore.HasValue && AwayScore.HasValue;
+        public bool HasResult => !IsInProgress && !ScheduleSemantics.IsCancelledOrPostponed(MatchStatus) &&
+                                 HomeScore.HasValue && AwayScore.HasValue;
         public bool CanToggleScoreVisibility => HasResult && _scoreVisibilityOverrideEnabled;
         public void SetScoreVisibilityPreference(bool hidden)
         {
             _scoreVisibilityOverrideEnabled = !hidden;
-            AreScoresHidden = hidden;
+            SetScoresHidden(hidden);
             OnPropertyChanged(nameof(CanToggleScoreVisibility));
         }
-        public string HomeScoreText => AreScoresHidden ? "••" : HasResult ? HomeScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
-        public string AwayScoreText => AreScoresHidden ? "••" : HasResult ? AwayScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
+
+        private void SetScoresHidden(bool hidden)
+        {
+            if (_areScoresHidden == hidden) return;
+            _areScoresHidden = hidden;
+            OnPropertyChanged(nameof(AreScoresHidden));
+            OnPropertyChanged(nameof(HomeScoreText));
+            OnPropertyChanged(nameof(AwayScoreText));
+            OnPropertyChanged(nameof(ScoreText));
+            OnPropertyChanged(nameof(ResultVisibilityActionText));
+            OnPropertyChanged(nameof(ScoreVisibilityDescription));
+        }
+        public string HomeScoreText => HasResult ? (AreScoresHidden ? "••" : HomeScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)) : "-";
+        public string AwayScoreText => HasResult ? (AreScoresHidden ? "••" : AwayScore!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)) : "-";
         public string ResultVisibilityActionText => AreScoresHidden ? "結果を表示" : "結果を隠す";
         public string ScoreVisibilityDescription => AreScoresHidden ? "試合結果は非表示です。結果を表示します" : "試合結果を表示中です。結果を隠します";
         public bool HasHomeLogo => !string.IsNullOrWhiteSpace(HomeLogoPath);
@@ -101,13 +107,13 @@ namespace OneRugbyNavi2
         public string DateTimeDisplay => ScheduleSemantics.FormatMatchDateTime(SeasonStartYear, MatchDate, KickoffTime);
         public string RoundTimeCompact => string.IsNullOrWhiteSpace(KickoffTime) ? Section : $"{Section} · {KickoffTime}";
         public string VenueCompact => string.IsNullOrWhiteSpace(Prefecture) ? VenueDisplayName : $"{Prefecture}\u30FB{VenueDisplayName}";
-        public string StatusText => string.IsNullOrWhiteSpace(MatchStatus) ? (HasResult ? "\u8A66\u5408\u7D42\u4E86" : "\u8A66\u5408\u524D") : MatchStatus;
         public bool IsInProgress => ScheduleSemantics.IsInProgress(MatchStatus);
         private bool IsCancelledOrPostponed => ScheduleSemantics.IsCancelledOrPostponed(MatchStatus);
         public bool IsCompleted => ScheduleSemantics.IsCompleted(MatchStatus, HomeScore, AwayScore);
         public bool HasStatusBadge => IsCompleted || HasSpecialStatus;
         public bool HasSpecialStatus => !IsCompleted && (IsInProgress || StatusesShownWithoutScore.Any(status => MatchStatus.Contains(status, System.StringComparison.Ordinal)));
         public string StatusBadgeText => IsCompleted ? "\u8A66\u5408\u7D42\u4E86" : MatchStatus;
+        public string StatusText => StatusBadgeText is { Length: > 0 } badge ? badge : (HasResult ? "\u8A66\u5408\u7D42\u4E86" : "\u8A66\u5408\u524D");
 
         private static readonly string[] StatusesShownWithoutScore =
         {

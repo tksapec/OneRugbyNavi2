@@ -190,17 +190,31 @@ public sealed class TeamListPage : ContentPage
 
         var card = PageStyles.Card(row);
         card.SetBinding(BindableObject.BindingContextProperty, ".");
-        card.SetBinding(VisualElement.IsEnabledProperty, nameof(TeamCard.CanOpenOfficialPage));
         var teamTap = new TapGestureRecognizer();
         teamTap.Tapped += async (_, _) =>
         {
-            if (card.BindingContext is TeamCard team)
+            if (card.BindingContext is not TeamCard team) return;
+            var selected = await DisplayActionSheetAsync(team.TeamName, "キャンセル", null, "所属選手一覧", "チーム公式HP");
+            if (selected == "所属選手一覧")
             {
-                await OpenClubOfficialPageAsync(team.OfficialTeamPageUrl);
+                var season = SeasonCatalog.CurrentSeasonKey;
+                try
+                {
+                    await Shell.Current.GoToAsync(BottomNavigationRoute.RouteForPlayersTeam(team.LeagueOneTeamId, season, team.TeamName));
+                }
+                catch (Exception ex)
+                {
+                    await DisplayAlertAsync("画面を開けません", "所属選手一覧を開けませんでした。もう一度お試しください。", "OK");
+                    System.Diagnostics.Debug.WriteLine(ex);
+                }
+            }
+            else if (selected == "チーム公式HP")
+            {
+                await OpenClubOfficialPageAsync(team.LeagueOneTeamId, team.OfficialTeamPageUrl);
             }
         };
         card.GestureRecognizers.Add(teamTap);
-        SemanticProperties.SetHint(card, "公式リンクが取得済みのチームはタップすると公式ページを開きます");
+        SemanticProperties.SetHint(card, "タップすると所属選手一覧またはチーム公式HPを選べます");
         return card;
     }
 
@@ -231,11 +245,29 @@ public sealed class TeamListPage : ContentPage
         return $"{catalog.Season} · 現所属{counts.ActivePlayers}人 · " + (categories.Count == 0 ? "区分未確認" : string.Join(" / ", categories));
     }
 
-    private async Task OpenClubOfficialPageAsync(string teamUrl)
+    private async Task OpenClubOfficialPageAsync(string teamId, string teamUrl)
     {
         if (!TeamClubPageLink.TryCreateUri(teamUrl, out var uri))
         {
-            return;
+            try
+            {
+                var officialCatalog = await _catalogFetcher.GetAsync(SeasonCatalog.CurrentSeasonStartYear);
+                teamUrl = officialCatalog.Snapshot.Teams
+                    .FirstOrDefault(item => string.Equals(item.LeagueOneTeamId, teamId, StringComparison.Ordinal))?
+                    .OfficialTeamPageUrl ?? "";
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlertAsync("確認", "チーム公式HPを確認できませんでした。ネット接続を確認して再度お試しください。", "OK");
+                System.Diagnostics.Debug.WriteLine(ex);
+                return;
+            }
+
+            if (!TeamClubPageLink.TryCreateUri(teamUrl, out uri))
+            {
+                await DisplayAlertAsync("確認", "チーム公式HPを確認できませんでした。ネット接続を確認して再度お試しください。", "OK");
+                return;
+            }
         }
 
         try

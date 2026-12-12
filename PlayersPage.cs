@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OneRugbyNavi2;
 
-public sealed class PlayersPage : ContentPage
+public sealed class PlayersPage : ContentPage, IQueryAttributable
 {
     private sealed record SearchState(string Query, string Division, string Team, string Position, string AffiliationType,
         string RegistrationSeason, string RegistrationCategory, bool IncludeFormerPlayers);
@@ -88,6 +88,22 @@ public sealed class PlayersPage : ContentPage
     private bool _updatingFilters;
     private PlayerCatalogDocument? _catalog;
     private string? _pendingCatalogUiStatus;
+    private string _requestedTeamId = "";
+    private string _requestedSeason = "";
+    private string _requestedTeamDisplayName = "";
+    private string? _requestedTeamFilterError;
+    private bool _requestedTeamFilterPending;
+    private bool _requestedTeamFilterInvalid;
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        _requestedTeamId = query.TryGetValue("teamId", out var id) ? Uri.UnescapeDataString(id?.ToString() ?? "") : "";
+        _requestedSeason = query.TryGetValue("season", out var season) ? Uri.UnescapeDataString(season?.ToString() ?? "") : "";
+        _requestedTeamDisplayName = query.TryGetValue("teamName", out var teamName) ? Uri.UnescapeDataString(teamName?.ToString() ?? "") : "";
+        _requestedTeamFilterPending = _requestedTeamId.Length > 0;
+        _requestedTeamFilterInvalid = false;
+        _requestedTeamFilterError = null;
+    }
 
     public PlayersPage()
     {
@@ -101,10 +117,12 @@ public sealed class PlayersPage : ContentPage
         _includeFormerPlayers = _savedSearch.IncludeFormerPlayers;
         _searchBar.Text = _savedSearch.Query;
         _searchBar.TextChanged += OnSearchTextChanged;
-        _teamPicker.SelectedIndexChanged += OnFilterChanged;
+        _teamPicker.SelectedIndexChanged += OnTeamFilterChanged;
         _positionPicker.SelectedIndexChanged += OnFilterChanged;
         _retryButton.IsVisible = false;
         _clearFiltersButton.IsVisible = false;
+        _requestedTeamDisplayName = "";
+        _requestedTeamFilterError = null;
         _filterButton.IsEnabled = false;
         _retryButton.Clicked += async (_, _) => await LoadAsync();
         _updateButton.Clicked += async (_, _) => await UpdateCatalogAsync();
@@ -196,7 +214,13 @@ public sealed class PlayersPage : ContentPage
         {
             ApplyUpdatedCatalogToControls();
         }
-        if (_loaded && _searchInterrupted)
+        if (_loaded && _requestedTeamFilterPending)
+        {
+            ApplyRequestedTeamFilter();
+            _searchInterrupted = false;
+            RefreshResults();
+        }
+        else if (_loaded && _searchInterrupted)
         {
             _searchInterrupted = false;
             RefreshResults();
@@ -214,6 +238,60 @@ public sealed class PlayersPage : ContentPage
             Preferences.Set(LastCatalogAutoAttemptPreferenceKey, DateTimeOffset.UtcNow.ToString("O"));
             _ = UpdateCatalogAsync(automatic: true);
         }
+    }
+
+    private void ApplyRequestedTeamFilter()
+    {
+        if (_requestedTeamId.Length == 0) return;
+        _searchCts?.Cancel();
+        _searchBar.TextChanged -= OnSearchTextChanged;
+        _searchBar.Text = "";
+        _searchBar.TextChanged += OnSearchTextChanged;
+        _selectedDivision = "";
+        _selectedAffiliationType = "";
+        _selectedRegistrationSeason = "";
+        _selectedRegistrationCategory = "";
+        _includeFormerPlayers = false;
+        _requestedTeamFilterError = null;
+        if (_loaded)
+        {
+            var requestedYear = SeasonCatalog.ParseSeasonStartYear(_requestedSeason);
+            var catalogYear = SeasonCatalog.ParseSeasonStartYear(_catalogSeason.Split('-')[0]);
+            if (requestedYear > 0 && catalogYear > 0 && requestedYear != catalogYear)
+            {
+                _requestedTeamFilterError = $"チームID {_requestedTeamId} は選択中のシーズンにありません";
+                _requestedTeamFilterInvalid = true;
+            }
+            var matchingPlayers = _requestedTeamFilterInvalid ? Array.Empty<PlayerRecord>() : _players.Where(player => player.LifecycleStatus == "active" &&
+                    player.CurrentTeamId == _requestedTeamId &&
+                    !string.IsNullOrEmpty(player.CurrentTeamName))
+                .ToArray();
+            var names = matchingPlayers.Select(player => player.CurrentTeamDisplayName).Distinct(StringComparer.Ordinal).ToArray();
+            if (!_requestedTeamFilterInvalid && names.Length == 1)
+            {
+                var team = names[0];
+                _requestedTeamDisplayName = team;
+                _updatingFilters = true;
+                _selectedDivision = matchingPlayers[0].Division;
+                PopulateTeamPicker();
+                var match = _teamPicker.ItemsSource.Cast<string>().FirstOrDefault(option => option == team);
+                _teamPicker.SelectedIndex = match is null ? 0 : _teamPicker.ItemsSource.IndexOf(match);
+                _updatingFilters = false;
+            }
+            else if (!_requestedTeamFilterInvalid && names.Length == 0 && !string.IsNullOrWhiteSpace(_requestedTeamDisplayName))
+            {
+                // The team catalog may list a current team with no active roster rows.
+                // Keep the exact ID filter and show a legitimate empty result.
+            }
+            else if (!_requestedTeamFilterInvalid)
+            {
+                _requestedTeamFilterError = $"チームID {_requestedTeamId} の選手を確認できません";
+                _requestedTeamFilterInvalid = true;
+            }
+        }
+        _savedSearch = new SearchState("", "", "", "", "", "", "", false);
+        _requestedSeason = "";
+        _requestedTeamFilterPending = false;
     }
 
     protected override void OnDisappearing()
@@ -262,8 +340,17 @@ public sealed class PlayersPage : ContentPage
             if (_savedSearch.Position.Length > 0)
                 _positionPicker.SelectedIndex = Math.Max(Array.IndexOf(_positionPicker.ItemsSource.Cast<string>().ToArray(), _savedSearch.Position), 0);
             _updatingFilters = false;
+            if (_requestedTeamFilterPending && _isVisible) ApplyRequestedTeamFilter();
             _searchInterrupted = !_isVisible;
-            if (_isVisible) RefreshResults();
+            if (_isVisible)
+            {
+                if (_requestedTeamFilterPending)
+                {
+                    ApplyRequestedTeamFilter();
+                    RefreshResults();
+                }
+                else RefreshResults();
+            }
             _catalogStatus.Text = BuildCatalogStatus(catalog);
         }
         catch (Exception ex)
@@ -426,6 +513,16 @@ public sealed class PlayersPage : ContentPage
         if (!_updatingFilters) RefreshResults();
     }
 
+    private void OnTeamFilterChanged(object? sender, EventArgs e)
+    {
+        if (_updatingFilters) return;
+        _requestedTeamId = "";
+        _requestedTeamFilterInvalid = false;
+        _requestedTeamDisplayName = "";
+        _requestedTeamFilterError = null;
+        RefreshResults();
+    }
+
     private void RefreshResults()
     {
         _searchCts?.Cancel();
@@ -459,12 +556,15 @@ public sealed class PlayersPage : ContentPage
         var affiliation = _selectedAffiliationType;
         var category = _selectedRegistrationCategory;
         var includeFormer = _includeFormerPlayers;
+        var requestedTeamId = _requestedTeamId;
+        var requestedTeamFilterInvalid = _requestedTeamFilterInvalid;
         var catalog = _catalog;
         PlayerRecord[] matches;
         try
         {
             matches = await Task.Run(() => PlayerSearch.Search(index, query)
                 .Where(player => includeFormer || player.LifecycleStatus == "active")
+                .Where(player => !requestedTeamFilterInvalid && (requestedTeamId.Length == 0 || player.CurrentTeamId == requestedTeamId))
                 .Where(player => division.Length == 0 || player.Division == division)
                 .Where(player => string.IsNullOrWhiteSpace(team) || team == AllTeams || player.CurrentTeamDisplayName == team)
                 .Where(player => string.IsNullOrWhiteSpace(position) || position == AllPositions || HasPosition(player, position))
@@ -496,6 +596,13 @@ public sealed class PlayersPage : ContentPage
         _filterSummary.Text = BuildFilterSummary();
         _empty.IsVisible = matches.Length == 0;
         _clearFiltersButton.IsVisible = HasActiveFilters();
+        if (_requestedTeamFilterError is not null)
+        {
+            _empty.Text = _requestedTeamFilterError;
+            _empty.IsVisible = true;
+            _resultCount.Text = "絞り込み先の選手データを確認できませんでした";
+            _clearFiltersButton.IsVisible = true;
+        }
     }
 
     private bool HasActiveFilters()
@@ -503,6 +610,7 @@ public sealed class PlayersPage : ContentPage
            _selectedDivision.Length > 0 ||
            _selectedAffiliationType.Length > 0 ||
            _selectedRegistrationSeason.Length > 0 || _selectedRegistrationCategory.Length > 0 || _includeFormerPlayers ||
+           _requestedTeamId.Length > 0 ||
            (_teamPicker.SelectedItem is string team && team != AllTeams) ||
            (_positionPicker.SelectedItem is string position && position != AllPositions);
 
@@ -514,6 +622,12 @@ public sealed class PlayersPage : ContentPage
         _selectedRegistrationSeason = "";
         _selectedRegistrationCategory = "";
         _includeFormerPlayers = false;
+        _requestedTeamId = "";
+        _requestedTeamFilterPending = false;
+        _requestedTeamFilterInvalid = false;
+        _requestedSeason = "";
+        _requestedTeamDisplayName = "";
+        _requestedTeamFilterError = null;
         _updatingFilters = true;
         PopulateTeamPicker();
         _teamPicker.SelectedIndex = 0;
@@ -526,6 +640,7 @@ public sealed class PlayersPage : ContentPage
         => (!string.IsNullOrWhiteSpace(_searchBar.Text) ? 1 : 0) +
            (_selectedDivision.Length > 0 ? 1 : 0) + (_selectedAffiliationType.Length > 0 ? 1 : 0) +
            (_selectedRegistrationSeason.Length > 0 ? 1 : 0) + (_selectedRegistrationCategory.Length > 0 ? 1 : 0) + (_includeFormerPlayers ? 1 : 0) +
+           (_requestedTeamId.Length > 0 ? 1 : 0) +
            (_teamPicker.SelectedItem is string team && team != AllTeams ? 1 : 0) +
            (_positionPicker.SelectedItem is string position && position != AllPositions ? 1 : 0);
 
@@ -534,6 +649,7 @@ public sealed class PlayersPage : ContentPage
         var values = new List<string>();
         if (!string.IsNullOrWhiteSpace(_searchBar.Text)) values.Add($"検索: {_searchBar.Text.Trim()}");
         if (_selectedDivision.Length > 0) values.Add(Divisions.First(item => item.Code == _selectedDivision).Label);
+        if (_requestedTeamId.Length > 0 && !string.IsNullOrWhiteSpace(_requestedTeamDisplayName)) values.Add(_requestedTeamDisplayName);
         if (_teamPicker.SelectedItem is string team && team != AllTeams) values.Add(team);
         if (_positionPicker.SelectedItem is string position && position != AllPositions) values.Add(position);
         if (_selectedAffiliationType.Length > 0)
@@ -553,6 +669,14 @@ public sealed class PlayersPage : ContentPage
             _selectedAffiliationType, _selectedRegistrationSeason, _selectedRegistrationCategory, _includeFormerPlayers);
         await Navigation.PushModalAsync(new NavigationPage(new PlayerFiltersPage(_catalog ?? new PlayerCatalogDocument { Season = _catalogSeason, Players = _players.ToList() }, selection, selected =>
         {
+            var selectedTeamName = string.IsNullOrEmpty(selected.Team) ? AllTeams : selected.Team;
+            if (!string.Equals(_teamPicker.SelectedItem as string ?? AllTeams, selectedTeamName, StringComparison.Ordinal))
+            {
+                _requestedTeamId = "";
+                _requestedTeamFilterInvalid = false;
+                _requestedTeamDisplayName = "";
+                _requestedTeamFilterError = null;
+            }
             _selectedDivision = selected.Division;
             _selectedAffiliationType = selected.AffiliationType;
             _selectedRegistrationSeason = selected.RegistrationSeason;

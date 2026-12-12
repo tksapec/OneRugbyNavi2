@@ -10,6 +10,10 @@ public sealed class MatchInProgressTests
     [InlineData("開催中")]
     [InlineData("LIVE")]
     [InlineData("In Progress")]
+    [InlineData("ハーフタイム")]
+    [InlineData("前半")]
+    [InlineData("後半")]
+    [InlineData("延長")]
     public void Recognizes_explicit_in_progress_status(string status)
     {
         var match = new MatchItem { MatchStatus = status };
@@ -25,5 +29,19 @@ public sealed class MatchInProgressTests
 
         Assert.True(match.IsInProgress);
         Assert.False(match.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData("ハーフタイム")]
+    [InlineData("前半")]
+    [InlineData("後半")]
+    [InlineData("延長")]
+    public void Period_status_is_not_misclassified_as_a_final_score(string status)
+    {
+        var match = new MatchItem { MatchStatus = status, HomeScore = 18, AwayScore = 12 };
+
+        Assert.True(match.IsInProgress);
+        Assert.False(match.IsCompleted);
+        Assert.False(match.HasResult);
     }
 }

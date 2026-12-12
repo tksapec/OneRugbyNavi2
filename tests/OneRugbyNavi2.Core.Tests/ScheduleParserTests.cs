@@ -194,6 +194,28 @@ public sealed class ScheduleParserTests
     }
 
     [Fact]
+    public void Refresh_preserves_finished_status_when_only_old_live_scores_are_cached()
+    {
+        var finished = new ScheduleFetcher.Item
+        {
+            SeasonKey = "2026", SeasonStartYear = 2026, CategoryCode = "D1",
+            Date = "12月12日", Home = "A", Away = "B", MatchId = "m1", Status = "試合終了"
+        };
+        var live = new ScheduleFetcher.Item
+        {
+            SeasonKey = finished.SeasonKey, SeasonStartYear = finished.SeasonStartYear, CategoryCode = finished.CategoryCode,
+            Date = finished.Date, Home = finished.Home, Away = finished.Away, MatchId = finished.MatchId,
+            Status = "LIVE", HomeScore = 18, AwayScore = 12
+        };
+
+        var match = Assert.Single(ScheduleFetcher.EnrichWithCachedResults([finished], [live]));
+
+        Assert.Equal("試合終了", match.Status);
+        Assert.Null(match.HomeScore);
+        Assert.Null(match.AwayScore);
+    }
+
+    [Fact]
     public void Refresh_does_not_match_cached_results_to_a_new_date_in_the_same_round()
     {
         var rescheduled = new ScheduleFetcher.Item

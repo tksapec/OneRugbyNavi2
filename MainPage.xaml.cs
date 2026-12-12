@@ -68,7 +68,7 @@ namespace OneRugbyNavi2
             list.ItemsSource = _scheduleDateGroups;
             _vm.FilteredItems.CollectionChanged += OnFilteredItemsChanged;
             RefreshScheduleDateGroups();
-            periodPicker.ItemsSource = new[] { "\u3059\u3079\u3066", "\u4ECA\u5F8C\u306E\u8A66\u5408", "\u904E\u53BB\u306E\u8A66\u5408" };
+            periodPicker.ItemsSource = new[] { "\u3059\u3079\u3066", "\u4ECA\u5F8C\u306E\u8A66\u5408", "\u904E\u53BB\u306E\u8A66\u5408", "\u672C\u65E5", "\u8A66\u5408\u7D50\u679C" };
             periodPicker.SelectedIndex = 0;
             LoadFavoriteTeams();
             UpdateFavoriteUi();
@@ -425,6 +425,7 @@ namespace OneRugbyNavi2
         private void SelectCategory(string category)
         {
             var wasFavoriteScope = _isFavoriteFilterActive;
+            _vm.ShowAllCategoriesForPeriod = false;
             _vm.SetSource(category);
             if (wasFavoriteScope)
             {
@@ -824,11 +825,37 @@ namespace OneRugbyNavi2
             }
 
             _vm.PeriodFilter = (ScheduleViewModel.DateRangeFilter)periodPicker.SelectedIndex;
+            _vm.ShowAllCategoriesForPeriod = false;
             _vm.ApplyFilters();
             ScrollScheduleToStart();
             UpdateEmptyState();
             UpdateFilterSummaryUi();
         }
+
+        private void SelectPeriodFilter(ScheduleViewModel.DateRangeFilter filter)
+        {
+            ExitFavoriteFilterMode();
+            _vm.ShowAllCategoriesForPeriod = true;
+            _vm.TeamFilter = null;
+            _vm.VenueFilter = null;
+            _teamFilterManuallySelected = false;
+            _vm.PeriodFilter = filter;
+            _suppressPickerEvents = true;
+            periodPicker.SelectedIndex = (int)filter;
+            _suppressPickerEvents = false;
+            _vm.ApplyFilters();
+            RefreshPickers(preserveSelection: true);
+            ScrollScheduleToStart();
+            UpdateEmptyState();
+            UpdateScopeVisual();
+            UpdateFilterSummaryUi();
+        }
+
+        private void OnTodayMatchesClicked(object? sender, EventArgs e)
+            => SelectPeriodFilter(ScheduleViewModel.DateRangeFilter.Today);
+
+        private void OnResultsClicked(object? sender, EventArgs e)
+            => SelectPeriodFilter(ScheduleViewModel.DateRangeFilter.Results);
 
         private void OnClearFilters(object? sender, EventArgs e)
         {
@@ -836,6 +863,7 @@ namespace OneRugbyNavi2
             _vm.TeamFilter = null;
             _vm.VenueFilter = null;
             _vm.PeriodFilter = ScheduleViewModel.DateRangeFilter.All;
+            _vm.ShowAllCategoriesForPeriod = false;
             _teamFilterManuallySelected = false;
             _vm.ApplyFilters();
             RefreshPickers(preserveSelection: true);
@@ -848,6 +876,7 @@ namespace OneRugbyNavi2
         private void OnAllMatchesClicked(object? sender, EventArgs e)
         {
             ExitFavoriteFilterMode();
+            _vm.ShowAllCategoriesForPeriod = false;
             _vm.TeamFilter = null;
             _teamFilterManuallySelected = false;
             _vm.ApplyFilters();
@@ -874,6 +903,7 @@ namespace OneRugbyNavi2
             }
             else
             {
+                _vm.ShowAllCategoriesForPeriod = false;
                 _vm.TeamFilter = null;
                 _teamFilterManuallySelected = false;
                 _vm.FavoriteTeamFilters = _favoriteTeams.ToArray();
@@ -1034,6 +1064,13 @@ namespace OneRugbyNavi2
             if (_hasInitialized) await RefreshDataAsync(showSuccessMessage: true, chooseFavoriteDivision: true);
         }
 
+        public async Task SetPeriodFilterFromHomeAsync(ScheduleViewModel.DateRangeFilter filter)
+        {
+            if (!string.Equals(_selectedSeasonKey, SeasonCatalog.CurrentSeasonKey, StringComparison.Ordinal))
+                await SelectCurrentSeasonAndRefreshAsync();
+            SelectPeriodFilter(filter);
+        }
+
         private void OnFavoriteClicked(object? sender, EventArgs e)
         {
             var team = _vm.TeamFilter;
@@ -1163,6 +1200,11 @@ namespace OneRugbyNavi2
                 parts.Add($"\u671F\u9593: {GetPeriodFilterText(_vm.PeriodFilter)}");
             }
 
+            if (_vm.ShowAllCategoriesForPeriod)
+            {
+                parts.Add("カテゴリ: 全カテゴリ");
+            }
+
             filterSummaryLabel.IsVisible = parts.Count > 0;
             filterSummaryLabel.Text = parts.Count == 0
                 ? "\u30D5\u30A3\u30EB\u30BF\u306A\u3057"
@@ -1171,7 +1213,8 @@ namespace OneRugbyNavi2
             var activeFilterCount = (_isFavoriteFilterActive ? 1 : 0)
                 + (string.IsNullOrWhiteSpace(_vm.TeamFilter) ? 0 : 1)
                 + (string.IsNullOrWhiteSpace(_vm.VenueFilter) ? 0 : 1)
-                + (_vm.PeriodFilter == ScheduleViewModel.DateRangeFilter.All ? 0 : 1);
+                + (_vm.PeriodFilter == ScheduleViewModel.DateRangeFilter.All ? 0 : 1)
+                + (_vm.ShowAllCategoriesForPeriod ? 1 : 0);
             filterCountBadge.IsVisible = activeFilterCount > 0;
             filterCountLabel.Text = activeFilterCount.ToString();
             clearQuickButton.IsVisible = activeFilterCount > 0;
@@ -1183,6 +1226,8 @@ namespace OneRugbyNavi2
             {
                 ScheduleViewModel.DateRangeFilter.Upcoming => "\u4ECA\u5F8C\u306E\u8A66\u5408",
                 ScheduleViewModel.DateRangeFilter.Past => "\u904E\u53BB\u306E\u8A66\u5408",
+                ScheduleViewModel.DateRangeFilter.Today => "\u672C\u65E5",
+                ScheduleViewModel.DateRangeFilter.Results => "\u8A66\u5408\u7D50\u679C",
                 _ => "\u3059\u3079\u3066"
             };
         }

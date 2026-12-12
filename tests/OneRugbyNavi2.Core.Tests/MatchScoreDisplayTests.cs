@@ -5,6 +5,16 @@ namespace OneRugbyNavi2.Core.Tests;
 
 public class MatchScoreDisplayTests
 {
+    [Fact]
+    public void Explicit_in_progress_status_does_not_expose_live_score_as_final_result()
+    {
+        var match = new MatchItem { MatchStatus = "LIVE", HomeScore = 28, AwayScore = 21 };
+
+        Assert.False(match.HasResult);
+        Assert.Equal("vs", match.ScoreText);
+        Assert.Equal("-", match.HomeScoreText);
+    }
+
     [Theory]
     [InlineData(24, 17, "24", "17")]
     [InlineData(0, 0, "0", "0")]
@@ -55,13 +65,13 @@ public class MatchScoreDisplayTests
     }
 
     [Fact]
-    public void ResultVisibilityCannotHideAnUnknownScore()
+    public void Hidden_preference_is_retained_without_a_final_result_but_no_score_is_shown()
     {
         var match = new MatchItem { HomeScore = 24 };
 
         match.AreScoresHidden = true;
 
-        Assert.False(match.AreScoresHidden);
+        Assert.True(match.AreScoresHidden);
         Assert.Equal("-", match.HomeScoreText);
         Assert.Equal("-", match.AwayScoreText);
     }
@@ -79,5 +89,22 @@ public class MatchScoreDisplayTests
         Assert.False(match.AreScoresHidden);
         Assert.True(match.CanToggleScoreVisibility);
         Assert.Equal("24 - 17", match.ScoreText);
+    }
+
+    [Fact]
+    public void Global_score_privacy_preference_remains_applied_when_live_match_finishes()
+    {
+        var match = new MatchItem { MatchStatus = "LIVE", HomeScore = 24, AwayScore = 17 };
+
+        match.SetScoreVisibilityPreference(true);
+        Assert.True(match.AreScoresHidden);
+        Assert.False(match.HasResult);
+
+        match.MatchStatus = "試合終了";
+
+        Assert.True(match.HasResult);
+        Assert.Equal("•• - ••", match.ScoreText);
+        Assert.Equal("••", match.HomeScoreText);
+        Assert.Equal("••", match.AwayScoreText);
     }
 }

@@ -6,7 +6,7 @@ namespace OneRugbyNavi2.Core.Tests;
 public sealed class ScheduleDisplayOrderTests
 {
     [Fact]
-    public void Default_order_starts_with_live_match_then_next_matches_chronologically_and_finished_matches_after()
+    public void Default_order_keeps_todays_matches_visible_before_future_matches()
     {
         var now = new DateTime(2026, 10, 2, 14, 0, 0);
         var items = new[]
@@ -28,8 +28,24 @@ public sealed class ScheduleDisplayOrderTests
             item => item.IsFinished,
             now);
 
-        Assert.Equal(new[] { "live", "next-soon", "next-time-unknown", "next-later", "finished-today", "finished-yesterday", "date-unknown" },
+        Assert.Equal(new[] { "live", "next-soon", "next-time-unknown", "finished-today", "next-later", "finished-yesterday", "date-unknown" },
             ordered.Select(item => item.Id));
+    }
+
+    [Fact]
+    public void All_matches_places_todays_finished_match_before_future_fixture()
+    {
+        var now = new DateTime(2026, 12, 12, 20, 0, 0);
+        var items = new[]
+        {
+            new Match("tomorrow", new DateTime(2026, 12, 13, 13, 0, 0), true, false, false),
+            new Match("today-finished", new DateTime(2026, 12, 12, 14, 0, 0), true, false, true)
+        };
+
+        var ordered = ScheduleDisplayOrder.Sort(
+            items, item => item.Start, item => item.HasKickoff, item => item.IsLive, item => item.IsFinished, now);
+
+        Assert.Equal(new[] { "today-finished", "tomorrow" }, ordered.Select(item => item.Id));
     }
 
     private sealed record Match(string Id, DateTime? Start, bool HasKickoff, bool IsLive, bool IsFinished);

@@ -19,7 +19,8 @@ public static class ScheduleDisplayOrder
                 IsLive = isInProgress(item),
                 IsFinished = isFinished(item)
             })
-            .OrderBy(entry => GetGroup(entry.Start, entry.HasKickoff, entry.IsLive, entry.IsFinished, now))
+            .OrderBy(entry => entry.Start?.Date == now.Date ? 0 : 1)
+            .ThenBy(entry => GetGroup(entry.Start, entry.HasKickoff, entry.IsLive, entry.IsFinished, now))
             .ThenBy(entry => GetOrderTicks(entry.Start, entry.HasKickoff, entry.IsLive, entry.IsFinished, now))
             .Select(entry => entry.Item);
     }

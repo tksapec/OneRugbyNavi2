@@ -51,7 +51,7 @@
         </Style>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*"
           Padding="10,6"
           RowSpacing="6">
 
@@ -77,7 +77,16 @@
             <Button x:Name="scopeFavoritesButton" Grid.Column="1" Text="お気に入り" Clicked="OnFavoriteQuickFilterClicked" Style="{StaticResource SegmentButton}" />
         </Grid>
 
-        <Grid x:Name="divisionTabsGrid" Grid.Row="2" ColumnDefinitions="*,*,*,*,*" Padding="4"
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="6">
+            <Button Text="本日の試合" MinimumHeightRequest="48" Clicked="OnTodayMatchesClicked"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AppChipBackground}, Dark={StaticResource AppChipBackgroundDark}}"
+                    TextColor="{StaticResource Primary}" />
+            <Button Grid.Column="1" Text="試合結果" MinimumHeightRequest="48" Clicked="OnResultsClicked"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AppChipBackground}, Dark={StaticResource AppChipBackgroundDark}}"
+                    TextColor="{StaticResource Primary}" />
+        </Grid>
+
+        <Grid x:Name="divisionTabsGrid" Grid.Row="3" ColumnDefinitions="*,*,*,*,*" Padding="4"
               BackgroundColor="{AppThemeBinding Light={StaticResource AppChipBackground}, Dark={StaticResource AppChipBackgroundDark}}" ColumnSpacing="4">
             <Button x:Name="btnDiv1" Text="D1" Style="{StaticResource SegmentButton}" Clicked="OnDiv1Clicked" />
             <Button x:Name="btnDiv2" Text="D2" Grid.Column="1" Style="{StaticResource SegmentButton}" Clicked="OnDiv2Clicked" />
@@ -87,7 +96,7 @@
             <Grid.GestureRecognizers><SwipeGestureRecognizer Direction="Left" Swiped="OnDivisionTabsSwiped" /><SwipeGestureRecognizer Direction="Right" Swiped="OnDivisionTabsSwiped" /></Grid.GestureRecognizers>
         </Grid>
 
-        <VerticalStackLayout Grid.Row="3" Spacing="6">
+        <VerticalStackLayout Grid.Row="4" Spacing="6">
             <HorizontalStackLayout x:Name="loadingPanel" Spacing="8" VerticalOptions="Center" IsVisible="False">
                 <ActivityIndicator IsRunning="True" Color="{StaticResource Primary}" />
                 <Label Text="読み込み中..." VerticalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource AppMuted}, Dark={StaticResource AppMutedDark}}" />
@@ -258,7 +267,7 @@
             </Border>
         </VerticalStackLayout>
 
-        <Grid Grid.Row="4" IsClippedToBounds="True">
+        <Grid Grid.Row="5" IsClippedToBounds="True">
             <Grid x:Name="schedulePageContent">
             <CollectionView x:Name="list" IsGrouped="True" VerticalOptions="Fill"
                             SelectionMode="None" ItemSizingStrategy="MeasureAllItems">

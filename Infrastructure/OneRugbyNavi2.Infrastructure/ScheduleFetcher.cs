@@ -430,12 +430,15 @@ namespace OneRugbyNavi2
             if (restoreResult)
             {
                 var targetHasNoScores = !target.HomeScore.HasValue && !target.AwayScore.HasValue;
-                if (targetHasNoScores && incoming.HomeScore.HasValue && incoming.AwayScore.HasValue)
+                if (targetHasNoScores && !ScheduleSemantics.IsInProgress(target.Status) &&
+                    incoming.HomeScore.HasValue && incoming.AwayScore.HasValue && IsConfirmedFinishedStatus(incoming.Status))
                 {
                     target.HomeScore = incoming.HomeScore;
                     target.AwayScore = incoming.AwayScore;
                 }
-                if (targetHasNoScores && (string.IsNullOrWhiteSpace(target.Status) || target.Status == "未定"))
+                if (targetHasNoScores && (string.IsNullOrWhiteSpace(target.Status) || target.Status == "未定") &&
+                    !string.IsNullOrWhiteSpace(incoming.Status) &&
+                    (!incoming.HomeScore.HasValue && !incoming.AwayScore.HasValue || IsConfirmedFinishedStatus(incoming.Status)))
                     target.Status = incoming.Status;
             }
             if (string.IsNullOrWhiteSpace(target.MatchId)) target.MatchId = incoming.MatchId;
@@ -495,8 +498,14 @@ namespace OneRugbyNavi2
                     continue;
                 }
 
+                if (ScheduleSemantics.IsInProgress(match.Status))
+                {
+                    continue;
+                }
+
                 var candidates = previous.Where(cached =>
                     !ambiguous.Contains(match) && !ambiguous.Contains(cached) && cached.HomeScore.HasValue && cached.AwayScore.HasValue &&
+                    IsConfirmedFinishedStatus(cached.Status) &&
                     IsSameFixture(match, cached) && HasSameFixtureDateOrId(match, cached)).Take(2).ToArray();
                 var cachedResult = candidates.Length == 1 ? candidates[0] : null;
                 if (cachedResult == null)
@@ -522,6 +531,9 @@ namespace OneRugbyNavi2
             var value = status?.Trim() ?? "";
             return value.Length == 0 || value is "試合前" or "未定" or "試合終了" or "Full-Time";
         }
+
+        private static bool IsConfirmedFinishedStatus(string? status)
+            => ScheduleSemantics.IsCompleted(status, null, null);
 
         private static bool HasSameFixtureDateOrId(Item left, Item right)
         {
@@ -632,13 +644,7 @@ namespace OneRugbyNavi2
         }
 
         private static bool IsInProgressStatus(string? status)
-        {
-            var value = status?.Trim() ?? "";
-            return value.Contains("試合中", StringComparison.Ordinal) ||
-                   value.Contains("開催中", StringComparison.Ordinal) ||
-                   value.Contains("LIVE", StringComparison.OrdinalIgnoreCase) ||
-                   value.Contains("IN PROGRESS", StringComparison.OrdinalIgnoreCase);
-        }
+            => ScheduleSemantics.IsInProgress(status);
 
         private static bool ShouldUseIncomingDate(string currentValue, string incomingValue)
         {

@@ -12,6 +12,12 @@ public class MatchDataIntegrityTests
         HomeScore = home, AwayScore = away
     };
 
+    private static ScheduleFetcher.Item WithStatus(ScheduleFetcher.Item item, string status)
+    {
+        item.Status = status;
+        return item;
+    }
+
     [Fact]
     public void Partial_live_score_does_not_combine_with_old_away_score()
     {
@@ -26,6 +32,57 @@ public class MatchDataIntegrityTests
         var match = Assert.Single(ScheduleFetcher.EnrichWithCachedResults(new[] { Fixture(28, null) }, new[] { Fixture(21, 14) }));
         Assert.Equal(28, match.HomeScore);
         Assert.Null(match.AwayScore);
+    }
+
+    [Fact]
+    public void Cached_live_score_does_not_replace_explicit_finished_status_without_final_score()
+    {
+        var current = WithStatus(Fixture(null, null), "試合終了");
+        var cachedLive = WithStatus(Fixture(24, 17), "LIVE");
+
+        var match = Assert.Single(ScheduleFetcher.EnrichWithCachedResults(new[] { current }, new[] { cachedLive }));
+
+        Assert.Equal("試合終了", match.Status);
+        Assert.Null(match.HomeScore);
+        Assert.Null(match.AwayScore);
+    }
+
+    [Fact]
+    public void Live_status_does_not_restore_scores_from_finished_cache()
+    {
+        var live = WithStatus(Fixture(null, null), "LIVE");
+        var finished = WithStatus(Fixture(28, 21), "試合終了");
+
+        var match = Assert.Single(ScheduleFetcher.EnrichWithCachedResults(new[] { live }, new[] { finished }));
+
+        Assert.Equal("LIVE", match.Status);
+        Assert.Null(match.HomeScore);
+        Assert.Null(match.AwayScore);
+    }
+
+    [Fact]
+    public void Partial_failure_does_not_restore_live_scores_into_a_finished_match()
+    {
+        var finished = WithStatus(Fixture(null, null), "試合終了");
+        var cachedLive = WithStatus(Fixture(24, 17), "LIVE");
+
+        var match = Assert.Single(ScheduleFetcher.SelectDivisionWithCache(new[] { finished }, new[] { cachedLive }, "network error"));
+
+        Assert.Equal("試合終了", match.Status);
+        Assert.Null(match.HomeScore);
+        Assert.Null(match.AwayScore);
+    }
+
+    [Fact]
+    public void Partial_failure_restores_scores_only_from_a_confirmed_finished_cache()
+    {
+        var finished = WithStatus(Fixture(null, null), "試合終了");
+        var cachedFinal = WithStatus(Fixture(24, 17), "試合終了");
+
+        var match = Assert.Single(ScheduleFetcher.SelectDivisionWithCache(new[] { finished }, new[] { cachedFinal }, "network error"));
+
+        Assert.Equal(24, match.HomeScore);
+        Assert.Equal(17, match.AwayScore);
     }
 
     [Theory]

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Maui.ApplicationModel;
@@ -42,6 +42,12 @@ namespace OneRugbyNavi2
             BackgroundColor = PageStyles.Background;
             Shell.SetNavBarIsVisible(this, false);
 
+            BuildContent();
+            PageStyles.ApplyTheme(this);
+        }
+
+        private void BuildContent()
+        {
             var root = new Grid
             {
                 RowDefinitions =
@@ -50,7 +56,6 @@ namespace OneRugbyNavi2
                     new RowDefinition { Height = GridLength.Star }
                 }
             };
-
             root.Children.Add(BuildHeader());
             root.Children.Add(new ScrollView
             {
@@ -58,27 +63,25 @@ namespace OneRugbyNavi2
                 {
                     Padding = new Thickness(16, 8, 16, 20),
                     Spacing = 14,
-                    Children =
-                    {
-                        BuildHero(),
-                        BuildInfoSection(),
-                        BuildActionSection()
-                    }
+                    Children = { BuildHero(), BuildInfoSection(), BuildActionSection() }
                 }
             }.Row(1));
-
             Content = PageStyles.WithBottomNavigation(this, root, BottomNavigationSection.Schedule);
-            PageStyles.ApplyTheme(this);
         }
 
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+            _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(
+                AttendancePlanStore.ScoresHiddenPreferenceKey, false));
+            BuildContent();
             await RefreshAttendanceStateAsync();
         }
 
         internal void RefreshAttendanceStateFromShell()
         {
+            _match.SetScoreVisibilityPreference(Microsoft.Maui.Storage.Preferences.Get(
+                AttendancePlanStore.ScoresHiddenPreferenceKey, false));
             _ = RefreshAttendanceStateAsync();
         }
 
@@ -767,6 +770,7 @@ namespace OneRugbyNavi2
             {
                 _match.Section,
                 _match.HomeVsAway,
+                _match.StatusText,
                 $"{_match.MatchDate} {_match.KickoffTime}".Trim(),
                 $"\u4F1A\u5834: {_match.VenueCompact}"
             };

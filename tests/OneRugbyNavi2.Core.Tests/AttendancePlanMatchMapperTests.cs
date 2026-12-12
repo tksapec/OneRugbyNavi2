@@ -43,7 +43,9 @@ public sealed class AttendancePlanMatchMapperTests
         Assert.Equal(new[] { (plan.HomeTeam, 2025), (plan.AwayTeam, 2025) }, calls);
         Assert.Equal($"cache/2025/{plan.HomeTeam}.png", match.HomeLogoPath);
         Assert.Equal($"cache/2025/{plan.AwayTeam}.png", match.AwayLogoPath);
-        Assert.False(match.AreScoresHidden, "A saved upcoming fixture has no result to hide.");
+        Assert.True(match.AreScoresHidden, "The global score privacy preference should remain attached to the fixture.");
+        Assert.Equal("-", match.HomeScoreText);
+        Assert.Equal("-", match.AwayScoreText);
     }
 
     [Theory]

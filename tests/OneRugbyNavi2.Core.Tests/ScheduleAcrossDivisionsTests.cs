@@ -6,6 +6,21 @@ namespace OneRugbyNavi2.Core.Tests;
 public sealed class ScheduleAcrossDivisionsTests
 {
     [Fact]
+    public void Today_and_results_filters_include_same_day_live_and_finished_matches()
+    {
+        var now = new DateTime(2026, 12, 12, 18, 0, 0);
+        var todayLive = new MatchItem { SeasonStartYear = 2026, MatchDate = "12月12日", KickoffTime = "14:00", MatchStatus = "LIVE" };
+        var todayFinished = new MatchItem { SeasonStartYear = 2026, MatchDate = "12月12日", KickoffTime = "13:00", MatchStatus = "試合終了" };
+        var tomorrow = new MatchItem { SeasonStartYear = 2026, MatchDate = "12月13日", KickoffTime = "13:00" };
+
+        Assert.True(ScheduleViewModel.TryMatchPeriod(todayLive, now, ScheduleViewModel.DateRangeFilter.Today));
+        Assert.True(ScheduleViewModel.TryMatchPeriod(todayFinished, now, ScheduleViewModel.DateRangeFilter.Today));
+        Assert.True(ScheduleViewModel.TryMatchPeriod(todayFinished, now, ScheduleViewModel.DateRangeFilter.Results));
+        Assert.False(ScheduleViewModel.TryMatchPeriod(tomorrow, now, ScheduleViewModel.DateRangeFilter.Today));
+        Assert.False(ScheduleViewModel.TryMatchPeriod(todayLive, now, ScheduleViewModel.DateRangeFilter.Results));
+    }
+
+    [Fact]
     public void All_division_favorite_schedule_merges_d1_to_d3_in_date_order()
     {
         var model = new ScheduleViewModel();
@@ -19,6 +34,24 @@ public sealed class ScheduleAcrossDivisionsTests
         model.ApplyFilters();
 
         Assert.Equal(["d2-earlier", "d3-middle", "d1-later"], model.FilteredItems.Select(match => match.MatchId));
+    }
+
+    [Fact]
+    public void Direct_period_scope_includes_all_categories()
+    {
+        var model = new ScheduleViewModel();
+        model.SetItems(
+            [new ScheduleFetcher.Item { CategoryCode = "D1", Home = "Club A", Away = "Club B", MatchId = "d1" }],
+            [new ScheduleFetcher.Item { CategoryCode = "D2", Home = "Club C", Away = "Club D", MatchId = "d2" }],
+            [new ScheduleFetcher.Item { CategoryCode = "D3", Home = "Club E", Away = "Club F", MatchId = "d3" }],
+            [new ScheduleFetcher.Item { CategoryCode = "Replacement", Home = "Club G", Away = "Club H", MatchId = "replacement" }],
+            [new ScheduleFetcher.Item { CategoryCode = "Other", Home = "Club I", Away = "Club J", MatchId = "other" }]);
+        model.ShowAllCategoriesForPeriod = true;
+
+        model.ApplyFilters();
+
+        Assert.Equal(5, model.FilteredItems.Count);
+        Assert.Equal(new[] { "d1", "d2", "d3", "replacement", "other" }, model.FilteredItems.Select(match => match.MatchId));
     }
 
     [Fact]

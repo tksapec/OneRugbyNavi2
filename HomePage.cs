@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Maui.Storage;
+using OneRugbyNavi2.Infrastructure;
 
 namespace OneRugbyNavi2;
 
@@ -9,6 +10,7 @@ public sealed class HomePage : ContentPage
     private readonly VerticalStackLayout _cards = new() { Padding = new Thickness(16, 8), Spacing = 12 };
     private readonly Label _status = PageStyles.MutedLabel("今季の日程を確認しています...");
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private readonly SemaphoreSlim _detailNavigationGate = new(1, 1);
     private IReadOnlyList<MatchItem> _seasonMatches = Array.Empty<MatchItem>();
 
     public HomePage()
@@ -33,10 +35,29 @@ public sealed class HomePage : ContentPage
         {
             _cards.Children.Clear();
             _cards.Children.Add(PageStyles.NavigationTitle("One Rugby Navi2"));
+            var now = ScheduleSemantics.ToJapanWallTime(DateTimeOffset.UtcNow);
             try
             {
                 var attendancePlans = await AttendancePlanStore.LoadAndRefreshAsync();
-                var now = ScheduleSemantics.ToJapanWallTime(DateTimeOffset.UtcNow);
+                var allTodaysAttendance = attendancePlans
+                    .Where(plan => ScheduleViewModel.TryGetMatchDate(AttendancePlanStore.ToMatch(plan), out var date) && date.Date == now.Date)
+                    .ToArray();
+                var todaysAttendance = allTodaysAttendance.Take(3).ToArray();
+                if (todaysAttendance.Length > 0)
+                {
+                    var attendanceCount = todaysAttendance.Length == allTodaysAttendance.Length
+                        ? $"本日の観戦予定 {allTodaysAttendance.Length}件"
+                        : $"本日の観戦予定 {todaysAttendance.Length}/{allTodaysAttendance.Length}件";
+                    _cards.Add(new Label { Text = attendanceCount, FontSize = 17,
+                        FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Navy });
+                    foreach (var plan in todaysAttendance)
+                    {
+                        var match = AttendancePlanStore.ToMatch(plan);
+                        _cards.Add(MatchCard("", match, plan.HomeTeam));
+                        var details = ActionButton("試合詳細", async () => await OpenAttendanceDetailsAsync(plan));
+                        _cards.Add(details);
+                    }
+                }
                 var nextAttendance = attendancePlans
                     .Where(plan => !plan.Attended && AttendancePlanStore.GetDisplayStatus(plan) is "予定" or "日程変更" or "日時未定")
                     .Select(plan => AttendancePlanStore.ToMatch(plan))
@@ -45,7 +66,7 @@ public sealed class HomePage : ContentPage
                     .OrderBy(match => ScheduleViewModel.TryGetMatchStart(match, out var start) ? start : DateTime.MaxValue)
                     .FirstOrDefault();
                 _cards.Add(MatchCard("次の観戦予定", nextAttendance,
-                    nextAttendance is null ? "観戦予定はありません。試合詳細から登録できます。" : null));
+                    nextAttendance is null && todaysAttendance.Length == 0 ? "観戦予定はありません。試合詳細から登録できます。" : null));
             }
             catch (Exception ex)
             {
@@ -86,6 +107,30 @@ public sealed class HomePage : ContentPage
             _status.Text = $"{seasonLabel} · 最終成功 {saved}" + (data.IsPartial ? " · 一部取得" : " · オフライン対応");
             _cards.Add(_status);
             _seasonMatches = ToMatchItems(data).ToArray();
+            var allTodaysMatches = _seasonMatches.Where(match => ScheduleViewModel.TryGetMatchDate(match, out var date) &&
+                date.Date == now.Date).ToArray();
+            var todaysMatches = allTodaysMatches.Take(4).ToArray();
+            if (todaysMatches.Length > 0)
+            {
+                var todayCount = todaysMatches.Length == allTodaysMatches.Length
+                    ? $"本日の試合 {allTodaysMatches.Length}件"
+                    : $"本日の試合 {todaysMatches.Length}/{allTodaysMatches.Length}件";
+                _cards.Add(new Label { Text = todayCount, FontSize = 17,
+                    FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Navy });
+                foreach (var match in todaysMatches) _cards.Add(MatchCard("", match));
+                _cards.Add(ActionButton("本日の試合をすべて見る", async () =>
+                    await OpenScheduleFilterAsync(ScheduleViewModel.DateRangeFilter.Today)));
+            }
+            var recentAcrossAllTeams = _seasonMatches.Where(match => match.IsCompleted &&
+                ScheduleViewModel.TryGetMatchDate(match, out var date) && date.Date == now.Date)
+                .OrderByDescending(match => ScheduleViewModel.TryGetMatchStart(match, out var start) ? start : DateTime.MinValue)
+                .FirstOrDefault();
+            if (recentAcrossAllTeams is not null)
+            {
+                _cards.Add(MatchCard("本日の直近の試合結果", recentAcrossAllTeams));
+                _cards.Add(ActionButton("試合結果をすべて見る", async () =>
+                    await OpenScheduleFilterAsync(ScheduleViewModel.DateRangeFilter.Results)));
+            }
 
             var favoriteResult = FavoriteTeamLogic.Load(Preferences.Get(FavoriteTeamsKey, ""), Preferences.Get("FavoriteTeam", ""));
             if (favoriteResult.Favorites.Count == 0)
@@ -96,7 +141,6 @@ public sealed class HomePage : ContentPage
             else
             {
                 var matches = ToMatchItems(data).Where(match => FavoriteTeamLogic.MatchAnyFavorite(match, favoriteResult.Favorites)).ToArray();
-                var now = ScheduleSemantics.ToJapanWallTime(DateTimeOffset.UtcNow);
                 var dated = matches.Select(match => (Match: match, HasDate: ScheduleViewModel.TryGetMatchDate(match, out var date), Date: date,
                     HasStart: ScheduleViewModel.TryGetMatchStart(match, out var start), Start: start)).ToArray();
                 var upcoming = dated.Where(row => row.HasDate && row.Date.Date >= now.Date && !row.Match.IsCompleted && !row.Match.IsInProgress &&
@@ -132,6 +176,22 @@ public sealed class HomePage : ContentPage
             PageStyles.ApplyTheme(this);
         }
         finally { _refreshGate.Release(); }
+    }
+
+    private async Task OpenScheduleFilterAsync(ScheduleViewModel.DateRangeFilter filter)
+    {
+        try
+        {
+            await Shell.Current.GoToAsync("//SchedulePage");
+            await Task.Yield();
+            if (Shell.Current?.CurrentPage is MainPage schedule)
+                await schedule.SetPeriodFilterFromHomeAsync(filter);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("日程を開けません", "日程画面への移動に失敗しました。もう一度お試しください。", "OK");
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
     }
 
     private static bool HasMatches(ScheduleCacheData data)
@@ -187,17 +247,64 @@ public sealed class HomePage : ContentPage
             teams.Add(logo, 2, 0);
         }
         stack.Children.Add(teams);
+        if (match.HasResult)
+        {
+            var result = new Label
+            {
+                Text = $"試合結果: {match.ScoreText}",
+                FontSize = 16,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = PageStyles.Blue,
+                LineBreakMode = LineBreakMode.WordWrap
+            };
+            SemanticProperties.SetDescription(result, match.AreScoresHidden
+                ? "試合結果は非表示です"
+                : $"試合結果 {match.HomeScore} 対 {match.AwayScore}");
+            stack.Children.Add(result);
+        }
         var venue = string.IsNullOrWhiteSpace(match.VenueCompact) ? "会場未定" : match.VenueCompact;
         stack.Children.Add(new Label { Text = $"{venue} · {match.StatusText}", FontSize = 12, TextColor = PageStyles.Muted, LineBreakMode = LineBreakMode.WordWrap });
         var border = PageStyles.Card(stack);
         SemanticProperties.SetHint(border, $"{match.HomeTeam}対{match.AwayTeam}の詳細を開きます。結果は日程画面で確認できます。");
-        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await Navigation.PushAsync(
-            new MatchDetailPage(match,
+        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await OpenMatchCardDetailsAsync(match)) });
+        return border;
+    }
+
+    private async Task OpenAttendanceDetailsAsync(AttendancePlan plan)
+    {
+        if (!await _detailNavigationGate.WaitAsync(0)) return;
+        try
+        {
+            var result = await AttendancePlanStore.CreateMatchDetailPageAsync(plan);
+            if (!result.MatchedSavedSchedule)
+                await DisplayAlertAsync("保存時点の試合情報", "一致する日程キャッシュがないため、保存時の情報を表示します。", "OK");
+            await Navigation.PushAsync(result.Page);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("画面を開けません", "試合情報の表示に失敗しました。もう一度お試しください。", "OK");
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+        finally { _detailNavigationGate.Release(); }
+    }
+
+    private async Task OpenMatchCardDetailsAsync(MatchItem match)
+    {
+        if (!await _detailNavigationGate.WaitAsync(0)) return;
+        try
+        {
+            await Navigation.PushAsync(new MatchDetailPage(match,
                 _seasonMatches.Where(item => item.CategoryCode == "D1").ToArray(),
                 _seasonMatches.Where(item => item.CategoryCode == "D2").ToArray(),
                 _seasonMatches.Where(item => item.CategoryCode == "D3").ToArray(),
-                scheduleCandidates: _seasonMatches))) });
-        return border;
+                scheduleCandidates: _seasonMatches));
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("画面を開けません", "試合情報の表示に失敗しました。もう一度お試しください。", "OK");
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+        finally { _detailNavigationGate.Release(); }
     }
 
     private static View Card(string title, string text, View? action = null)
@@ -216,7 +323,16 @@ public sealed class HomePage : ContentPage
         var button = new Button { Text = title, MinimumHeightRequest = 48, CornerRadius = 12,
             BackgroundColor = PageStyles.Blue, TextColor = Colors.White, FontAttributes = FontAttributes.Bold };
         SemanticProperties.SetHint(button, $"{title}画面へ移動します");
-        button.Clicked += async (_, _) => await action();
+        button.Clicked += async (_, _) =>
+        {
+            try { await action(); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                if (Shell.Current is { } shell)
+                    await shell.DisplayAlertAsync("操作できません", "処理に失敗しました。通信状態を確認してもう一度お試しください。", "OK");
+            }
+        };
         return button;
     }
 

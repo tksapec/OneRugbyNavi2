@@ -63,15 +63,20 @@ public sealed class AttendancePlanPage : ContentPage
     private View BuildPlanCard(AttendancePlan plan)
     {
         var content = new VerticalStackLayout { Spacing = 8 };
+        var matchSummary = new VerticalStackLayout { Spacing = 8 };
         var status = AttendancePlanStore.GetDisplayStatus(plan);
-        content.Children.Add(new Label { Text = $"{plan.HomeTeam} vs {plan.AwayTeam}", FontSize = 17,
+        matchSummary.Children.Add(new Label { Text = $"{plan.HomeTeam} vs {plan.AwayTeam}", FontSize = 17,
             FontAttributes = FontAttributes.Bold, TextColor = PageStyles.Navy, LineBreakMode = LineBreakMode.WordWrap });
-        content.Children.Add(new Label { Text = $"{plan.SeasonLabel} · {status}", FontSize = 13,
+        matchSummary.Children.Add(new Label { Text = $"{plan.SeasonLabel} · {status}", FontSize = 13,
             FontAttributes = FontAttributes.Bold, TextColor = status == "中止・延期" ? PageStyles.WarningText : PageStyles.Blue });
-        content.Children.Add(new Label { Text = FormatDate(plan), FontSize = 15, TextColor = PageStyles.Text,
+        matchSummary.Children.Add(new Label { Text = FormatDate(plan), FontSize = 15, TextColor = PageStyles.Text,
             LineBreakMode = LineBreakMode.WordWrap });
-        content.Children.Add(new Label { Text = string.IsNullOrWhiteSpace(plan.Venue) ? "会場未定" : plan.Venue,
+        matchSummary.Children.Add(new Label { Text = string.IsNullOrWhiteSpace(plan.Venue) ? "会場未定" : plan.Venue,
             FontSize = 13, TextColor = PageStyles.Muted, LineBreakMode = LineBreakMode.WordWrap });
+        var summaryTap = new TapGestureRecognizer();
+        summaryTap.Tapped += async (_, _) => await OpenMatchDetailsWithFeedbackAsync(plan);
+        matchSummary.GestureRecognizers.Add(summaryTap);
+        content.Children.Add(matchSummary);
         if (plan.ScheduleChangedAtUtc.HasValue)
         {
             var oldDate = string.Join(" ", new[] { plan.PreviousMatchDate, plan.PreviousKickoff }.Where(value => !string.IsNullOrWhiteSpace(value)));
@@ -92,7 +97,9 @@ public sealed class AttendancePlanPage : ContentPage
         content.Children.Add(PlanActionButton(plan.SeasonTicketUsed ? "シーズンチケット使用を解除" : "シーズンチケットを使用", async () =>
             await UpdatePlanAsync(plan, seasonTicketUsed: !plan.SeasonTicketUsed)));
         content.Children.Add(PlanActionButton("観戦予定から解除", async () => await RemovePlanAsync(plan)));
-        return PageStyles.Card(content);
+        var card = PageStyles.Card(content);
+        SemanticProperties.SetHint(matchSummary, $"{plan.HomeTeam}対{plan.AwayTeam}の試合詳細を開きます");
+        return card;
 
         Button PlanActionButton(string title, Func<Task> action)
         {
@@ -110,6 +117,18 @@ public sealed class AttendancePlanPage : ContentPage
             buttons.Add(button);
             return button;
         }
+    }
+
+    private async Task OpenMatchDetailsWithFeedbackAsync(AttendancePlan plan)
+    {
+        if (!_busyPlans.Add(plan.PlanKey)) return;
+        try { await OpenMatchDetailsAsync(plan); }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("画面を開けません", "試合情報の表示に失敗しました。もう一度お試しください。", "OK");
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+        finally { _busyPlans.Remove(plan.PlanKey); }
     }
 
     private async Task OpenMatchDetailsAsync(AttendancePlan plan)

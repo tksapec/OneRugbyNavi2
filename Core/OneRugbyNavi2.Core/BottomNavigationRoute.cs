@@ -21,6 +21,9 @@ public static class BottomNavigationRoute
         _ => throw new ArgumentOutOfRangeException(nameof(section), section, null)
     };
 
+    public static string RouteForPlayersTeam(string encodedTeamId, string encodedSeason, string encodedTeamName)
+        => $"//PlayersPage?teamId={Uri.EscapeDataString(encodedTeamId)}&season={Uri.EscapeDataString(encodedSeason)}&teamName={Uri.EscapeDataString(encodedTeamName)}";
+
     public static string? GetTabRootForTabSelection(string currentPageName, string targetRoute)
     {
         var normalizedTarget = targetRoute.Trim().TrimEnd('/');
